@@ -280,4 +280,27 @@ describe('looksrare reports', () => {
     expect(html).toContain(LOOKSRARE_HIDDEN_GRANT_RISK);
     expect(html).not.toContain('<script');
   });
+
+  it('flags a phishing-listed taker recipient', () => {
+    const report = generateJsonReport(
+      executeTakerBid({ taker: { recipient: PHISHING } })
+    )!;
+    expect(report.type).toBe('looksrare');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed affiliate and skips a zero affiliate', () => {
+    const flagged = generateJsonReport(executeTakerAsk({ affiliate: PHISHING }))!;
+    expect(flagged.type).toBe('looksrare');
+    expect(flagged.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(flagged.severity).toBe('high');
+    expect(isValidReport(flagged)).toBe(true);
+
+    const clean = generateJsonReport(executeTakerAsk({ affiliate: ZERO }))!;
+    expect(clean.type).toBe('looksrare');
+    expect(clean.risks).toEqual([]);
+    expect(isValidReport(clean)).toBe(true);
+  });
 });

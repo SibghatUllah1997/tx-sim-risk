@@ -1764,6 +1764,16 @@ function looksrareReport(
       })),
     };
   });
+  for (const address of [
+    decoded.affiliate,
+    ...decoded.fills.map((fill) => fill.taker.recipient),
+  ]) {
+    if (!isLooksRareNamedAddress(address)) continue;
+    pushUnique(risks, [
+      ...blocklistedSpenderRisks(address, options?.lists),
+      ...phishingSpenderRisks(address, options?.phishingIndex),
+    ]);
+  }
   if (decoded.variant === 'execute_taker_ask') {
     pushUnique(simulation.notes, [
       'executeTakerAsk sells into a signed LooksRare maker bid. The taker recipient receives the proceeds.',

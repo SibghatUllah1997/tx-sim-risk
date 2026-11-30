@@ -82,6 +82,17 @@ import {
   type SeaportVariant,
 } from './evm/seaport';
 import {
+  LOOKSRARE_HIDDEN_GRANT_RISK,
+  decodeLooksRare,
+  isLooksRareNamedAddress,
+  type LooksRareCollectionKind,
+  type LooksRareDecoded,
+  type LooksRareMerklePositionKind,
+  type LooksRareQuoteKind,
+  type LooksRareStrategyKind,
+  type LooksRareVariant,
+} from './evm/looksrare';
+import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
   hasEip7702BroadDelegate,
@@ -245,6 +256,58 @@ type ReportMeta = {
   simulation: SimulationSnapshot;
   /** Present only when a live `eth_call` was requested with `--rpc`. */
   liveCall?: LiveCallResult;
+};
+
+export type LooksRareTakerReport = {
+  recipient: string;
+  recipientKind: AddressKind;
+  recipientLabel: AddressLabel | null;
+  additionalParameters: string;
+  itemId: string | null;
+  additionalReport: JsonReport | null;
+  additionalDepthLimited: boolean;
+};
+
+export type LooksRareMakerReport = {
+  quoteType: number;
+  quoteKind: LooksRareQuoteKind;
+  globalNonce: string;
+  subsetNonce: string;
+  orderNonce: string;
+  strategyId: string;
+  strategyKind: LooksRareStrategyKind;
+  collectionType: number;
+  collectionKind: LooksRareCollectionKind;
+  collection: string;
+  collectionLabel: AddressLabel | null;
+  currency: string;
+  currencyLabel: AddressLabel | null;
+  signer: string;
+  signerKind: AddressKind;
+  signerLabel: AddressLabel | null;
+  startTime: string;
+  endTime: string;
+  price: string;
+  itemIds: string[];
+  amounts: string[];
+  additionalParameters: string;
+  additionalReport: JsonReport | null;
+  additionalDepthLimited: boolean;
+};
+
+export type LooksRareMerkleNodeReport = {
+  value: string;
+  position: number;
+  positionKind: LooksRareMerklePositionKind;
+};
+
+export type LooksRareFillReport = {
+  index: number;
+  taker: LooksRareTakerReport;
+  maker: LooksRareMakerReport;
+  makerSignature: string;
+  merkleRoot: string;
+  merkleProof: LooksRareMerkleNodeReport[];
 };
 
 export type JsonReport =
@@ -505,6 +568,18 @@ export type JsonReport =
         recipientLabel: AddressLabel | null;
         extraReport: JsonReport | null;
         extraDepthLimited: boolean;
+      };
+    })
+  | (ReportMeta & {
+      type: 'looksrare';
+      payload: {
+        variant: LooksRareVariant;
+        signature: string;
+        fills: LooksRareFillReport[];
+        affiliate: string;
+        affiliateKind: AddressKind;
+        affiliateLabel: AddressLabel | null;
+        isAtomic: boolean | null;
       };
     })
   | (ReportMeta & {
@@ -912,6 +987,14 @@ function grantsAccess(report: JsonReport): boolean {
       return (
         report.payload.extraReport != null &&
         grantsAccess(report.payload.extraReport)
+      );
+    case 'looksrare':
+      return report.payload.fills.some(
+        (fill) =>
+          (fill.taker.additionalReport != null &&
+            grantsAccess(fill.taker.additionalReport)) ||
+          (fill.maker.additionalReport != null &&
+            grantsAccess(fill.maker.additionalReport))
       );
     default:
       return false;
@@ -1605,6 +1688,114 @@ function seaportReport(
   };
 }
 
+function looksrareReport(
+  decoded: LooksRareDecoded,
+  options: ReportOptions | undefined,
+  depth: number
+): JsonReport {
+  const risks: string[] = [];
+  const simulation = emptySimulation();
+  const fills: LooksRareFillReport[] = decoded.fills.map((fill) => {
+    const takerNested = nestedCalldataReport(
+      fill.taker.additionalParameters,
+      options,
+      depth
+    );
+    const makerNested = nestedCalldataReport(
+      fill.maker.additionalParameters,
+      options,
+      depth
+    );
+    for (const nested of [takerNested, makerNested]) {
+      if (nested.report) {
+        pushUnique(risks, nested.report.risks);
+        if (grantsAccess(nested.report)) {
+          pushUnique(risks, [LOOKSRARE_HIDDEN_GRANT_RISK]);
+        }
+        mergeSimulation(simulation, nested.report.simulation);
+      }
+    }
+    const recipient = labeledKind(fill.taker.recipient, options);
+    const signer = labeledKind(fill.maker.signer, options);
+    return {
+      index: fill.index,
+      taker: {
+        recipient: fill.taker.recipient,
+        recipientKind: recipient.kind ?? 'unknown',
+        recipientLabel: recipient.label,
+        additionalParameters: fill.taker.additionalParameters,
+        itemId:
+          fill.taker.itemId == null ? null : fill.taker.itemId.toString(),
+        additionalReport: takerNested.report,
+        additionalDepthLimited: takerNested.depthLimited,
+      },
+      maker: {
+        quoteType: fill.maker.quoteType,
+        quoteKind: fill.maker.quoteKind,
+        globalNonce: fill.maker.globalNonce.toString(),
+        subsetNonce: fill.maker.subsetNonce.toString(),
+        orderNonce: fill.maker.orderNonce.toString(),
+        strategyId: fill.maker.strategyId.toString(),
+        strategyKind: fill.maker.strategyKind,
+        collectionType: fill.maker.collectionType,
+        collectionKind: fill.maker.collectionKind,
+        collection: fill.maker.collection,
+        collectionLabel: labelFor(fill.maker.collection, options),
+        currency: fill.maker.currency,
+        currencyLabel: labelFor(fill.maker.currency, options),
+        signer: fill.maker.signer,
+        signerKind: signer.kind ?? 'unknown',
+        signerLabel: signer.label,
+        startTime: fill.maker.startTime.toString(),
+        endTime: fill.maker.endTime.toString(),
+        price: fill.maker.price.toString(),
+        itemIds: fill.maker.itemIds.map((id) => id.toString()),
+        amounts: fill.maker.amounts.map((amount) => amount.toString()),
+        additionalParameters: fill.maker.additionalParameters,
+        additionalReport: makerNested.report,
+        additionalDepthLimited: makerNested.depthLimited,
+      },
+      makerSignature: fill.makerSignature,
+      merkleRoot: fill.merkleTree.root,
+      merkleProof: fill.merkleTree.proof.map((node) => ({
+        value: node.value,
+        position: node.position,
+        positionKind: node.positionKind,
+      })),
+    };
+  });
+  if (decoded.variant === 'execute_taker_ask') {
+    pushUnique(simulation.notes, [
+      'executeTakerAsk sells into a signed LooksRare maker bid. The taker recipient receives the proceeds.',
+    ]);
+  } else if (decoded.variant === 'execute_multiple_taker_bids') {
+    pushUnique(simulation.notes, [
+      'executeMultipleTakerBids batch-buys against signed LooksRare maker asks.',
+    ]);
+  } else {
+    pushUnique(simulation.notes, [
+      'executeTakerBid buys a signed LooksRare maker ask. The taker recipient receives the NFT.',
+    ]);
+  }
+  const affiliate = labeledKind(decoded.affiliate, options);
+  return {
+    type: 'looksrare',
+    payload: {
+      variant: decoded.variant,
+      signature: decoded.signature,
+      fills,
+      affiliate: decoded.affiliate,
+      affiliateKind: affiliate.kind ?? 'unknown',
+      affiliateLabel: affiliate.label,
+      isAtomic: decoded.isAtomic,
+    },
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+    simulation,
+  };
+}
+
 function nestedCalldataReport(
   data: string,
   options: ReportOptions | undefined,
@@ -2159,6 +2350,11 @@ function generateJsonReportAt(
     return seaportReport(seaport, options, depth);
   }
 
+  const looksrare = decodeLooksRare(data);
+  if (looksrare) {
+    return looksrareReport(looksrare, options, depth);
+  }
+
   // Calls without a dedicated risk rule (transferFrom, safeTransferFrom,
   // batch transfers, ...) still get decoded through the generic ABI path.
   const generic = decodeCommonAbi(data);
@@ -2511,6 +2707,52 @@ export function formatSeaportLines(
   return lines;
 }
 
+/** One line per LooksRare fill, affiliate, and nested additionalParameters. */
+export function formatLooksRareLines(
+  report: Extract<JsonReport, { type: 'looksrare' }>,
+  indent: string
+): string[] {
+  const lines: string[] = [];
+  if (isLooksRareNamedAddress(report.payload.affiliate)) {
+    const named = formatAddressLabel(report.payload.affiliateLabel);
+    lines.push(
+      `${indent}Affiliate: ${named ? `${report.payload.affiliate} (${named})` : report.payload.affiliate}`
+    );
+  }
+  for (const fill of report.payload.fills) {
+    const named = formatAddressLabel(fill.taker.recipientLabel);
+    const dest = named
+      ? `${fill.taker.recipient} (${named})`
+      : fill.taker.recipient;
+    const item = fill.taker.itemId != null ? ` item=${fill.taker.itemId}` : '';
+    lines.push(
+      `${indent}Fill [${fill.index}] ${fill.maker.quoteKind} ${fill.maker.strategyKind} price=${fill.maker.price}${item} -> ${dest}`
+    );
+    for (const [label, nested, limited] of [
+      ['Taker parameters', fill.taker.additionalReport, fill.taker.additionalDepthLimited],
+      ['Maker parameters', fill.maker.additionalReport, fill.maker.additionalDepthLimited],
+    ] as const) {
+      if (!nested && !limited) continue;
+      const what = limited
+        ? 'nested call not analyzed (depth limit)'
+        : describeInnerReport(nested);
+      lines.push(`${indent}  ${label}: ${what}`);
+      if (nested?.type === 'multicall') {
+        lines.push(
+          ...formatMulticallCallLines(nested.payload.calls, `${indent}    `)
+        );
+      }
+      if (nested?.type === 'looksrare') {
+        lines.push(...formatLooksRareLines(nested, `${indent}    `));
+      }
+      if (nested?.type === 'seaport') {
+        lines.push(...formatSeaportLines(nested, `${indent}    `));
+      }
+    }
+  }
+  return lines;
+}
+
 /** One line per Universal Router command, indented for nested sub-plans. */
 export function formatUniversalRouterCommandLines(
   commands: readonly UniversalRouterCommandReport[],
@@ -2603,6 +2845,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       break;
     case 'seaport':
       lines.push(...formatSeaportLines(report, ''));
+      break;
+    case 'looksrare':
+      lines.push(...formatLooksRareLines(report, ''));
       break;
     case 'safe_exec': {
       lines.push(`Target kind: ${report.payload.targetKind}`);

@@ -15,6 +15,7 @@
     { "$ref": "#/$defs/oneinchReport" },
     { "$ref": "#/$defs/zeroexReport" },
     { "$ref": "#/$defs/seaportReport" },
+    { "$ref": "#/$defs/looksrareReport" },
     { "$ref": "#/$defs/eip7702Report" },
     { "$ref": "#/$defs/nativeTransferReport" },
     { "$ref": "#/$defs/erc20TransferReport" },
@@ -1590,6 +1591,192 @@
         "extraDepthLimited": { "type": "boolean" }
       }
     },
+    "looksrareVariant": {
+      "type": "string",
+      "enum": [
+        "execute_taker_ask",
+        "execute_taker_bid",
+        "execute_multiple_taker_bids"
+      ]
+    },
+    "looksrareQuoteKind": {
+      "type": "string",
+      "enum": ["bid", "ask", "unknown"]
+    },
+    "looksrareCollectionKind": {
+      "type": "string",
+      "enum": ["erc721", "erc1155", "unknown"]
+    },
+    "looksrareStrategyKind": {
+      "type": "string",
+      "enum": ["standard", "collection_offer", "unknown"]
+    },
+    "looksrareMerklePositionKind": {
+      "type": "string",
+      "enum": ["left", "right", "unknown"]
+    },
+    "looksrareMerkleNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "position", "positionKind"],
+      "properties": {
+        "value": { "$ref": "#/$defs/hexBytes" },
+        "position": { "$ref": "#/$defs/uint" },
+        "positionKind": { "$ref": "#/$defs/looksrareMerklePositionKind" }
+      }
+    },
+    "looksrareTaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recipient",
+        "recipientKind",
+        "recipientLabel",
+        "additionalParameters",
+        "itemId",
+        "additionalReport",
+        "additionalDepthLimited"
+      ],
+      "properties": {
+        "recipient": { "$ref": "#/$defs/evmAddress" },
+        "recipientKind": { "$ref": "#/$defs/addressKind" },
+        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "additionalParameters": { "$ref": "#/$defs/hexBytes" },
+        "itemId": {
+          "anyOf": [
+            { "$ref": "#/$defs/unsignedDecimalString" },
+            { "type": "null" }
+          ]
+        },
+        "additionalReport": {
+          "anyOf": [
+            { "$ref": "#/$defs/decodedEvmReport" },
+            { "type": "null" }
+          ]
+        },
+        "additionalDepthLimited": { "type": "boolean" }
+      }
+    },
+    "looksrareMaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quoteType",
+        "quoteKind",
+        "globalNonce",
+        "subsetNonce",
+        "orderNonce",
+        "strategyId",
+        "strategyKind",
+        "collectionType",
+        "collectionKind",
+        "collection",
+        "collectionLabel",
+        "currency",
+        "currencyLabel",
+        "signer",
+        "signerKind",
+        "signerLabel",
+        "startTime",
+        "endTime",
+        "price",
+        "itemIds",
+        "amounts",
+        "additionalParameters",
+        "additionalReport",
+        "additionalDepthLimited"
+      ],
+      "properties": {
+        "quoteType": { "$ref": "#/$defs/uint" },
+        "quoteKind": { "$ref": "#/$defs/looksrareQuoteKind" },
+        "globalNonce": { "$ref": "#/$defs/unsignedDecimalString" },
+        "subsetNonce": { "$ref": "#/$defs/unsignedDecimalString" },
+        "orderNonce": { "$ref": "#/$defs/unsignedDecimalString" },
+        "strategyId": { "$ref": "#/$defs/unsignedDecimalString" },
+        "strategyKind": { "$ref": "#/$defs/looksrareStrategyKind" },
+        "collectionType": { "$ref": "#/$defs/uint" },
+        "collectionKind": { "$ref": "#/$defs/looksrareCollectionKind" },
+        "collection": { "$ref": "#/$defs/evmAddress" },
+        "collectionLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "currency": { "$ref": "#/$defs/evmAddress" },
+        "currencyLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "signer": { "$ref": "#/$defs/evmAddress" },
+        "signerKind": { "$ref": "#/$defs/addressKind" },
+        "signerLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "startTime": { "$ref": "#/$defs/unsignedDecimalString" },
+        "endTime": { "$ref": "#/$defs/unsignedDecimalString" },
+        "price": { "$ref": "#/$defs/unsignedDecimalString" },
+        "itemIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/unsignedDecimalString" }
+        },
+        "amounts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/unsignedDecimalString" }
+        },
+        "additionalParameters": { "$ref": "#/$defs/hexBytes" },
+        "additionalReport": {
+          "anyOf": [
+            { "$ref": "#/$defs/decodedEvmReport" },
+            { "type": "null" }
+          ]
+        },
+        "additionalDepthLimited": { "type": "boolean" }
+      }
+    },
+    "looksrareFill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "taker",
+        "maker",
+        "makerSignature",
+        "merkleRoot",
+        "merkleProof"
+      ],
+      "properties": {
+        "index": { "$ref": "#/$defs/uint" },
+        "taker": { "$ref": "#/$defs/looksrareTaker" },
+        "maker": { "$ref": "#/$defs/looksrareMaker" },
+        "makerSignature": { "$ref": "#/$defs/hexBytes" },
+        "merkleRoot": { "$ref": "#/$defs/hexBytes" },
+        "merkleProof": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/looksrareMerkleNode" }
+        }
+      }
+    },
+    "looksrarePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "signature",
+        "fills",
+        "affiliate",
+        "affiliateKind",
+        "affiliateLabel",
+        "isAtomic"
+      ],
+      "properties": {
+        "variant": { "$ref": "#/$defs/looksrareVariant" },
+        "signature": { "$ref": "#/$defs/nonEmptyString" },
+        "fills": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/looksrareFill" }
+        },
+        "affiliate": { "$ref": "#/$defs/evmAddress" },
+        "affiliateKind": { "$ref": "#/$defs/addressKind" },
+        "affiliateLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "isAtomic": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
     "eip7702Payload": {
       "type": "object",
       "additionalProperties": false,
@@ -2171,6 +2358,20 @@
         }
       ]
     },
+    "looksrareReport": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        { "$ref": "#/$defs/typedReport" },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "looksrare" },
+            "payload": { "$ref": "#/$defs/looksrarePayload" }
+          },
+          "required": ["type", "payload"]
+        }
+      ]
+    },
     "decodedEvmReport": {
       "description": "Any report the EVM calldata decoder can emit; used for calls nested inside a multicall batch.",
       "oneOf": [
@@ -2185,6 +2386,7 @@
         { "$ref": "#/$defs/oneinchReport" },
         { "$ref": "#/$defs/zeroexReport" },
         { "$ref": "#/$defs/seaportReport" },
+        { "$ref": "#/$defs/looksrareReport" },
         { "$ref": "#/$defs/eip7702Report" },
         { "$ref": "#/$defs/erc20TransferReport" },
         { "$ref": "#/$defs/erc20IncreaseAllowanceReport" },

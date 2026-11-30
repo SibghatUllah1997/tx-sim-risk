@@ -51,6 +51,7 @@ export {
   formatOneInchLines,
   formatZeroExLines,
   formatSeaportLines,
+  formatLooksRareLines,
   MULTICALL3_ADDRESS,
 } from './report';
 export type {
@@ -63,6 +64,9 @@ export type {
   SeaportConsiderationReport,
   SeaportCriteriaResolverReport,
   SeaportOfferReport,
+  LooksRareFillReport,
+  LooksRareMakerReport,
+  LooksRareTakerReport,
   UniversalRouterCommandReport,
   ZeroExFeeReport,
   ZeroExTransformationReport,

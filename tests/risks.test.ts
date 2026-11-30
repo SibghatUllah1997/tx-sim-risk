@@ -20,6 +20,7 @@ import {
   ONEINCH_HIDDEN_GRANT_RISK,
   ZEROEX_HIDDEN_GRANT_RISK,
   SEAPORT_HIDDEN_GRANT_RISK,
+  LOOKSRARE_HIDDEN_GRANT_RISK,
   EIP7702_DELEGATION_RISK,
   EIP7702_BROAD_DELEGATE_RISK,
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -66,6 +67,7 @@ describe('risk reason catalog', () => {
         ONEINCH_HIDDEN_GRANT_RISK,
         ZEROEX_HIDDEN_GRANT_RISK,
         SEAPORT_HIDDEN_GRANT_RISK,
+        LOOKSRARE_HIDDEN_GRANT_RISK,
         EIP7702_DELEGATION_RISK,
         EIP7702_BROAD_DELEGATE_RISK,
         NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -153,6 +155,7 @@ describe('risk severity catalog', () => {
     expect(severityForRisk(ONEINCH_HIDDEN_GRANT_RISK)).toBe('warn');
     expect(severityForRisk(ZEROEX_HIDDEN_GRANT_RISK)).toBe('warn');
     expect(severityForRisk(SEAPORT_HIDDEN_GRANT_RISK)).toBe('warn');
+    expect(severityForRisk(LOOKSRARE_HIDDEN_GRANT_RISK)).toBe('warn');
   });
 
   it('defaults unknown ids to warn so they are not dropped as info', () => {

@@ -22,6 +22,7 @@ import { COWSWAP_HIDDEN_GRANT_RISK } from './evm/cowswap';
 import { ONEINCH_HIDDEN_GRANT_RISK } from './evm/oneInch';
 import { ZEROEX_HIDDEN_GRANT_RISK } from './evm/zeroEx';
 import { SEAPORT_HIDDEN_GRANT_RISK } from './evm/seaport';
+import { LOOKSRARE_HIDDEN_GRANT_RISK } from './evm/looksrare';
 import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
@@ -64,6 +65,7 @@ export const KNOWN_RISK_IDS = [
   ONEINCH_HIDDEN_GRANT_RISK,
   ZEROEX_HIDDEN_GRANT_RISK,
   SEAPORT_HIDDEN_GRANT_RISK,
+  LOOKSRARE_HIDDEN_GRANT_RISK,
   EIP7702_DELEGATION_RISK,
   EIP7702_BROAD_DELEGATE_RISK,
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -124,6 +126,7 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [ONEINCH_HIDDEN_GRANT_RISK]: 'warn',
     [ZEROEX_HIDDEN_GRANT_RISK]: 'warn',
     [SEAPORT_HIDDEN_GRANT_RISK]: 'warn',
+    [LOOKSRARE_HIDDEN_GRANT_RISK]: 'warn',
     [EIP7702_DELEGATION_RISK]: 'high',
     [EIP7702_BROAD_DELEGATE_RISK]: 'high',
     [NATIVE_VALUE_NONPAYABLE_CALL_RISK]: 'warn',
@@ -205,6 +208,8 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'An approval, permit, or operator grant is nested inside a 0x Exchange Proxy transform or meta-transaction, where wallets that only show the outer swap can hide the grant.',
   [SEAPORT_HIDDEN_GRANT_RISK]:
     'An approval, permit, or operator grant is nested inside Seaport extraData, where wallets that only show the outer marketplace fill can hide the grant.',
+  [LOOKSRARE_HIDDEN_GRANT_RISK]:
+    'An approval, permit, or operator grant is nested inside LooksRare additionalParameters, where wallets that only show the outer marketplace fill can hide the grant.',
   [EIP7702_DELEGATION_RISK]:
     'The type-4 transaction designates a contract whose code will run in place of the sender EOA for later calls, until the designation is cleared.',
   [EIP7702_BROAD_DELEGATE_RISK]:

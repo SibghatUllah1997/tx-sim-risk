@@ -186,6 +186,27 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       if (p.extraData !== '0x') lines.push('Extra data: nested');
       return lines;
     }
+    case 'looksrare': {
+      const p = report.payload;
+      const lines = [`Detected: LooksRare V2 ${p.signature}`];
+      lines.push(`Fills: ${p.fills.length}`);
+      const first = p.fills[0];
+      if (first) {
+        lines.push(`Collection: ${first.maker.collection}`);
+        lines.push(`Price: ${first.maker.price}`);
+        lines.push(`Recipient: ${first.taker.recipient}`);
+        if (
+          first.taker.additionalParameters !== '0x' ||
+          first.maker.additionalParameters !== '0x'
+        ) {
+          lines.push('Additional parameters: nested');
+        }
+      }
+      if (p.isAtomic != null) {
+        lines.push(`Atomic: ${p.isAtomic ? 'yes' : 'no'}`);
+      }
+      return lines;
+    }
     case 'zeroex': {
       const p = report.payload;
       const lines = [`Detected: 0x Exchange Proxy ${p.signature}`];

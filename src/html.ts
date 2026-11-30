@@ -236,6 +236,45 @@ function payloadRows(report: JsonReport): string[] {
     );
     return rows;
   }
+  if (report.type === 'looksrare') {
+    const payload = report.payload;
+    const rows = [
+      row('variant', payload.variant),
+      row('signature', payload.signature),
+      row('fills', String(payload.fills.length)),
+    ];
+    if (payload.affiliate !== '0x0000000000000000000000000000000000000000') {
+      rows.push(row('affiliate', payload.affiliate));
+    }
+    if (payload.isAtomic != null) {
+      rows.push(row('atomic', payload.isAtomic ? 'yes' : 'no'));
+    }
+    payload.fills.forEach((fill) => {
+      rows.push(
+        row(
+          `fill ${fill.index}`,
+          `${fill.maker.quoteKind} ${fill.maker.strategyKind} price=${fill.maker.price} -> ${fill.taker.recipient}`
+        )
+      );
+      const extra = fill.taker.additionalReport || fill.maker.additionalReport;
+      const limited =
+        fill.taker.additionalDepthLimited || fill.maker.additionalDepthLimited;
+      rows.push(
+        row(
+          `fill ${fill.index} additional parameters`,
+          extra
+            ? `${extra.type} risks=${extra.risks.join(',')}`
+            : fill.taker.additionalParameters === '0x' &&
+                fill.maker.additionalParameters === '0x'
+              ? 'none'
+              : limited
+                ? 'not analyzed (depth limit)'
+                : 'unknown'
+        )
+      );
+    });
+    return rows;
+  }
   if (report.type === 'cowswap') {
     const payload = report.payload;
     const rows = [

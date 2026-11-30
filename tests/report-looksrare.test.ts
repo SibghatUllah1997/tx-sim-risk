@@ -5,8 +5,11 @@ import {
   LOOKSRARE_SIGNATURES,
   PHISHING_SPENDER_RISK,
   UNLIMITED_APPROVAL_RISK,
+  formatDetectedHeader,
+  formatReportFooter,
   generateJsonReport,
   isValidReport,
+  renderHtmlReport,
 } from '../src';
 
 const COLLECTION: Hex = '0xdddddddddddddddddddddddddddddddddddddddd';
@@ -204,6 +207,30 @@ describe('looksrare reports', () => {
     expect(isValidReport(report)).toBe(true);
   });
 
+  it('lists executeTakerBid fields in the text header', () => {
+    const report = generateJsonReport(executeTakerBid())!;
+    expect(report.type).toBe('looksrare');
+    if (report.type !== 'looksrare') return;
+    expect(formatDetectedHeader(report)).toEqual([
+      `Detected: LooksRare V2 ${LOOKSRARE_SIGNATURES.execute_taker_bid}`,
+      'Fills: 1',
+      `Collection: ${COLLECTION}`,
+      'Price: 10',
+      `Recipient: ${RECIPIENT}`,
+    ]);
+    expect(report.risks).toEqual([]);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('notes a nested additionalParameters block in the header', () => {
+    const report = generateJsonReport(
+      executeTakerBid({
+        taker: { additionalParameters: transfer(RECIPIENT, 1n) },
+      })
+    )!;
+    expect(formatDetectedHeader(report)).toContain('Additional parameters: nested');
+  });
+
   it('decodes executeMultipleTakerBids and records the atomic flag', () => {
     const report = generateJsonReport(
       executeMultiple([{ taker: { recipient: RECIPIENT } }, { taker: { recipient: SIGNER } }], {
@@ -219,6 +246,7 @@ describe('looksrare reports', () => {
     expect(
       report.simulation.notes.some((n) => /executeMultipleTakerBids/.test(n))
     ).toBe(true);
+    expect(formatDetectedHeader(report)).toContain('Atomic: no');
     expect(isValidReport(report)).toBe(true);
   });
 
@@ -232,5 +260,24 @@ describe('looksrare reports', () => {
     expect(report.severity).toBe('info');
   });
 
-
+  it('prints nested additionalParameters in the text footer and HTML table', () => {
+    const report = generateJsonReport(
+      executeTakerBid({
+        taker: { additionalParameters: approve(ROUTER, MAX_UINT256) },
+      })
+    )!;
+    const footer = formatReportFooter(report);
+    expect(
+      footer.some((line) =>
+        line.startsWith('  Taker parameters: erc20_approve [high:')
+      )
+    ).toBe(true);
+    const html = renderHtmlReport(report);
+    expect(html).toContain('<code>looksrare</code>');
+    expect(html).toContain('<th>variant</th><td>execute_taker_bid</td>');
+    expect(html).toContain('additional parameters');
+    expect(html).toContain(UNLIMITED_APPROVAL_RISK);
+    expect(html).toContain(LOOKSRARE_HIDDEN_GRANT_RISK);
+    expect(html).not.toContain('<script');
+  });
 });

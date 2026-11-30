@@ -1,3 +1,8 @@
+## 2026-11-30
+
+- Decode LooksRare V2 `executeTakerAsk`, `executeTakerBid`, and `executeMultipleTakerBids` into `looksrare` reports, and recursively analyze `additionalParameters`.
+- Flag an approval hidden inside `additionalParameters` (`looksrare_hidden_grant`) and reuse phishing/block-list checks on taker recipients and affiliates. Marked Days 55–56 done.
+
 ## 2026-11-26
 
 - Decode Seaport `fulfillOrder`, `fulfillAdvancedOrder`, and `fulfillBasicOrder` (including the efficient basic-order selector) into `seaport` reports, and recursively analyze advanced-order extraData.

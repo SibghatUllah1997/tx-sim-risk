@@ -207,6 +207,23 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       }
       return lines;
     }
+    case 'blur': {
+      const p = report.payload;
+      const lines = [`Detected: Blur Exchange ${p.signature}`];
+      lines.push(`Collection: ${p.sell.order.collection}`);
+      lines.push(`Price: ${p.sell.order.price}`);
+      lines.push(`Sell trader: ${p.sell.order.trader}`);
+      lines.push(`Buy trader: ${p.buy.order.trader}`);
+      if (
+        p.sell.order.extraParams !== '0x' ||
+        p.buy.order.extraParams !== '0x' ||
+        p.sell.extraSignature !== '0x' ||
+        p.buy.extraSignature !== '0x'
+      ) {
+        lines.push('Extra data: nested');
+      }
+      return lines;
+    }
     case 'zeroex': {
       const p = report.payload;
       const lines = [`Detected: 0x Exchange Proxy ${p.signature}`];

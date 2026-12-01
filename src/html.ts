@@ -275,6 +275,37 @@ function payloadRows(report: JsonReport): string[] {
     });
     return rows;
   }
+  if (report.type === 'blur') {
+    const payload = report.payload;
+    const rows = [
+      row('variant', payload.variant),
+      row('signature', payload.signature),
+    ];
+    for (const side of [payload.sell, payload.buy]) {
+      rows.push(
+        row(
+          side.role,
+          `${side.order.sideKind} price=${side.order.price} token=${side.order.tokenId} trader=${side.order.trader}`
+        )
+      );
+      const extra = side.order.extraParamsReport || side.extraSignatureReport;
+      const limited =
+        side.order.extraParamsDepthLimited || side.extraSignatureDepthLimited;
+      rows.push(
+        row(
+          `${side.role} extra data`,
+          extra
+            ? `${extra.type} risks=${extra.risks.join(',')}`
+            : side.order.extraParams === '0x' && side.extraSignature === '0x'
+              ? 'none'
+              : limited
+                ? 'not analyzed (depth limit)'
+                : 'unknown'
+        )
+      );
+    }
+    return rows;
+  }
   if (report.type === 'cowswap') {
     const payload = report.payload;
     const rows = [

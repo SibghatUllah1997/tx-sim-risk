@@ -22,6 +22,7 @@ export * from './evm/oneInch';
 export * from './evm/zeroEx';
 export * from './evm/seaport';
 export * from './evm/looksrare';
+export * from './evm/blur';
 export * from './evm/eip7702';
 export * from './evm/nativeValue';
 export * from './evm/liveCall';
@@ -52,6 +53,7 @@ export {
   formatZeroExLines,
   formatSeaportLines,
   formatLooksRareLines,
+  formatBlurLines,
   MULTICALL3_ADDRESS,
 } from './report';
 export type {
@@ -67,6 +69,9 @@ export type {
   LooksRareFillReport,
   LooksRareMakerReport,
   LooksRareTakerReport,
+  BlurFeeReport,
+  BlurInputReport,
+  BlurOrderReport,
   UniversalRouterCommandReport,
   ZeroExFeeReport,
   ZeroExTransformationReport,

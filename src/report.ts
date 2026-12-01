@@ -93,6 +93,15 @@ import {
   type LooksRareVariant,
 } from './evm/looksrare';
 import {
+  BLUR_HIDDEN_GRANT_RISK,
+  decodeBlur,
+  isBlurNamedAddress,
+  type BlurDecoded,
+  type BlurSideKind,
+  type BlurSignatureVersionKind,
+  type BlurVariant,
+} from './evm/blur';
+import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
   hasEip7702BroadDelegate,
@@ -308,6 +317,51 @@ export type LooksRareFillReport = {
   makerSignature: string;
   merkleRoot: string;
   merkleProof: LooksRareMerkleNodeReport[];
+};
+
+export type BlurFeeReport = {
+  rate: number;
+  recipient: string;
+  recipientKind: AddressKind;
+  recipientLabel: AddressLabel | null;
+};
+
+export type BlurOrderReport = {
+  trader: string;
+  traderKind: AddressKind;
+  traderLabel: AddressLabel | null;
+  side: number;
+  sideKind: BlurSideKind;
+  matchingPolicy: string;
+  matchingPolicyLabel: AddressLabel | null;
+  collection: string;
+  collectionLabel: AddressLabel | null;
+  tokenId: string;
+  amount: string;
+  paymentToken: string;
+  paymentTokenLabel: AddressLabel | null;
+  price: string;
+  listingTime: string;
+  expirationTime: string;
+  fees: BlurFeeReport[];
+  salt: string;
+  extraParams: string;
+  extraParamsReport: JsonReport | null;
+  extraParamsDepthLimited: boolean;
+};
+
+export type BlurInputReport = {
+  role: 'sell' | 'buy';
+  order: BlurOrderReport;
+  v: number;
+  r: string;
+  s: string;
+  extraSignature: string;
+  extraSignatureReport: JsonReport | null;
+  extraSignatureDepthLimited: boolean;
+  signatureVersion: number;
+  signatureVersionKind: BlurSignatureVersionKind;
+  blockNumber: string;
 };
 
 export type JsonReport =
@@ -580,6 +634,15 @@ export type JsonReport =
         affiliateKind: AddressKind;
         affiliateLabel: AddressLabel | null;
         isAtomic: boolean | null;
+      };
+    })
+  | (ReportMeta & {
+      type: 'blur';
+      payload: {
+        variant: BlurVariant;
+        signature: string;
+        sell: BlurInputReport;
+        buy: BlurInputReport;
       };
     })
   | (ReportMeta & {
@@ -995,6 +1058,14 @@ function grantsAccess(report: JsonReport): boolean {
             grantsAccess(fill.taker.additionalReport)) ||
           (fill.maker.additionalReport != null &&
             grantsAccess(fill.maker.additionalReport))
+      );
+    case 'blur':
+      return [report.payload.sell, report.payload.buy].some(
+        (side) =>
+          (side.order.extraParamsReport != null &&
+            grantsAccess(side.order.extraParamsReport)) ||
+          (side.extraSignatureReport != null &&
+            grantsAccess(side.extraSignatureReport))
       );
     default:
       return false;
@@ -1806,6 +1877,111 @@ function looksrareReport(
   };
 }
 
+
+function blurInputReport(
+  input: BlurDecoded['sell'],
+  options: ReportOptions | undefined,
+  depth: number,
+  risks: string[],
+  simulation: ReturnType<typeof emptySimulation>
+): BlurInputReport {
+  const paramsNested = nestedCalldataReport(input.order.extraParams, options, depth);
+  const sigNested = nestedCalldataReport(input.extraSignature, options, depth);
+  for (const nested of [paramsNested, sigNested]) {
+    if (nested.report) {
+      pushUnique(risks, nested.report.risks);
+      if (grantsAccess(nested.report)) {
+        pushUnique(risks, [BLUR_HIDDEN_GRANT_RISK]);
+      }
+      mergeSimulation(simulation, nested.report.simulation);
+    }
+  }
+  const trader = labeledKind(input.order.trader, options);
+  return {
+    role: input.role,
+    order: {
+      trader: input.order.trader,
+      traderKind: trader.kind ?? 'unknown',
+      traderLabel: trader.label,
+      side: input.order.side,
+      sideKind: input.order.sideKind,
+      matchingPolicy: input.order.matchingPolicy,
+      matchingPolicyLabel: labelFor(input.order.matchingPolicy, options),
+      collection: input.order.collection,
+      collectionLabel: labelFor(input.order.collection, options),
+      tokenId: input.order.tokenId.toString(),
+      amount: input.order.amount.toString(),
+      paymentToken: input.order.paymentToken,
+      paymentTokenLabel: labelFor(input.order.paymentToken, options),
+      price: input.order.price.toString(),
+      listingTime: input.order.listingTime.toString(),
+      expirationTime: input.order.expirationTime.toString(),
+      fees: input.order.fees.map((fee) => {
+        const recipient = labeledKind(fee.recipient, options);
+        return {
+          rate: fee.rate,
+          recipient: fee.recipient,
+          recipientKind: recipient.kind ?? 'unknown',
+          recipientLabel: recipient.label,
+        };
+      }),
+      salt: input.order.salt.toString(),
+      extraParams: input.order.extraParams,
+      extraParamsReport: paramsNested.report,
+      extraParamsDepthLimited: paramsNested.depthLimited,
+    },
+    v: input.v,
+    r: input.r,
+    s: input.s,
+    extraSignature: input.extraSignature,
+    extraSignatureReport: sigNested.report,
+    extraSignatureDepthLimited: sigNested.depthLimited,
+    signatureVersion: input.signatureVersion,
+    signatureVersionKind: input.signatureVersionKind,
+    blockNumber: input.blockNumber.toString(),
+  };
+}
+
+function blurReport(
+  decoded: BlurDecoded,
+  options: ReportOptions | undefined,
+  depth: number
+): JsonReport {
+  const risks: string[] = [];
+  const simulation = emptySimulation();
+  const sell = blurInputReport(decoded.sell, options, depth, risks, simulation);
+  const buy = blurInputReport(decoded.buy, options, depth, risks, simulation);
+  const addresses = [
+    decoded.sell.order.trader,
+    decoded.buy.order.trader,
+    ...decoded.sell.order.fees.map((fee) => fee.recipient),
+    ...decoded.buy.order.fees.map((fee) => fee.recipient),
+  ];
+  for (const address of addresses) {
+    if (!isBlurNamedAddress(address)) continue;
+    pushUnique(risks, [
+      ...blocklistedSpenderRisks(address, options?.lists),
+      ...phishingSpenderRisks(address, options?.phishingIndex),
+    ]);
+  }
+  pushUnique(simulation.notes, [
+    'execute matches a signed Blur sell order against a signed buy order on the Blur Exchange.',
+  ]);
+  return {
+    type: 'blur',
+    payload: {
+      variant: decoded.variant,
+      signature: decoded.signature,
+      sell,
+      buy,
+    },
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+    simulation,
+  };
+}
+
 function nestedCalldataReport(
   data: string,
   options: ReportOptions | undefined,
@@ -2365,6 +2541,11 @@ function generateJsonReportAt(
     return looksrareReport(looksrare, options, depth);
   }
 
+  const blur = decodeBlur(data);
+  if (blur) {
+    return blurReport(blur, options, depth);
+  }
+
   // Calls without a dedicated risk rule (transferFrom, safeTransferFrom,
   // batch transfers, ...) still get decoded through the generic ABI path.
   const generic = decodeCommonAbi(data);
@@ -2755,6 +2936,60 @@ export function formatLooksRareLines(
       if (nested?.type === 'looksrare') {
         lines.push(...formatLooksRareLines(nested, `${indent}    `));
       }
+      if (nested?.type === 'blur') {
+        lines.push(...formatBlurLines(nested, `${indent}    `));
+      }
+      if (nested?.type === 'seaport') {
+        lines.push(...formatSeaportLines(nested, `${indent}    `));
+      }
+    }
+  }
+  return lines;
+}
+
+
+/** One line per Blur sell/buy input, fees, and nested extra bytes. */
+export function formatBlurLines(
+  report: Extract<JsonReport, { type: 'blur' }>,
+  indent: string
+): string[] {
+  const lines: string[] = [];
+  for (const side of [report.payload.sell, report.payload.buy]) {
+    const named = formatAddressLabel(side.order.traderLabel);
+    const trader = named
+      ? `${side.order.trader} (${named})`
+      : side.order.trader;
+    lines.push(
+      `${indent}${side.role} ${side.order.sideKind} price=${side.order.price} token=${side.order.tokenId} trader=${trader}`
+    );
+    for (const fee of side.order.fees) {
+      const feeName = formatAddressLabel(fee.recipientLabel);
+      const dest = feeName
+        ? `${fee.recipient} (${feeName})`
+        : fee.recipient;
+      lines.push(`${indent}  fee rate=${fee.rate} -> ${dest}`);
+    }
+    const nestedParts: Array<[string, JsonReport | null, boolean]> = [
+      ['Extra params', side.order.extraParamsReport, side.order.extraParamsDepthLimited],
+      ['Extra signature', side.extraSignatureReport, side.extraSignatureDepthLimited],
+    ];
+    for (const [label, nested, limited] of nestedParts) {
+      if (!nested && !limited) continue;
+      const what = limited
+        ? 'nested call not analyzed (depth limit)'
+        : describeInnerReport(nested);
+      lines.push(`${indent}  ${label}: ${what}`);
+      if (nested?.type === 'multicall') {
+        lines.push(
+          ...formatMulticallCallLines(nested.payload.calls, `${indent}    `)
+        );
+      }
+      if (nested?.type === 'blur') {
+        lines.push(...formatBlurLines(nested, `${indent}    `));
+      }
+      if (nested?.type === 'looksrare') {
+        lines.push(...formatLooksRareLines(nested, `${indent}    `));
+      }
       if (nested?.type === 'seaport') {
         lines.push(...formatSeaportLines(nested, `${indent}    `));
       }
@@ -2858,6 +3093,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       break;
     case 'looksrare':
       lines.push(...formatLooksRareLines(report, ''));
+      break;
+    case 'blur':
+      lines.push(...formatBlurLines(report, ''));
       break;
     case 'safe_exec': {
       lines.push(`Target kind: ${report.payload.targetKind}`);

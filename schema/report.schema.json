@@ -4,55 +4,126 @@
   "title": "tx-sim-risk JSON report",
   "description": "Shape of JSON printed by --json and returned by generateJsonReportFromAny. The unknown variant is the CLI fallback when no decoder claims the input.",
   "oneOf": [
-    { "$ref": "#/$defs/erc20ApproveReport" },
-    { "$ref": "#/$defs/erc20PermitReport" },
-    { "$ref": "#/$defs/permit2Report" },
-    { "$ref": "#/$defs/multicallReport" },
-    { "$ref": "#/$defs/erc4337UserOpReport" },
-    { "$ref": "#/$defs/safeExecReport" },
-    { "$ref": "#/$defs/universalRouterReport" },
-    { "$ref": "#/$defs/cowswapReport" },
-    { "$ref": "#/$defs/oneinchReport" },
-    { "$ref": "#/$defs/zeroexReport" },
-    { "$ref": "#/$defs/seaportReport" },
-    { "$ref": "#/$defs/looksrareReport" },
-    { "$ref": "#/$defs/eip7702Report" },
-    { "$ref": "#/$defs/nativeTransferReport" },
-    { "$ref": "#/$defs/erc20TransferReport" },
-    { "$ref": "#/$defs/erc20IncreaseAllowanceReport" },
-    { "$ref": "#/$defs/erc20DecreaseAllowanceReport" },
-    { "$ref": "#/$defs/nftSetApprovalForAllReport" },
-    { "$ref": "#/$defs/abiCallReport" },
-    { "$ref": "#/$defs/solanaTxReport" },
-    { "$ref": "#/$defs/pluginDecodeReport" },
-    { "$ref": "#/$defs/unknownReport" }
+    {
+      "$ref": "#/$defs/erc20ApproveReport"
+    },
+    {
+      "$ref": "#/$defs/erc20PermitReport"
+    },
+    {
+      "$ref": "#/$defs/permit2Report"
+    },
+    {
+      "$ref": "#/$defs/multicallReport"
+    },
+    {
+      "$ref": "#/$defs/erc4337UserOpReport"
+    },
+    {
+      "$ref": "#/$defs/safeExecReport"
+    },
+    {
+      "$ref": "#/$defs/universalRouterReport"
+    },
+    {
+      "$ref": "#/$defs/cowswapReport"
+    },
+    {
+      "$ref": "#/$defs/oneinchReport"
+    },
+    {
+      "$ref": "#/$defs/zeroexReport"
+    },
+    {
+      "$ref": "#/$defs/seaportReport"
+    },
+    {
+      "$ref": "#/$defs/looksrareReport"
+    },
+    {
+      "$ref": "#/$defs/blurReport"
+    },
+    {
+      "$ref": "#/$defs/eip7702Report"
+    },
+    {
+      "$ref": "#/$defs/nativeTransferReport"
+    },
+    {
+      "$ref": "#/$defs/erc20TransferReport"
+    },
+    {
+      "$ref": "#/$defs/erc20IncreaseAllowanceReport"
+    },
+    {
+      "$ref": "#/$defs/erc20DecreaseAllowanceReport"
+    },
+    {
+      "$ref": "#/$defs/nftSetApprovalForAllReport"
+    },
+    {
+      "$ref": "#/$defs/abiCallReport"
+    },
+    {
+      "$ref": "#/$defs/solanaTxReport"
+    },
+    {
+      "$ref": "#/$defs/pluginDecodeReport"
+    },
+    {
+      "$ref": "#/$defs/unknownReport"
+    }
   ],
   "$defs": {
     "severity": {
       "type": "string",
-      "enum": ["info", "warn", "high"]
+      "enum": [
+        "info",
+        "warn",
+        "high"
+      ]
     },
     "addressKind": {
       "type": "string",
-      "enum": ["eoa", "contract", "unknown"]
+      "enum": [
+        "eoa",
+        "contract",
+        "unknown"
+      ]
     },
     "catalogKind": {
       "type": "string",
-      "enum": ["router", "bridge", "token", "permit"]
+      "enum": [
+        "router",
+        "bridge",
+        "token",
+        "permit"
+      ]
     },
     "addressLabel": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "kind"],
+      "required": [
+        "name",
+        "kind"
+      ],
       "properties": {
-        "name": { "$ref": "#/$defs/nonEmptyString" },
-        "kind": { "$ref": "#/$defs/catalogKind" }
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "kind": {
+          "$ref": "#/$defs/catalogKind"
+        }
       }
     },
     "nullableAddressLabel": {
       "anyOf": [
-        { "$ref": "#/$defs/addressLabel" },
-        { "type": "null" }
+        {
+          "$ref": "#/$defs/addressLabel"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "evmAddress": {
@@ -89,122 +160,281 @@
     },
     "riskIds": {
       "type": "array",
-      "items": { "$ref": "#/$defs/nonEmptyString" }
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
     },
     "riskDetail": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "reason", "severity"],
+      "required": [
+        "id",
+        "reason",
+        "severity"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/nonEmptyString" },
-        "reason": { "$ref": "#/$defs/nonEmptyString" },
-        "severity": { "$ref": "#/$defs/severity" }
+        "id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "reason": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        }
       }
     },
     "balanceDelta": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["account", "delta"],
+      "required": [
+        "account",
+        "delta"
+      ],
       "properties": {
-        "account": { "$ref": "#/$defs/nonEmptyString" },
-        "delta": { "$ref": "#/$defs/decimalString" }
+        "account": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "delta": {
+          "$ref": "#/$defs/decimalString"
+        }
       }
     },
     "allowanceDelta": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["owner", "spender", "mode", "delta", "newValue", "wouldRevert"],
+      "required": [
+        "owner",
+        "spender",
+        "mode",
+        "delta",
+        "newValue",
+        "wouldRevert"
+      ],
       "properties": {
-        "owner": { "$ref": "#/$defs/nonEmptyString" },
-        "spender": { "$ref": "#/$defs/nonEmptyString" },
-        "mode": { "type": "string", "enum": ["set", "increase", "decrease"] },
+        "owner": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "spender": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "set",
+            "increase",
+            "decrease"
+          ]
+        },
         "delta": {
           "anyOf": [
-            { "$ref": "#/$defs/decimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "newValue": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "wouldRevert": { "type": "boolean" }
+        "wouldRevert": {
+          "type": "boolean"
+        }
       }
     },
     "operatorDelta": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["operator", "approved"],
+      "required": [
+        "operator",
+        "approved"
+      ],
       "properties": {
-        "operator": { "$ref": "#/$defs/nonEmptyString" },
-        "approved": { "type": "boolean" }
+        "operator": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "approved": {
+          "type": "boolean"
+        }
       }
     },
     "simulation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["balances", "allowances", "operators", "notes"],
+      "required": [
+        "balances",
+        "allowances",
+        "operators",
+        "notes"
+      ],
       "properties": {
         "balances": {
           "type": "array",
-          "items": { "$ref": "#/$defs/balanceDelta" }
+          "items": {
+            "$ref": "#/$defs/balanceDelta"
+          }
         },
         "allowances": {
           "type": "array",
-          "items": { "$ref": "#/$defs/allowanceDelta" }
+          "items": {
+            "$ref": "#/$defs/allowanceDelta"
+          }
         },
         "operators": {
           "type": "array",
-          "items": { "$ref": "#/$defs/operatorDelta" }
+          "items": {
+            "$ref": "#/$defs/operatorDelta"
+          }
         },
         "notes": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
     "liveCall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "to", "from", "value", "block", "chainId", "returnData", "revertReason", "error"],
+      "required": [
+        "status",
+        "to",
+        "from",
+        "value",
+        "block",
+        "chainId",
+        "returnData",
+        "revertReason",
+        "error"
+      ],
       "properties": {
-        "status": { "type": "string", "enum": ["success", "reverted", "error"] },
-        "to": { "$ref": "#/$defs/evmAddress" },
-        "from": { "anyOf": [{ "$ref": "#/$defs/evmAddress" }, { "type": "null" }] },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "block": { "$ref": "#/$defs/nonEmptyString" },
-        "chainId": { "anyOf": [{ "$ref": "#/$defs/unsignedDecimalString" }, { "type": "null" }] },
-        "returnData": { "anyOf": [{ "type": "string", "pattern": "^0x([0-9a-fA-F]{2})*$" }, { "type": "null" }] },
-        "revertReason": { "type": ["string", "null"] },
-        "error": { "type": ["string", "null"] }
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "reverted",
+            "error"
+          ]
+        },
+        "to": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "block": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "chainId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "returnData": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^0x([0-9a-fA-F]{2})*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revertReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "decodedReportMeta": {
       "type": "object",
-      "required": ["risks", "riskDetails", "severity", "simulation"],
+      "required": [
+        "risks",
+        "riskDetails",
+        "severity",
+        "simulation"
+      ],
       "properties": {
-        "risks": { "$ref": "#/$defs/riskIds" },
+        "risks": {
+          "$ref": "#/$defs/riskIds"
+        },
         "riskDetails": {
           "type": "array",
-          "items": { "$ref": "#/$defs/riskDetail" }
+          "items": {
+            "$ref": "#/$defs/riskDetail"
+          }
         },
-        "severity": { "$ref": "#/$defs/severity" },
-        "simulation": { "$ref": "#/$defs/simulation" },
-        "liveCall": { "$ref": "#/$defs/liveCall" }
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "simulation": {
+          "$ref": "#/$defs/simulation"
+        },
+        "liveCall": {
+          "$ref": "#/$defs/liveCall"
+        }
       }
     },
     "erc20ApprovePayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["spender", "amount", "isUnlimitedApproval", "spenderKind", "spenderLabel"],
+      "required": [
+        "spender",
+        "amount",
+        "isUnlimitedApproval",
+        "spenderKind",
+        "spenderLabel"
+      ],
       "properties": {
-        "spender": { "$ref": "#/$defs/evmAddress" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "isUnlimitedApproval": { "type": "boolean" },
-        "spenderKind": { "$ref": "#/$defs/addressKind" },
-        "spenderLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "spender": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "isUnlimitedApproval": {
+          "type": "boolean"
+        },
+        "spenderKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "erc20PermitPayload": {
@@ -224,36 +454,82 @@
         "spenderLabel"
       ],
       "properties": {
-        "variant": { "type": "string", "enum": ["eip2612", "dai"] },
-        "owner": { "$ref": "#/$defs/evmAddress" },
-        "spender": { "$ref": "#/$defs/evmAddress" },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "deadline": { "$ref": "#/$defs/unsignedDecimalString" },
-        "nonce": {
-          "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+        "variant": {
+          "type": "string",
+          "enum": [
+            "eip2612",
+            "dai"
           ]
         },
-        "allowed": { "type": ["boolean", "null"] },
-        "isUnlimitedPermit": { "type": "boolean" },
-        "hasNoExpiry": { "type": "boolean" },
-        "spenderKind": { "$ref": "#/$defs/addressKind" },
-        "spenderLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "owner": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "spender": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "deadline": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "nonce": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allowed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "isUnlimitedPermit": {
+          "type": "boolean"
+        },
+        "hasNoExpiry": {
+          "type": "boolean"
+        },
+        "spenderKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "permit2Allowance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["token", "amount", "expiration", "nonce"],
+      "required": [
+        "token",
+        "amount",
+        "expiration",
+        "nonce"
+      ],
       "properties": {
-        "token": { "$ref": "#/$defs/evmAddress" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "expiration": { "$ref": "#/$defs/unsignedDecimalString" },
+        "token": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "expiration": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "nonce": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -280,105 +556,200 @@
         "toLabel"
       ],
       "properties": {
-        "variant": { "type": "string", "enum": ["approve", "permit", "permit_batch", "permit_transfer_from"] },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "permit",
+            "permit_batch",
+            "permit_transfer_from"
+          ]
+        },
         "owner": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "spender": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "token": { "$ref": "#/$defs/evmAddress" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
+        "token": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "expiration": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "deadline": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "nonce": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "to": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "requestedAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "allowances": {
           "type": "array",
-          "items": { "$ref": "#/$defs/permit2Allowance" }
+          "items": {
+            "$ref": "#/$defs/permit2Allowance"
+          }
         },
-        "isUnlimited": { "type": "boolean" },
-        "hasNoExpiry": { "type": "boolean" },
+        "isUnlimited": {
+          "type": "boolean"
+        },
+        "hasNoExpiry": {
+          "type": "boolean"
+        },
         "spenderKind": {
           "anyOf": [
-            { "$ref": "#/$defs/addressKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "spenderLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "toLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "toLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "multicallCall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["index", "target", "allowFailure", "value", "selector", "report", "depthLimited"],
+      "required": [
+        "index",
+        "target",
+        "allowFailure",
+        "value",
+        "selector",
+        "report",
+        "depthLimited"
+      ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
         "target": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "allowFailure": { "type": ["boolean", "null"] },
+        "allowFailure": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "value": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "selector": {
           "anyOf": [
-            { "$ref": "#/$defs/selector" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/selector"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "report": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "depthLimited": { "type": "boolean" }
+        "depthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "multicallPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["variant", "signature", "forwardsAsContract", "deadline", "previousBlockhash", "totalValue", "calls"],
+      "required": [
+        "variant",
+        "signature",
+        "forwardsAsContract",
+        "deadline",
+        "previousBlockhash",
+        "totalValue",
+        "calls"
+      ],
       "properties": {
         "variant": {
           "type": "string",
@@ -394,44 +765,78 @@
             "try_block_and_aggregate"
           ]
         },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "forwardsAsContract": { "type": "boolean" },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "forwardsAsContract": {
+          "type": "boolean"
+        },
         "deadline": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "previousBlockhash": {
           "anyOf": [
-            { "type": "string", "pattern": "^0x[0-9a-f]{64}$" },
-            { "type": "null" }
+            {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "totalValue": { "$ref": "#/$defs/unsignedDecimalString" },
+        "totalValue": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "calls": {
           "type": "array",
-          "items": { "$ref": "#/$defs/multicallCall" }
+          "items": {
+            "$ref": "#/$defs/multicallCall"
+          }
         }
       }
     },
     "userOpCall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["target", "value", "data", "report"],
+      "required": [
+        "target",
+        "value",
+        "data",
+        "report"
+      ],
       "properties": {
         "target": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "data": { "$ref": "#/$defs/hexBytes" },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "report": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -455,26 +860,54 @@
         "calls"
       ],
       "properties": {
-        "sender": { "$ref": "#/$defs/evmAddress" },
-        "nonce": { "$ref": "#/$defs/unsignedDecimalString" },
-        "initCode": { "$ref": "#/$defs/hexBytes" },
-        "callData": { "$ref": "#/$defs/hexBytes" },
-        "callGasLimit": { "$ref": "#/$defs/unsignedDecimalString" },
-        "verificationGasLimit": { "$ref": "#/$defs/unsignedDecimalString" },
-        "preVerificationGas": { "$ref": "#/$defs/unsignedDecimalString" },
-        "maxFeePerGas": { "$ref": "#/$defs/unsignedDecimalString" },
-        "maxPriorityFeePerGas": { "$ref": "#/$defs/unsignedDecimalString" },
-        "paymasterAndData": { "$ref": "#/$defs/hexBytes" },
+        "sender": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "nonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "initCode": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "callData": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "callGasLimit": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "verificationGasLimit": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "preVerificationGas": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "maxFeePerGas": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "maxPriorityFeePerGas": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "paymasterAndData": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "paymaster": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "signature": { "$ref": "#/$defs/hexBytes" },
+        "signature": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "calls": {
           "type": "array",
-          "items": { "$ref": "#/$defs/userOpCall" }
+          "items": {
+            "$ref": "#/$defs/userOpCall"
+          }
         }
       }
     },
@@ -494,16 +927,36 @@
         "delegateLabel"
       ],
       "properties": {
-        "chainId": { "$ref": "#/$defs/unsignedDecimalString" },
-        "address": { "$ref": "#/$defs/evmAddress" },
-        "nonce": { "$ref": "#/$defs/unsignedDecimalString" },
-        "yParity": { "$ref": "#/$defs/unsignedDecimalString" },
-        "r": { "$ref": "#/$defs/hexBytes" },
-        "s": { "$ref": "#/$defs/hexBytes" },
-        "isAnyChain": { "type": "boolean" },
-        "isRevocation": { "type": "boolean" },
-        "delegateKind": { "$ref": "#/$defs/addressKind" },
-        "delegateLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "chainId": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "address": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "nonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "yParity": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "r": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "s": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "isAnyChain": {
+          "type": "boolean"
+        },
+        "isRevocation": {
+          "type": "boolean"
+        },
+        "delegateKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "delegateLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "safeExecPayload": {
@@ -531,64 +984,120 @@
       "properties": {
         "variant": {
           "type": "string",
-          "enum": ["exec_transaction", "module", "module_return_data"]
+          "enum": [
+            "exec_transaction",
+            "module",
+            "module_return_data"
+          ]
         },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "to": { "$ref": "#/$defs/evmAddress" },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "data": { "$ref": "#/$defs/hexBytes" },
-        "operation": { "type": "string", "enum": ["call", "delegatecall"] },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "to": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "call",
+            "delegatecall"
+          ]
+        },
         "safeTxGas": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "baseGas": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "gasPrice": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "gasToken": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "refundReceiver": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatures": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureCount": {
           "anyOf": [
-            { "$ref": "#/$defs/uint" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/uint"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "targetKind": { "$ref": "#/$defs/addressKind" },
-        "targetLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "targetKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "targetLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "innerReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "depthLimited": { "type": "boolean" }
+        "depthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "universalRouterCommandKind": {
@@ -640,102 +1149,189 @@
         "depthLimited"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "command": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "kind": { "$ref": "#/$defs/universalRouterCommandKind" },
-        "allowRevert": { "type": "boolean" },
-        "input": { "$ref": "#/$defs/hexBytes" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "command": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "kind": {
+          "$ref": "#/$defs/universalRouterCommandKind"
+        },
+        "allowRevert": {
+          "type": "boolean"
+        },
+        "input": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "recipient": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "token": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "amount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "amountMin": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "payerIsUser": { "type": ["boolean", "null"] },
+        "payerIsUser": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "spender": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "recipientKind": {
           "anyOf": [
-            { "$ref": "#/$defs/addressKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "spenderKind": {
           "anyOf": [
-            { "$ref": "#/$defs/addressKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "spenderLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "innerReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "depthLimited": { "type": "boolean" }
+        "depthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "universalRouterPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["variant", "signature", "deadline", "commands"],
+      "required": [
+        "variant",
+        "signature",
+        "deadline",
+        "commands"
+      ],
       "properties": {
         "variant": {
           "type": "string",
-          "enum": ["execute", "execute_deadline"]
+          "enum": [
+            "execute",
+            "execute_deadline"
+          ]
         },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "deadline": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "commands": {
           "type": "array",
-          "items": { "$ref": "#/$defs/universalRouterCommand" }
+          "items": {
+            "$ref": "#/$defs/universalRouterCommand"
+          }
         }
       }
     },
     "cowswapOrderKind": {
       "type": "string",
-      "enum": ["sell", "buy"]
+      "enum": [
+        "sell",
+        "buy"
+      ]
     },
     "cowswapBalanceKind": {
       "type": "string",
-      "enum": ["erc20", "external", "internal"]
+      "enum": [
+        "erc20",
+        "external",
+        "internal"
+      ]
     },
     "cowswapSigningScheme": {
       "type": "string",
-      "enum": ["eip712", "ethsign", "eip1271", "presign"]
+      "enum": [
+        "eip712",
+        "ethsign",
+        "eip1271",
+        "presign"
+      ]
     },
     "cowswapInteractionStage": {
       "type": "string",
-      "enum": ["pre", "intra", "post"]
+      "enum": [
+        "pre",
+        "intra",
+        "post"
+      ]
     },
     "cowswapTrade": {
       "type": "object",
@@ -767,45 +1363,99 @@
         "receiverLabel"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "sellTokenIndex": { "$ref": "#/$defs/uint" },
-        "buyTokenIndex": { "$ref": "#/$defs/uint" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "sellTokenIndex": {
+          "$ref": "#/$defs/uint"
+        },
+        "buyTokenIndex": {
+          "$ref": "#/$defs/uint"
+        },
         "sellToken": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "buyToken": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "receiver": { "$ref": "#/$defs/evmAddress" },
-        "receiverIsOwner": { "type": "boolean" },
-        "sellAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "buyAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "validTo": { "$ref": "#/$defs/unsignedDecimalString" },
-        "appData": { "$ref": "#/$defs/hexBytes" },
-        "feeAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "flags": { "$ref": "#/$defs/unsignedDecimalString" },
-        "executedAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "signature": { "$ref": "#/$defs/hexBytes" },
-        "kind": { "$ref": "#/$defs/cowswapOrderKind" },
-        "partiallyFillable": { "type": "boolean" },
-        "sellTokenBalance": { "$ref": "#/$defs/cowswapBalanceKind" },
-        "buyTokenBalance": { "$ref": "#/$defs/cowswapBalanceKind" },
-        "signingScheme": { "$ref": "#/$defs/cowswapSigningScheme" },
-        "sellTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "buyTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "receiver": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "receiverIsOwner": {
+          "type": "boolean"
+        },
+        "sellAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "buyAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "validTo": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "appData": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "feeAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "flags": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "executedAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "signature": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "kind": {
+          "$ref": "#/$defs/cowswapOrderKind"
+        },
+        "partiallyFillable": {
+          "type": "boolean"
+        },
+        "sellTokenBalance": {
+          "$ref": "#/$defs/cowswapBalanceKind"
+        },
+        "buyTokenBalance": {
+          "$ref": "#/$defs/cowswapBalanceKind"
+        },
+        "signingScheme": {
+          "$ref": "#/$defs/cowswapSigningScheme"
+        },
+        "sellTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "buyTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "receiverKind": {
           "anyOf": [
-            { "$ref": "#/$defs/addressKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "receiverLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "receiverLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "cowswapInteraction": {
@@ -824,21 +1474,43 @@
         "depthLimited"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "stage": { "$ref": "#/$defs/cowswapInteractionStage" },
-        "stageIndex": { "$ref": "#/$defs/uint" },
-        "target": { "$ref": "#/$defs/evmAddress" },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "data": { "$ref": "#/$defs/hexBytes" },
-        "targetKind": { "$ref": "#/$defs/addressKind" },
-        "targetLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "stage": {
+          "$ref": "#/$defs/cowswapInteractionStage"
+        },
+        "stageIndex": {
+          "$ref": "#/$defs/uint"
+        },
+        "target": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "targetKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "targetLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "innerReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "depthLimited": { "type": "boolean" }
+        "depthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "cowswapPayload": {
@@ -858,37 +1530,64 @@
       "properties": {
         "variant": {
           "type": "string",
-          "enum": ["settle", "set_presignature", "invalidate_order"]
+          "enum": [
+            "settle",
+            "set_presignature",
+            "invalidate_order"
+          ]
         },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "tokens": {
           "type": "array",
-          "items": { "$ref": "#/$defs/evmAddress" }
+          "items": {
+            "$ref": "#/$defs/evmAddress"
+          }
         },
         "tokenLabels": {
           "type": "array",
-          "items": { "$ref": "#/$defs/nullableAddressLabel" }
+          "items": {
+            "$ref": "#/$defs/nullableAddressLabel"
+          }
         },
         "clearingPrices": {
           "type": "array",
-          "items": { "$ref": "#/$defs/unsignedDecimalString" }
+          "items": {
+            "$ref": "#/$defs/unsignedDecimalString"
+          }
         },
         "trades": {
           "type": "array",
-          "items": { "$ref": "#/$defs/cowswapTrade" }
+          "items": {
+            "$ref": "#/$defs/cowswapTrade"
+          }
         },
         "interactions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/cowswapInteraction" }
+          "items": {
+            "$ref": "#/$defs/cowswapInteraction"
+          }
         },
         "orderUid": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signed": {
-          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -904,14 +1603,22 @@
     },
     "nullableEvmAddress": {
       "anyOf": [
-        { "$ref": "#/$defs/evmAddress" },
-        { "type": "null" }
+        {
+          "$ref": "#/$defs/evmAddress"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "nullableAddressKind": {
       "anyOf": [
-        { "$ref": "#/$defs/addressKind" },
-        { "type": "null" }
+        {
+          "$ref": "#/$defs/addressKind"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "oneinchPayload": {
@@ -960,98 +1667,209 @@
         "executorDepthLimited"
       ],
       "properties": {
-        "variant": { "$ref": "#/$defs/oneinchVariant" },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "executor": { "$ref": "#/$defs/nullableEvmAddress" },
-        "srcToken": { "$ref": "#/$defs/nullableEvmAddress" },
-        "dstToken": { "$ref": "#/$defs/nullableEvmAddress" },
-        "srcReceiver": { "$ref": "#/$defs/nullableEvmAddress" },
-        "dstReceiver": { "$ref": "#/$defs/nullableEvmAddress" },
-        "recipient": { "$ref": "#/$defs/nullableEvmAddress" },
-        "clipperExchange": { "$ref": "#/$defs/nullableEvmAddress" },
+        "variant": {
+          "$ref": "#/$defs/oneinchVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "executor": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "srcToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "dstToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "srcReceiver": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "dstReceiver": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "recipient": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "clipperExchange": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "amount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "minReturn": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "flags": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "partialFill": {
-          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "requiresExtraEth": {
-          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "shouldClaim": {
-          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
-        "srcIsEth": { "type": "boolean" },
-        "dstIsEth": { "type": "boolean" },
+        "srcIsEth": {
+          "type": "boolean"
+        },
+        "dstIsEth": {
+          "type": "boolean"
+        },
         "pools": {
           "type": "array",
-          "items": { "$ref": "#/$defs/hexBytes" }
+          "items": {
+            "$ref": "#/$defs/hexBytes"
+          }
         },
         "poolAddresses": {
           "type": "array",
-          "items": { "$ref": "#/$defs/evmAddress" }
+          "items": {
+            "$ref": "#/$defs/evmAddress"
+          }
         },
         "goodUntil": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "clipperR": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "clipperVs": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "permit": { "$ref": "#/$defs/hexBytes" },
-        "executorData": { "$ref": "#/$defs/hexBytes" },
-        "executorKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "executorLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "srcTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "dstTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "srcReceiverKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "srcReceiverLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "dstReceiverKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "dstReceiverLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "recipientKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "clipperExchangeKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "clipperExchangeLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "permit": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "executorData": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "executorKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "executorLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "srcTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "dstTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "srcReceiverKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "srcReceiverLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "dstReceiverKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "dstReceiverLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "clipperExchangeKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "clipperExchangeLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "permitReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "executorReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "permitDepthLimited": { "type": "boolean" },
-        "executorDepthLimited": { "type": "boolean" }
+        "permitDepthLimited": {
+          "type": "boolean"
+        },
+        "executorDepthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "zeroexVariant": {
@@ -1087,28 +1905,56 @@
         "depthLimited"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "deploymentNonce": { "$ref": "#/$defs/uint" },
-        "data": { "$ref": "#/$defs/hexBytes" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "deploymentNonce": {
+          "$ref": "#/$defs/uint"
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "innerReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "depthLimited": { "type": "boolean" }
+        "depthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "zeroexFee": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["index", "recipient", "amount", "recipientKind", "recipientLabel"],
+      "required": [
+        "index",
+        "recipient",
+        "amount",
+        "recipientKind",
+        "recipientLabel"
+      ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "recipient": { "$ref": "#/$defs/evmAddress" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "recipientKind": { "$ref": "#/$defs/addressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "zeroexPayload": {
@@ -1172,172 +2018,324 @@
         "callDepthLimited"
       ],
       "properties": {
-        "variant": { "$ref": "#/$defs/zeroexVariant" },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "inputToken": { "$ref": "#/$defs/nullableEvmAddress" },
-        "outputToken": { "$ref": "#/$defs/nullableEvmAddress" },
+        "variant": {
+          "$ref": "#/$defs/zeroexVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "inputToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "outputToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "inputTokenAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "minOutputTokenAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "inputIsEth": { "type": "boolean" },
-        "outputIsEth": { "type": "boolean" },
+        "inputIsEth": {
+          "type": "boolean"
+        },
+        "outputIsEth": {
+          "type": "boolean"
+        },
         "transformations": {
           "type": "array",
-          "items": { "$ref": "#/$defs/zeroexTransformation" }
+          "items": {
+            "$ref": "#/$defs/zeroexTransformation"
+          }
         },
-        "signer": { "$ref": "#/$defs/nullableEvmAddress" },
-        "sender": { "$ref": "#/$defs/nullableEvmAddress" },
+        "signer": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "sender": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "minGasPrice": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "maxGasPrice": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "expirationTimeSeconds": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "salt": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "callData": { "$ref": "#/$defs/hexBytes" },
+        "callData": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "value": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "feeToken": { "$ref": "#/$defs/nullableEvmAddress" },
+        "feeToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "feeAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "fees": {
           "type": "array",
-          "items": { "$ref": "#/$defs/zeroexFee" }
+          "items": {
+            "$ref": "#/$defs/zeroexFee"
+          }
         },
-        "makerToken": { "$ref": "#/$defs/nullableEvmAddress" },
-        "takerToken": { "$ref": "#/$defs/nullableEvmAddress" },
+        "makerToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "takerToken": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "makerAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "takerAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "takerTokenFeeAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "maker": { "$ref": "#/$defs/nullableEvmAddress" },
-        "taker": { "$ref": "#/$defs/nullableEvmAddress" },
-        "txOrigin": { "$ref": "#/$defs/nullableEvmAddress" },
-        "feeRecipient": { "$ref": "#/$defs/nullableEvmAddress" },
+        "maker": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "taker": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "txOrigin": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "feeRecipient": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "pool": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "expiry": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "expiryAndNonce": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "takerTokenFillAmount": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureType": {
           "anyOf": [
-            { "$ref": "#/$defs/uint" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/uint"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureKind": {
           "anyOf": [
-            { "$ref": "#/$defs/zeroexSignatureKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/zeroexSignatureKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureV": {
           "anyOf": [
-            { "$ref": "#/$defs/uint" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/uint"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureR": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "signatureS": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "inputTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "outputTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "signerKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "signerLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "senderKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "senderLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "feeTokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "makerKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "makerLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "takerKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "takerLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "txOriginKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "txOriginLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "feeRecipientKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "feeRecipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "inputTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "outputTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "signerKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "signerLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "senderKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "senderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "feeTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "makerKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "makerLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "takerKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "takerLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "txOriginKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "txOriginLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "feeRecipientKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "feeRecipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "callReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "callDepthLimited": { "type": "boolean" }
+        "callDepthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "seaportVariant": {
@@ -1386,7 +2384,11 @@
     },
     "seaportSide": {
       "type": "string",
-      "enum": ["offer", "consideration", "unknown"]
+      "enum": [
+        "offer",
+        "consideration",
+        "unknown"
+      ]
     },
     "seaportOfferItem": {
       "type": "object",
@@ -1402,14 +2404,30 @@
         "tokenLabel"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "itemType": { "$ref": "#/$defs/uint" },
-        "itemKind": { "$ref": "#/$defs/seaportItemKind" },
-        "token": { "$ref": "#/$defs/evmAddress" },
-        "identifier": { "$ref": "#/$defs/unsignedDecimalString" },
-        "startAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "endAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "tokenLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "itemType": {
+          "$ref": "#/$defs/uint"
+        },
+        "itemKind": {
+          "$ref": "#/$defs/seaportItemKind"
+        },
+        "token": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "identifier": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "startAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "endAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "tokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "seaportConsiderationItem": {
@@ -1429,29 +2447,67 @@
         "recipientLabel"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "itemType": { "$ref": "#/$defs/uint" },
-        "itemKind": { "$ref": "#/$defs/seaportItemKind" },
-        "token": { "$ref": "#/$defs/evmAddress" },
-        "identifier": { "$ref": "#/$defs/unsignedDecimalString" },
-        "startAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "endAmount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "tokenLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "recipient": { "$ref": "#/$defs/evmAddress" },
-        "recipientKind": { "$ref": "#/$defs/addressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "itemType": {
+          "$ref": "#/$defs/uint"
+        },
+        "itemKind": {
+          "$ref": "#/$defs/seaportItemKind"
+        },
+        "token": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "identifier": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "startAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "endAmount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "tokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "seaportAdditionalRecipient": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["index", "amount", "recipient", "recipientKind", "recipientLabel"],
+      "required": [
+        "index",
+        "amount",
+        "recipient",
+        "recipientKind",
+        "recipientLabel"
+      ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "recipient": { "$ref": "#/$defs/evmAddress" },
-        "recipientKind": { "$ref": "#/$defs/addressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "seaportCriteriaResolver": {
@@ -1466,14 +2522,26 @@
         "criteriaProof"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "orderIndex": { "$ref": "#/$defs/unsignedDecimalString" },
-        "side": { "$ref": "#/$defs/seaportSide" },
-        "itemIndex": { "$ref": "#/$defs/unsignedDecimalString" },
-        "identifier": { "$ref": "#/$defs/unsignedDecimalString" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "orderIndex": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "side": {
+          "$ref": "#/$defs/seaportSide"
+        },
+        "itemIndex": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "identifier": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "criteriaProof": {
           "type": "array",
-          "items": { "$ref": "#/$defs/hexBytes" }
+          "items": {
+            "$ref": "#/$defs/hexBytes"
+          }
         }
       }
     },
@@ -1515,80 +2583,156 @@
         "extraDepthLimited"
       ],
       "properties": {
-        "variant": { "$ref": "#/$defs/seaportVariant" },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "offerer": { "$ref": "#/$defs/evmAddress" },
-        "zone": { "$ref": "#/$defs/evmAddress" },
+        "variant": {
+          "$ref": "#/$defs/seaportVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "offerer": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "zone": {
+          "$ref": "#/$defs/evmAddress"
+        },
         "offer": {
           "type": "array",
-          "items": { "$ref": "#/$defs/seaportOfferItem" }
+          "items": {
+            "$ref": "#/$defs/seaportOfferItem"
+          }
         },
         "consideration": {
           "type": "array",
-          "items": { "$ref": "#/$defs/seaportConsiderationItem" }
+          "items": {
+            "$ref": "#/$defs/seaportConsiderationItem"
+          }
         },
-        "orderType": { "$ref": "#/$defs/uint" },
-        "orderKind": { "$ref": "#/$defs/seaportOrderKind" },
-        "startTime": { "$ref": "#/$defs/unsignedDecimalString" },
-        "endTime": { "$ref": "#/$defs/unsignedDecimalString" },
-        "zoneHash": { "$ref": "#/$defs/hexBytes" },
-        "salt": { "$ref": "#/$defs/unsignedDecimalString" },
-        "conduitKey": { "$ref": "#/$defs/hexBytes" },
-        "totalOriginalConsiderationItems": { "$ref": "#/$defs/uint" },
+        "orderType": {
+          "$ref": "#/$defs/uint"
+        },
+        "orderKind": {
+          "$ref": "#/$defs/seaportOrderKind"
+        },
+        "startTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "endTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "zoneHash": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "salt": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "conduitKey": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "totalOriginalConsiderationItems": {
+          "$ref": "#/$defs/uint"
+        },
         "fulfillerConduitKey": {
           "anyOf": [
-            { "$ref": "#/$defs/hexBytes" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/hexBytes"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "orderSignature": { "$ref": "#/$defs/hexBytes" },
+        "orderSignature": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "numerator": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "denominator": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "extraData": { "$ref": "#/$defs/hexBytes" },
-        "recipient": { "$ref": "#/$defs/nullableEvmAddress" },
+        "extraData": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "recipient": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
         "basicOrderType": {
           "anyOf": [
-            { "$ref": "#/$defs/uint" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/uint"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "basicRoute": {
           "anyOf": [
-            { "$ref": "#/$defs/seaportBasicRoute" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/seaportBasicRoute"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "additionalRecipients": {
           "type": "array",
-          "items": { "$ref": "#/$defs/seaportAdditionalRecipient" }
+          "items": {
+            "$ref": "#/$defs/seaportAdditionalRecipient"
+          }
         },
         "criteriaResolvers": {
           "type": "array",
-          "items": { "$ref": "#/$defs/seaportCriteriaResolver" }
+          "items": {
+            "$ref": "#/$defs/seaportCriteriaResolver"
+          }
         },
-        "offererKind": { "$ref": "#/$defs/addressKind" },
-        "offererLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "zoneKind": { "$ref": "#/$defs/addressKind" },
-        "zoneLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "recipientKind": { "$ref": "#/$defs/nullableAddressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "offererKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "offererLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "zoneKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "zoneLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "extraReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "extraDepthLimited": { "type": "boolean" }
+        "extraDepthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "looksrareVariant": {
@@ -1601,28 +2745,54 @@
     },
     "looksrareQuoteKind": {
       "type": "string",
-      "enum": ["bid", "ask", "unknown"]
+      "enum": [
+        "bid",
+        "ask",
+        "unknown"
+      ]
     },
     "looksrareCollectionKind": {
       "type": "string",
-      "enum": ["erc721", "erc1155", "unknown"]
+      "enum": [
+        "erc721",
+        "erc1155",
+        "unknown"
+      ]
     },
     "looksrareStrategyKind": {
       "type": "string",
-      "enum": ["standard", "collection_offer", "unknown"]
+      "enum": [
+        "standard",
+        "collection_offer",
+        "unknown"
+      ]
     },
     "looksrareMerklePositionKind": {
       "type": "string",
-      "enum": ["left", "right", "unknown"]
+      "enum": [
+        "left",
+        "right",
+        "unknown"
+      ]
     },
     "looksrareMerkleNode": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["value", "position", "positionKind"],
+      "required": [
+        "value",
+        "position",
+        "positionKind"
+      ],
       "properties": {
-        "value": { "$ref": "#/$defs/hexBytes" },
-        "position": { "$ref": "#/$defs/uint" },
-        "positionKind": { "$ref": "#/$defs/looksrareMerklePositionKind" }
+        "value": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "position": {
+          "$ref": "#/$defs/uint"
+        },
+        "positionKind": {
+          "$ref": "#/$defs/looksrareMerklePositionKind"
+        }
       }
     },
     "looksrareTaker": {
@@ -1638,23 +2808,41 @@
         "additionalDepthLimited"
       ],
       "properties": {
-        "recipient": { "$ref": "#/$defs/evmAddress" },
-        "recipientKind": { "$ref": "#/$defs/addressKind" },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "additionalParameters": { "$ref": "#/$defs/hexBytes" },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "additionalParameters": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "itemId": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "additionalReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "additionalDepthLimited": { "type": "boolean" }
+        "additionalDepthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "looksrareMaker": {
@@ -1687,41 +2875,91 @@
         "additionalDepthLimited"
       ],
       "properties": {
-        "quoteType": { "$ref": "#/$defs/uint" },
-        "quoteKind": { "$ref": "#/$defs/looksrareQuoteKind" },
-        "globalNonce": { "$ref": "#/$defs/unsignedDecimalString" },
-        "subsetNonce": { "$ref": "#/$defs/unsignedDecimalString" },
-        "orderNonce": { "$ref": "#/$defs/unsignedDecimalString" },
-        "strategyId": { "$ref": "#/$defs/unsignedDecimalString" },
-        "strategyKind": { "$ref": "#/$defs/looksrareStrategyKind" },
-        "collectionType": { "$ref": "#/$defs/uint" },
-        "collectionKind": { "$ref": "#/$defs/looksrareCollectionKind" },
-        "collection": { "$ref": "#/$defs/evmAddress" },
-        "collectionLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "currency": { "$ref": "#/$defs/evmAddress" },
-        "currencyLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "signer": { "$ref": "#/$defs/evmAddress" },
-        "signerKind": { "$ref": "#/$defs/addressKind" },
-        "signerLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "startTime": { "$ref": "#/$defs/unsignedDecimalString" },
-        "endTime": { "$ref": "#/$defs/unsignedDecimalString" },
-        "price": { "$ref": "#/$defs/unsignedDecimalString" },
+        "quoteType": {
+          "$ref": "#/$defs/uint"
+        },
+        "quoteKind": {
+          "$ref": "#/$defs/looksrareQuoteKind"
+        },
+        "globalNonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "subsetNonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "orderNonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "strategyId": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "strategyKind": {
+          "$ref": "#/$defs/looksrareStrategyKind"
+        },
+        "collectionType": {
+          "$ref": "#/$defs/uint"
+        },
+        "collectionKind": {
+          "$ref": "#/$defs/looksrareCollectionKind"
+        },
+        "collection": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "collectionLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "currency": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "currencyLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "signer": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "signerKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "signerLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "startTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "endTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "price": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "itemIds": {
           "type": "array",
-          "items": { "$ref": "#/$defs/unsignedDecimalString" }
+          "items": {
+            "$ref": "#/$defs/unsignedDecimalString"
+          }
         },
         "amounts": {
           "type": "array",
-          "items": { "$ref": "#/$defs/unsignedDecimalString" }
+          "items": {
+            "$ref": "#/$defs/unsignedDecimalString"
+          }
         },
-        "additionalParameters": { "$ref": "#/$defs/hexBytes" },
+        "additionalParameters": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "additionalReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "additionalDepthLimited": { "type": "boolean" }
+        "additionalDepthLimited": {
+          "type": "boolean"
+        }
       }
     },
     "looksrareFill": {
@@ -1736,14 +2974,26 @@
         "merkleProof"
       ],
       "properties": {
-        "index": { "$ref": "#/$defs/uint" },
-        "taker": { "$ref": "#/$defs/looksrareTaker" },
-        "maker": { "$ref": "#/$defs/looksrareMaker" },
-        "makerSignature": { "$ref": "#/$defs/hexBytes" },
-        "merkleRoot": { "$ref": "#/$defs/hexBytes" },
+        "index": {
+          "$ref": "#/$defs/uint"
+        },
+        "taker": {
+          "$ref": "#/$defs/looksrareTaker"
+        },
+        "maker": {
+          "$ref": "#/$defs/looksrareMaker"
+        },
+        "makerSignature": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "merkleRoot": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "merkleProof": {
           "type": "array",
-          "items": { "$ref": "#/$defs/looksrareMerkleNode" }
+          "items": {
+            "$ref": "#/$defs/looksrareMerkleNode"
+          }
         }
       }
     },
@@ -1760,19 +3010,35 @@
         "isAtomic"
       ],
       "properties": {
-        "variant": { "$ref": "#/$defs/looksrareVariant" },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
+        "variant": {
+          "$ref": "#/$defs/looksrareVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "fills": {
           "type": "array",
-          "items": { "$ref": "#/$defs/looksrareFill" }
+          "items": {
+            "$ref": "#/$defs/looksrareFill"
+          }
         },
-        "affiliate": { "$ref": "#/$defs/evmAddress" },
-        "affiliateKind": { "$ref": "#/$defs/addressKind" },
-        "affiliateLabel": { "$ref": "#/$defs/nullableAddressLabel" },
+        "affiliate": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "affiliateKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "affiliateLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
         "isAtomic": {
           "anyOf": [
-            { "type": "boolean" },
-            { "type": "null" }
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -1790,25 +3056,43 @@
         "innerReport"
       ],
       "properties": {
-        "chainId": { "$ref": "#/$defs/unsignedDecimalString" },
-        "nonce": { "$ref": "#/$defs/unsignedDecimalString" },
+        "chainId": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "nonce": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "to": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
-        "data": { "$ref": "#/$defs/hexBytes" },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
         "authorizations": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/eip7702Authorization" }
+          "items": {
+            "$ref": "#/$defs/eip7702Authorization"
+          }
         },
         "innerReport": {
           "anyOf": [
-            { "$ref": "#/$defs/decodedEvmReport" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/decodedEvmReport"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -1816,138 +3100,274 @@
     "erc4337UserOpPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "beneficiary", "ops"],
+      "required": [
+        "version",
+        "beneficiary",
+        "ops"
+      ],
       "properties": {
-        "version": { "type": "string", "enum": ["v0.6", "v0.7"] },
-        "beneficiary": { "$ref": "#/$defs/evmAddress" },
+        "version": {
+          "type": "string",
+          "enum": [
+            "v0.6",
+            "v0.7"
+          ]
+        },
+        "beneficiary": {
+          "$ref": "#/$defs/evmAddress"
+        },
         "ops": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/erc4337UserOp" }
+          "items": {
+            "$ref": "#/$defs/erc4337UserOp"
+          }
         }
       }
     },
     "nativeTransferPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["txType", "chainId", "to", "value", "recipientKind", "recipientLabel", "isToZeroAddress"],
+      "required": [
+        "txType",
+        "chainId",
+        "to",
+        "value",
+        "recipientKind",
+        "recipientLabel",
+        "isToZeroAddress"
+      ],
       "properties": {
-        "txType": { "type": "string", "enum": ["legacy", "eip1559", "eip7702"] },
+        "txType": {
+          "type": "string",
+          "enum": [
+            "legacy",
+            "eip1559",
+            "eip7702"
+          ]
+        },
         "chainId": {
           "anyOf": [
-            { "$ref": "#/$defs/unsignedDecimalString" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "to": {
           "anyOf": [
-            { "$ref": "#/$defs/evmAddress" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "value": { "$ref": "#/$defs/unsignedDecimalString" },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
         "recipientKind": {
           "anyOf": [
-            { "$ref": "#/$defs/addressKind" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "recipientLabel": { "$ref": "#/$defs/nullableAddressLabel" },
-        "isToZeroAddress": { "type": "boolean" }
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "isToZeroAddress": {
+          "type": "boolean"
+        }
       }
     },
     "erc20TransferPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["to", "amount", "isToZeroAddress", "toLabel"],
+      "required": [
+        "to",
+        "amount",
+        "isToZeroAddress",
+        "toLabel"
+      ],
       "properties": {
-        "to": { "$ref": "#/$defs/evmAddress" },
-        "amount": { "$ref": "#/$defs/unsignedDecimalString" },
-        "isToZeroAddress": { "type": "boolean" },
-        "toLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "to": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "isToZeroAddress": {
+          "type": "boolean"
+        },
+        "toLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "erc20AllowanceDeltaPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["spender", "amountDelta", "spenderKind", "spenderLabel"],
+      "required": [
+        "spender",
+        "amountDelta",
+        "spenderKind",
+        "spenderLabel"
+      ],
       "properties": {
-        "spender": { "$ref": "#/$defs/evmAddress" },
-        "amountDelta": { "$ref": "#/$defs/unsignedDecimalString" },
-        "spenderKind": { "$ref": "#/$defs/addressKind" },
-        "spenderLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "spender": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "amountDelta": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "spenderKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "nftSetApprovalForAllPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["operator", "approved", "isApproveAll", "standards", "operatorKind", "operatorLabel"],
+      "required": [
+        "operator",
+        "approved",
+        "isApproveAll",
+        "standards",
+        "operatorKind",
+        "operatorLabel"
+      ],
       "properties": {
-        "operator": { "$ref": "#/$defs/evmAddress" },
-        "approved": { "type": "boolean" },
-        "isApproveAll": { "type": "boolean" },
+        "operator": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "isApproveAll": {
+          "type": "boolean"
+        },
         "standards": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
           "prefixItems": [
-            { "const": "erc721" },
-            { "const": "erc1155" }
+            {
+              "const": "erc721"
+            },
+            {
+              "const": "erc1155"
+            }
           ],
           "items": false
         },
-        "operatorKind": { "$ref": "#/$defs/addressKind" },
-        "operatorLabel": { "$ref": "#/$defs/nullableAddressLabel" }
+        "operatorKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "operatorLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
       }
     },
     "abiStandard": {
       "type": "string",
-      "enum": ["erc20", "erc721", "erc1155"]
+      "enum": [
+        "erc20",
+        "erc721",
+        "erc1155"
+      ]
     },
     "abiArgValue": {
       "anyOf": [
-        { "type": "string" },
-        { "type": "boolean" },
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
         {
           "type": "array",
-          "items": { "$ref": "#/$defs/abiArgValue" }
+          "items": {
+            "$ref": "#/$defs/abiArgValue"
+          }
         }
       ]
     },
     "abiDecodedArg": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "type", "value"],
+      "required": [
+        "name",
+        "type",
+        "value"
+      ],
       "properties": {
-        "name": { "$ref": "#/$defs/nonEmptyString" },
-        "type": { "$ref": "#/$defs/nonEmptyString" },
-        "value": { "$ref": "#/$defs/abiArgValue" }
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "type": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "value": {
+          "$ref": "#/$defs/abiArgValue"
+        }
       }
     },
     "abiCallPayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["functionName", "signature", "selector", "standards", "args"],
+      "required": [
+        "functionName",
+        "signature",
+        "selector",
+        "standards",
+        "args"
+      ],
       "properties": {
-        "functionName": { "$ref": "#/$defs/nonEmptyString" },
-        "signature": { "$ref": "#/$defs/nonEmptyString" },
-        "selector": { "$ref": "#/$defs/selector" },
+        "functionName": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
         "standards": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/abiStandard" }
+          "items": {
+            "$ref": "#/$defs/abiStandard"
+          }
         },
         "args": {
           "type": "array",
-          "items": { "$ref": "#/$defs/abiDecodedArg" }
+          "items": {
+            "$ref": "#/$defs/abiDecodedArg"
+          }
         }
       }
     },
     "solanaVersion": {
       "anyOf": [
-        { "const": "legacy" },
-        { "const": 0 },
-        { "const": 1 }
+        {
+          "const": "legacy"
+        },
+        {
+          "const": 0
+        },
+        {
+          "const": 1
+        }
       ]
     },
     "solanaMessageHeader": {
@@ -1959,9 +3379,15 @@
         "numReadonlyUnsignedAccounts"
       ],
       "properties": {
-        "numRequiredSignatures": { "$ref": "#/$defs/uint" },
-        "numReadonlySignedAccounts": { "$ref": "#/$defs/uint" },
-        "numReadonlyUnsignedAccounts": { "$ref": "#/$defs/uint" }
+        "numRequiredSignatures": {
+          "$ref": "#/$defs/uint"
+        },
+        "numReadonlySignedAccounts": {
+          "$ref": "#/$defs/uint"
+        },
+        "numReadonlyUnsignedAccounts": {
+          "$ref": "#/$defs/uint"
+        }
       }
     },
     "solanaInstruction": {
@@ -1975,34 +3401,64 @@
         "dataHex"
       ],
       "properties": {
-        "programId": { "type": "string" },
-        "programIdIndex": { "$ref": "#/$defs/uint" },
-        "accounts": { "type": "array", "items": { "type": "string" } },
+        "programId": {
+          "type": "string"
+        },
+        "programIdIndex": {
+          "$ref": "#/$defs/uint"
+        },
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "accountIndexes": {
           "type": "array",
-          "items": { "$ref": "#/$defs/uint" }
+          "items": {
+            "$ref": "#/$defs/uint"
+          }
         },
-        "dataHex": { "$ref": "#/$defs/hexBytes" }
+        "dataHex": {
+          "$ref": "#/$defs/hexBytes"
+        }
       }
     },
     "solanaAddressTableLookup": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["accountKey", "writableIndexes", "readonlyIndexes"],
+      "required": [
+        "accountKey",
+        "writableIndexes",
+        "readonlyIndexes"
+      ],
       "properties": {
-        "accountKey": { "$ref": "#/$defs/nonEmptyString" },
+        "accountKey": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "writableIndexes": {
           "type": "array",
-          "items": { "$ref": "#/$defs/uint" }
+          "items": {
+            "$ref": "#/$defs/uint"
+          }
         },
         "readonlyIndexes": {
           "type": "array",
-          "items": { "$ref": "#/$defs/uint" }
+          "items": {
+            "$ref": "#/$defs/uint"
+          }
         }
       }
     },
     "nullableString": {
-      "anyOf": [{ "type": "string" }, { "type": "null" }]
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "solanaAtaInstruction": {
       "type": "object",
@@ -2020,35 +3476,85 @@
         "matchesDerivation"
       ],
       "properties": {
-        "instructionIndex": { "$ref": "#/$defs/uint" },
+        "instructionIndex": {
+          "$ref": "#/$defs/uint"
+        },
         "kind": {
           "type": "string",
-          "enum": ["create", "createIdempotent", "recoverNested", "unknown"]
+          "enum": [
+            "create",
+            "createIdempotent",
+            "recoverNested",
+            "unknown"
+          ]
         },
-        "payer": { "$ref": "#/$defs/nullableString" },
-        "associatedAccount": { "$ref": "#/$defs/nullableString" },
-        "wallet": { "$ref": "#/$defs/nullableString" },
-        "mint": { "$ref": "#/$defs/nullableString" },
-        "tokenProgram": { "$ref": "#/$defs/nullableString" },
-        "isKnownTokenProgram": { "type": "boolean" },
-        "expectedAddress": { "$ref": "#/$defs/nullableString" },
+        "payer": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "associatedAccount": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "wallet": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "mint": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "tokenProgram": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "isKnownTokenProgram": {
+          "type": "boolean"
+        },
+        "expectedAddress": {
+          "$ref": "#/$defs/nullableString"
+        },
         "matchesDerivation": {
-          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
     "solanaCpiHit": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["instructionIndex", "programId", "role", "label", "category"],
+      "required": [
+        "instructionIndex",
+        "programId",
+        "role",
+        "label",
+        "category"
+      ],
       "properties": {
-        "instructionIndex": { "$ref": "#/$defs/uint" },
-        "programId": { "$ref": "#/$defs/nonEmptyString" },
-        "role": { "type": "string", "enum": ["invoked", "cpi_target"] },
-        "label": { "$ref": "#/$defs/nonEmptyString" },
+        "instructionIndex": {
+          "$ref": "#/$defs/uint"
+        },
+        "programId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "invoked",
+            "cpi_target"
+          ]
+        },
+        "label": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "category": {
           "type": "string",
-          "enum": ["drainer", "fake_token", "approval_scam"]
+          "enum": [
+            "drainer",
+            "fake_token",
+            "approval_scam"
+          ]
         }
       }
     },
@@ -2073,24 +3579,57 @@
         "isAuthorityRevoked"
       ],
       "properties": {
-        "instructionIndex": { "$ref": "#/$defs/uint" },
+        "instructionIndex": {
+          "$ref": "#/$defs/uint"
+        },
         "kind": {
           "type": "string",
-          "enum": ["transfer", "transfer_checked", "set_authority"]
+          "enum": [
+            "transfer",
+            "transfer_checked",
+            "set_authority"
+          ]
         },
-        "programId": { "$ref": "#/$defs/nonEmptyString" },
-        "isToken2022": { "type": "boolean" },
-        "source": { "$ref": "#/$defs/nullableString" },
-        "destination": { "$ref": "#/$defs/nullableString" },
-        "mint": { "$ref": "#/$defs/nullableString" },
-        "owner": { "$ref": "#/$defs/nullableString" },
-        "amount": { "$ref": "#/$defs/nullableString" },
+        "programId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "isToken2022": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "destination": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "mint": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "owner": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "amount": {
+          "$ref": "#/$defs/nullableString"
+        },
         "decimals": {
-          "anyOf": [{ "$ref": "#/$defs/uint" }, { "type": "null" }]
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uint"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
-        "account": { "$ref": "#/$defs/nullableString" },
-        "currentAuthority": { "$ref": "#/$defs/nullableString" },
-        "newAuthority": { "$ref": "#/$defs/nullableString" },
+        "account": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "currentAuthority": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "newAuthority": {
+          "$ref": "#/$defs/nullableString"
+        },
         "authorityType": {
           "anyOf": [
             {
@@ -2103,10 +3642,14 @@
                 "other"
               ]
             },
-            { "type": "null" }
+            {
+              "type": "null"
+            }
           ]
         },
-        "isAuthorityRevoked": { "type": "boolean" }
+        "isAuthorityRevoked": {
+          "type": "boolean"
+        }
       }
     },
     "solanaTxPayload": {
@@ -2126,56 +3669,97 @@
         "suspiciousCpi"
       ],
       "properties": {
-        "version": { "$ref": "#/$defs/solanaVersion" },
+        "version": {
+          "$ref": "#/$defs/solanaVersion"
+        },
         "signatures": {
           "type": "array",
-          "items": { "$ref": "#/$defs/hexBytes" }
+          "items": {
+            "$ref": "#/$defs/hexBytes"
+          }
         },
-        "feePayer": { "$ref": "#/$defs/nullableString" },
-        "recentBlockhash": { "type": "string" },
+        "feePayer": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "recentBlockhash": {
+          "type": "string"
+        },
         "accountKeys": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "header": { "$ref": "#/$defs/solanaMessageHeader" },
+        "header": {
+          "$ref": "#/$defs/solanaMessageHeader"
+        },
         "instructions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/solanaInstruction" }
+          "items": {
+            "$ref": "#/$defs/solanaInstruction"
+          }
         },
         "addressTableLookups": {
           "type": "array",
-          "items": { "$ref": "#/$defs/solanaAddressTableLookup" }
+          "items": {
+            "$ref": "#/$defs/solanaAddressTableLookup"
+          }
         },
         "associatedTokenAccounts": {
           "type": "array",
-          "items": { "$ref": "#/$defs/solanaAtaInstruction" }
+          "items": {
+            "$ref": "#/$defs/solanaAtaInstruction"
+          }
         },
         "splTokenInstructions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/solanaSplInstruction" }
+          "items": {
+            "$ref": "#/$defs/solanaSplInstruction"
+          }
         },
         "suspiciousCpi": {
           "type": "array",
-          "items": { "$ref": "#/$defs/solanaCpiHit" }
+          "items": {
+            "$ref": "#/$defs/solanaCpiHit"
+          }
         }
       }
     },
     "pluginDecodePayload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["pluginId", "chain", "summary", "fields"],
+      "required": [
+        "pluginId",
+        "chain",
+        "summary",
+        "fields"
+      ],
       "properties": {
-        "pluginId": { "$ref": "#/$defs/pluginId" },
-        "chain": { "$ref": "#/$defs/nonEmptyString" },
-        "summary": { "type": "string" },
+        "pluginId": {
+          "$ref": "#/$defs/pluginId"
+        },
+        "chain": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "summary": {
+          "type": "string"
+        },
         "fields": {
           "type": "object",
           "additionalProperties": {
             "anyOf": [
-              { "type": "string" },
-              { "type": "number" },
-              { "type": "boolean" },
-              { "type": "null" }
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }
@@ -2183,340 +3767,849 @@
     },
     "typedReport": {
       "allOf": [
-        { "$ref": "#/$defs/decodedReportMeta" },
+        {
+          "$ref": "#/$defs/decodedReportMeta"
+        },
         {
           "type": "object",
-          "required": ["type", "payload", "risks", "riskDetails", "severity", "simulation"]
+          "required": [
+            "type",
+            "payload",
+            "risks",
+            "riskDetails",
+            "severity",
+            "simulation"
+          ]
         }
       ]
     },
     "erc20ApproveReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc20_approve" },
-            "payload": { "$ref": "#/$defs/erc20ApprovePayload" }
+            "type": {
+              "const": "erc20_approve"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc20ApprovePayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "erc20PermitReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc20_permit" },
-            "payload": { "$ref": "#/$defs/erc20PermitPayload" }
+            "type": {
+              "const": "erc20_permit"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc20PermitPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "permit2Report": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "permit2" },
-            "payload": { "$ref": "#/$defs/permit2Payload" }
+            "type": {
+              "const": "permit2"
+            },
+            "payload": {
+              "$ref": "#/$defs/permit2Payload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "multicallReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "multicall" },
-            "payload": { "$ref": "#/$defs/multicallPayload" }
+            "type": {
+              "const": "multicall"
+            },
+            "payload": {
+              "$ref": "#/$defs/multicallPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "erc4337UserOpReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc4337_userop" },
-            "payload": { "$ref": "#/$defs/erc4337UserOpPayload" }
+            "type": {
+              "const": "erc4337_userop"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc4337UserOpPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "eip7702Report": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "eip7702" },
-            "payload": { "$ref": "#/$defs/eip7702Payload" }
+            "type": {
+              "const": "eip7702"
+            },
+            "payload": {
+              "$ref": "#/$defs/eip7702Payload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "safeExecReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "safe_exec" },
-            "payload": { "$ref": "#/$defs/safeExecPayload" }
+            "type": {
+              "const": "safe_exec"
+            },
+            "payload": {
+              "$ref": "#/$defs/safeExecPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "universalRouterReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "universal_router" },
-            "payload": { "$ref": "#/$defs/universalRouterPayload" }
+            "type": {
+              "const": "universal_router"
+            },
+            "payload": {
+              "$ref": "#/$defs/universalRouterPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "cowswapReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "cowswap" },
-            "payload": { "$ref": "#/$defs/cowswapPayload" }
+            "type": {
+              "const": "cowswap"
+            },
+            "payload": {
+              "$ref": "#/$defs/cowswapPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "oneinchReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "oneinch" },
-            "payload": { "$ref": "#/$defs/oneinchPayload" }
+            "type": {
+              "const": "oneinch"
+            },
+            "payload": {
+              "$ref": "#/$defs/oneinchPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "zeroexReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "zeroex" },
-            "payload": { "$ref": "#/$defs/zeroexPayload" }
+            "type": {
+              "const": "zeroex"
+            },
+            "payload": {
+              "$ref": "#/$defs/zeroexPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "seaportReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "seaport" },
-            "payload": { "$ref": "#/$defs/seaportPayload" }
+            "type": {
+              "const": "seaport"
+            },
+            "payload": {
+              "$ref": "#/$defs/seaportPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "looksrareReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "looksrare" },
-            "payload": { "$ref": "#/$defs/looksrarePayload" }
+            "type": {
+              "const": "looksrare"
+            },
+            "payload": {
+              "$ref": "#/$defs/looksrarePayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "decodedEvmReport": {
       "description": "Any report the EVM calldata decoder can emit; used for calls nested inside a multicall batch.",
       "oneOf": [
-        { "$ref": "#/$defs/erc20ApproveReport" },
-        { "$ref": "#/$defs/erc20PermitReport" },
-        { "$ref": "#/$defs/permit2Report" },
-        { "$ref": "#/$defs/multicallReport" },
-        { "$ref": "#/$defs/erc4337UserOpReport" },
-        { "$ref": "#/$defs/safeExecReport" },
-        { "$ref": "#/$defs/universalRouterReport" },
-        { "$ref": "#/$defs/cowswapReport" },
-        { "$ref": "#/$defs/oneinchReport" },
-        { "$ref": "#/$defs/zeroexReport" },
-        { "$ref": "#/$defs/seaportReport" },
-        { "$ref": "#/$defs/looksrareReport" },
-        { "$ref": "#/$defs/eip7702Report" },
-        { "$ref": "#/$defs/erc20TransferReport" },
-        { "$ref": "#/$defs/erc20IncreaseAllowanceReport" },
-        { "$ref": "#/$defs/erc20DecreaseAllowanceReport" },
-        { "$ref": "#/$defs/nftSetApprovalForAllReport" },
-        { "$ref": "#/$defs/abiCallReport" }
+        {
+          "$ref": "#/$defs/erc20ApproveReport"
+        },
+        {
+          "$ref": "#/$defs/erc20PermitReport"
+        },
+        {
+          "$ref": "#/$defs/permit2Report"
+        },
+        {
+          "$ref": "#/$defs/multicallReport"
+        },
+        {
+          "$ref": "#/$defs/erc4337UserOpReport"
+        },
+        {
+          "$ref": "#/$defs/safeExecReport"
+        },
+        {
+          "$ref": "#/$defs/universalRouterReport"
+        },
+        {
+          "$ref": "#/$defs/cowswapReport"
+        },
+        {
+          "$ref": "#/$defs/oneinchReport"
+        },
+        {
+          "$ref": "#/$defs/zeroexReport"
+        },
+        {
+          "$ref": "#/$defs/seaportReport"
+        },
+        {
+          "$ref": "#/$defs/looksrareReport"
+        },
+        {
+          "$ref": "#/$defs/eip7702Report"
+        },
+        {
+          "$ref": "#/$defs/erc20TransferReport"
+        },
+        {
+          "$ref": "#/$defs/erc20IncreaseAllowanceReport"
+        },
+        {
+          "$ref": "#/$defs/erc20DecreaseAllowanceReport"
+        },
+        {
+          "$ref": "#/$defs/nftSetApprovalForAllReport"
+        },
+        {
+          "$ref": "#/$defs/abiCallReport"
+        }
       ]
     },
     "nativeTransferReport": {
       "description": "A raw EVM transaction with empty calldata: a plain native-value transfer.",
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "native_transfer" },
-            "payload": { "$ref": "#/$defs/nativeTransferPayload" }
+            "type": {
+              "const": "native_transfer"
+            },
+            "payload": {
+              "$ref": "#/$defs/nativeTransferPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "erc20TransferReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc20_transfer" },
-            "payload": { "$ref": "#/$defs/erc20TransferPayload" }
+            "type": {
+              "const": "erc20_transfer"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc20TransferPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "erc20IncreaseAllowanceReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc20_increaseAllowance" },
-            "payload": { "$ref": "#/$defs/erc20AllowanceDeltaPayload" }
+            "type": {
+              "const": "erc20_increaseAllowance"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc20AllowanceDeltaPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "erc20DecreaseAllowanceReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "erc20_decreaseAllowance" },
-            "payload": { "$ref": "#/$defs/erc20AllowanceDeltaPayload" }
+            "type": {
+              "const": "erc20_decreaseAllowance"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc20AllowanceDeltaPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "nftSetApprovalForAllReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "nft_setApprovalForAll" },
-            "payload": { "$ref": "#/$defs/nftSetApprovalForAllPayload" }
+            "type": {
+              "const": "nft_setApprovalForAll"
+            },
+            "payload": {
+              "$ref": "#/$defs/nftSetApprovalForAllPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "abiCallReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "abi_call" },
-            "payload": { "$ref": "#/$defs/abiCallPayload" }
+            "type": {
+              "const": "abi_call"
+            },
+            "payload": {
+              "$ref": "#/$defs/abiCallPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "solanaTxReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "solana_tx" },
-            "payload": { "$ref": "#/$defs/solanaTxPayload" }
+            "type": {
+              "const": "solana_tx"
+            },
+            "payload": {
+              "$ref": "#/$defs/solanaTxPayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "pluginDecodeReport": {
       "unevaluatedProperties": false,
       "allOf": [
-        { "$ref": "#/$defs/typedReport" },
+        {
+          "$ref": "#/$defs/typedReport"
+        },
         {
           "type": "object",
           "properties": {
-            "type": { "const": "plugin_decode" },
-            "payload": { "$ref": "#/$defs/pluginDecodePayload" }
+            "type": {
+              "const": "plugin_decode"
+            },
+            "payload": {
+              "$ref": "#/$defs/pluginDecodePayload"
+            }
           },
-          "required": ["type", "payload"]
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
     "unknownReport": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "risks", "payload"],
+      "required": [
+        "type",
+        "risks",
+        "payload"
+      ],
       "properties": {
-        "type": { "const": "unknown" },
-        "risks": { "type": "array", "maxItems": 0 },
-        "payload": { "type": "object", "additionalProperties": false }
+        "type": {
+          "const": "unknown"
+        },
+        "risks": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false
+        }
       }
+    },
+    "blurVariant": {
+      "type": "string",
+      "const": "execute"
+    },
+    "blurSideKind": {
+      "type": "string",
+      "enum": [
+        "buy",
+        "sell",
+        "unknown"
+      ]
+    },
+    "blurSignatureVersionKind": {
+      "type": "string",
+      "enum": [
+        "single",
+        "bulk",
+        "unknown"
+      ]
+    },
+    "blurRole": {
+      "type": "string",
+      "enum": [
+        "sell",
+        "buy"
+      ]
+    },
+    "blurFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate",
+        "recipient",
+        "recipientKind",
+        "recipientLabel"
+      ],
+      "properties": {
+        "rate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
+    "blurOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trader",
+        "traderKind",
+        "traderLabel",
+        "side",
+        "sideKind",
+        "matchingPolicy",
+        "matchingPolicyLabel",
+        "collection",
+        "collectionLabel",
+        "tokenId",
+        "amount",
+        "paymentToken",
+        "paymentTokenLabel",
+        "price",
+        "listingTime",
+        "expirationTime",
+        "fees",
+        "salt",
+        "extraParams",
+        "extraParamsReport",
+        "extraParamsDepthLimited"
+      ],
+      "properties": {
+        "trader": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "traderKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "traderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "side": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sideKind": {
+          "$ref": "#/$defs/blurSideKind"
+        },
+        "matchingPolicy": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "matchingPolicyLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "collection": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "collectionLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "tokenId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "amount": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "paymentToken": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "paymentTokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "price": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "listingTime": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "fees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/blurFee"
+          }
+        },
+        "salt": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "extraParams": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "extraParamsReport": {
+          "anyOf": [
+            {
+              "$ref": "#"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "extraParamsDepthLimited": {
+          "type": "boolean"
+        }
+      }
+    },
+    "blurInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "order",
+        "v",
+        "r",
+        "s",
+        "extraSignature",
+        "extraSignatureReport",
+        "extraSignatureDepthLimited",
+        "signatureVersion",
+        "signatureVersionKind",
+        "blockNumber"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/blurRole"
+        },
+        "order": {
+          "$ref": "#/$defs/blurOrder"
+        },
+        "v": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "r": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "s": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "extraSignature": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "extraSignatureReport": {
+          "anyOf": [
+            {
+              "$ref": "#"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "extraSignatureDepthLimited": {
+          "type": "boolean"
+        },
+        "signatureVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signatureVersionKind": {
+          "$ref": "#/$defs/blurSignatureVersionKind"
+        },
+        "blockNumber": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "blurPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "signature",
+        "sell",
+        "buy"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/blurVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sell": {
+          "$ref": "#/$defs/blurInput"
+        },
+        "buy": {
+          "$ref": "#/$defs/blurInput"
+        }
+      }
+    },
+    "blurReport": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "blur"
+            },
+            "payload": {
+              "$ref": "#/$defs/blurPayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
     }
   }
 }

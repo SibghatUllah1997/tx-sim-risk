@@ -71,3 +71,10 @@ Marketplace fills after the aggregator envelopes. Default analysis stays offline
 - [x] Day 54: Flag grants hidden inside extraData, and considerations / additional recipients targeting phishing-listed addresses
 - [x] Day 55: Decode LooksRare V2 `executeTakerAsk` / `executeTakerBid` / `executeMultipleTakerBids` and recursively analyze `additionalParameters`
 - [x] Day 56: Flag grants hidden inside `additionalParameters`, and recipients / affiliates targeting phishing-listed addresses
+
+### Phase 5
+
+Another marketplace fill after LooksRare. Default analysis stays offline. Use existing audited libraries (`viem`, `@solana/web3.js`) and do not hand-roll cryptography.
+
+- [x] Day 57: Decode Blur Exchange `execute` into sell and buy orders and recursively analyze `extraParams` and `extraSignature`
+- [x] Day 58: Flag grants hidden inside `extraParams` / `extraSignature`, and traders / fee recipients targeting phishing-listed addresses

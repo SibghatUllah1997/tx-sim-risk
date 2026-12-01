@@ -1,3 +1,8 @@
+## 2026-12-01
+
+- Decode Blur Exchange `execute` into `blur` reports, and recursively analyze `extraParams` and `extraSignature`.
+- Flag an approval hidden inside those bytes (`blur_hidden_grant`) and reuse phishing/block-list checks on traders and fee recipients. Marked Days 57–58 done.
+
 ## 2026-11-30
 
 - Decode LooksRare V2 `executeTakerAsk`, `executeTakerBid`, and `executeMultipleTakerBids` into `looksrare` reports, and recursively analyze `additionalParameters`.

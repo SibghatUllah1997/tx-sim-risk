@@ -23,6 +23,8 @@ Features:
 - Decode 1inch Aggregation Router `swap` / `unoswapTo` / `clipperSwapTo`, recurse into executor calldata and attached permits, and flag hidden grants (`oneinch_hidden_grant`)
 - Decode 0x Exchange Proxy `transformERC20` / `executeMetaTransaction` / `fillLimitOrder` (plus RFQ and OTC fills), recurse into transformer data and meta-tx calldata, and flag hidden grants (`zeroex_hidden_grant`)
 - Decode Seaport `fulfillOrder` / `fulfillAdvancedOrder` / `fulfillBasicOrder`, recurse into extraData, and flag hidden grants (`seaport_hidden_grant`)
+- Decode LooksRare V2 `executeTakerAsk` / `executeTakerBid` / `executeMultipleTakerBids`, recurse into additionalParameters, and flag hidden grants (`looksrare_hidden_grant`)
+- Decode Blur Exchange `execute`, recurse into extraParams and extraSignature, and flag hidden grants (`blur_hidden_grant`)
 - Parse EIP-7702 type-4 authorization lists and flag delegate designations, including any-chain (`chain_id = 0`) grants
 - Report raw txs with empty calldata as native ETH transfers, and flag ETH attached to a non-payable token or wallet call (`native_value_nonpayable_call`)
 - Decode ERC-721 / ERC-1155 setApprovalForAll and flag operator grants

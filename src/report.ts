@@ -102,8 +102,9 @@ import {
   type BlurVariant,
 } from './evm/blur';
 import {
+  SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   decodeSudoswap,
-  isSudoswapNamedAddress,
+  sudoswapAcceptsZeroOutput,
   type SudoswapDecoded,
   type SudoswapDirection,
   type SudoswapVariant,
@@ -2051,6 +2052,9 @@ function sudoswapReport(
       minOutput: swap.minOutput?.toString() ?? null,
     };
   });
+  if (sudoswapAcceptsZeroOutput(decoded)) {
+    pushUnique(risks, [SUDOSWAP_ZERO_MIN_OUTPUT_RISK]);
+  }
   pushUnique(simulation.notes, [
     decoded.direction === 'buy'
       ? `${decoded.variant} buys NFTs from Sudoswap pairs through the router.`

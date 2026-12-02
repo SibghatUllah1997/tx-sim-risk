@@ -248,3 +248,13 @@ export function decodeSudoswap(data: string): SudoswapDecoded | null {
       };
   }
 }
+
+/**
+ * True when a sale would go through at any price: the whole-call
+ * `minOutput` is zero, or any robust pair swap has a zero `minOutput`.
+ */
+export function sudoswapAcceptsZeroOutput(decoded: SudoswapDecoded): boolean {
+  if (decoded.direction !== 'sell') return false;
+  if (decoded.minOutput !== null) return decoded.minOutput === 0n;
+  return decoded.swaps.some((swap) => swap.minOutput === 0n);
+}

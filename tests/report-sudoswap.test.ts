@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { encodeFunctionData, parseAbi, type Hex } from 'viem';
 import {
   SUDOSWAP_SIGNATURES,
+  SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   formatDetectedHeader,
   generateJsonReport,
   isValidReport,
@@ -148,5 +149,57 @@ describe('sudoswap reports', () => {
       'Direction: buy NFTs',
       'Pairs: 1',
     ]);
+  });
+
+  it('warns when a sale accepts any output', () => {
+    const report = generateJsonReport(
+      encode('swapNFTsForToken', [
+        [{ pair: PAIR_A, nftIds: [5n] }],
+        0n,
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.type).toBe('sudoswap');
+    expect(report.risks).toEqual([SUDOSWAP_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+    expect(report.riskDetails[0].id).toBe(SUDOSWAP_ZERO_MIN_OUTPUT_RISK);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('warns when any robust sale pair has a zero floor', () => {
+    const report = generateJsonReport(
+      encode('robustSwapNFTsForToken', [
+        [
+          { swapInfo: { pair: PAIR_A, nftIds: [1n] }, minOutput: 7n },
+          { swapInfo: { pair: PAIR_B, nftIds: [2n] }, minOutput: 0n },
+        ],
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.risks).toEqual([SUDOSWAP_ZERO_MIN_OUTPUT_RISK]);
+  });
+
+  it('stays quiet for buys and for sales with a floor', () => {
+    const buy = generateJsonReport(
+      encode('swapETHForSpecificNFTs', [
+        [{ pair: PAIR_A, nftIds: [1n] }],
+        ME,
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    expect(buy.risks).toEqual([]);
+    const sale = generateJsonReport(
+      encode('swapNFTsForToken', [
+        [{ pair: PAIR_A, nftIds: [1n] }],
+        1n,
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    expect(sale.risks).toEqual([]);
+    expect(sale.severity).toBe('info');
   });
 });

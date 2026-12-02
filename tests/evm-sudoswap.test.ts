@@ -14,6 +14,7 @@ import {
   SUDOSWAP_SIGNATURES,
   decodeSudoswap,
   isSudoswapNamedAddress,
+  sudoswapAcceptsZeroOutput,
   sudoswapDirection,
   type SudoswapVariant,
 } from '../src/evm/sudoswap';
@@ -196,5 +197,28 @@ describe('sudoswap helpers', () => {
     expect(isSudoswapNamedAddress(ZERO)).toBe(false);
     expect(isSudoswapNamedAddress(ME)).toBe(true);
     expect(isSudoswapNamedAddress(null)).toBe(false);
+  });
+
+  it('spots a zero output floor only on sales', () => {
+    const zeroSale = decodeSudoswap(
+      encode('swapNFTsForToken', [[swapItem(PAIR_A, [1n])], 0n, ME, DEADLINE])
+    )!;
+    const floorSale = decodeSudoswap(
+      encode('swapNFTsForToken', [[swapItem(PAIR_A, [1n])], 5n, ME, DEADLINE])
+    )!;
+    const robustZero = decodeSudoswap(
+      encode('robustSwapNFTsForToken', [
+        [{ swapInfo: swapItem(PAIR_A, [1n]), minOutput: 0n }],
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    const buy = decodeSudoswap(
+      encode('swapERC20ForSpecificNFTs', [[swapItem(PAIR_A, [1n])], 0n, ME, DEADLINE])
+    )!;
+    expect(sudoswapAcceptsZeroOutput(zeroSale)).toBe(true);
+    expect(sudoswapAcceptsZeroOutput(floorSale)).toBe(false);
+    expect(sudoswapAcceptsZeroOutput(robustZero)).toBe(true);
+    expect(sudoswapAcceptsZeroOutput(buy)).toBe(false);
   });
 });

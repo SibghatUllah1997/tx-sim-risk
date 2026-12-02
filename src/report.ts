@@ -102,6 +102,13 @@ import {
   type BlurVariant,
 } from './evm/blur';
 import {
+  decodeSudoswap,
+  isSudoswapNamedAddress,
+  type SudoswapDecoded,
+  type SudoswapDirection,
+  type SudoswapVariant,
+} from './evm/sudoswap';
+import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
   hasEip7702BroadDelegate,
@@ -362,6 +369,22 @@ export type BlurInputReport = {
   signatureVersion: number;
   signatureVersionKind: BlurSignatureVersionKind;
   blockNumber: string;
+};
+
+export type SudoswapAddressReport = {
+  address: string;
+  kind: AddressKind;
+  label: AddressLabel | null;
+};
+
+export type SudoswapSwapReport = {
+  pair: string;
+  pairKind: AddressKind;
+  pairLabel: AddressLabel | null;
+  nftIds: string[];
+  numItems: string | null;
+  maxCost: string | null;
+  minOutput: string | null;
 };
 
 export type JsonReport =
@@ -643,6 +666,21 @@ export type JsonReport =
         signature: string;
         sell: BlurInputReport;
         buy: BlurInputReport;
+      };
+    })
+  | (ReportMeta & {
+      type: 'sudoswap';
+      payload: {
+        variant: SudoswapVariant;
+        signature: string;
+        direction: SudoswapDirection;
+        swaps: SudoswapSwapReport[];
+        ethRecipient: SudoswapAddressReport | null;
+        nftRecipient: SudoswapAddressReport | null;
+        tokenRecipient: SudoswapAddressReport | null;
+        inputAmount: string | null;
+        minOutput: string | null;
+        deadline: string;
       };
     })
   | (ReportMeta & {
@@ -1982,6 +2020,63 @@ function blurReport(
   };
 }
 
+function sudoswapAddressReport(
+  address: string | null,
+  options: ReportOptions | undefined
+): SudoswapAddressReport | null {
+  if (!address) return null;
+  const resolved = labeledKind(address, options);
+  return {
+    address,
+    kind: resolved.kind ?? 'unknown',
+    label: resolved.label,
+  };
+}
+
+function sudoswapReport(
+  decoded: SudoswapDecoded,
+  options: ReportOptions | undefined
+): JsonReport {
+  const risks: string[] = [];
+  const simulation = emptySimulation();
+  const swaps = decoded.swaps.map((swap): SudoswapSwapReport => {
+    const pair = labeledKind(swap.pair, options);
+    return {
+      pair: swap.pair,
+      pairKind: pair.kind ?? 'unknown',
+      pairLabel: pair.label,
+      nftIds: swap.nftIds.map((id) => id.toString()),
+      numItems: swap.numItems?.toString() ?? null,
+      maxCost: swap.maxCost?.toString() ?? null,
+      minOutput: swap.minOutput?.toString() ?? null,
+    };
+  });
+  pushUnique(simulation.notes, [
+    decoded.direction === 'buy'
+      ? `${decoded.variant} buys NFTs from Sudoswap pairs through the router.`
+      : `${decoded.variant} sells the sender's NFTs into Sudoswap pairs through the router.`,
+  ]);
+  return {
+    type: 'sudoswap',
+    payload: {
+      variant: decoded.variant,
+      signature: decoded.signature,
+      direction: decoded.direction,
+      swaps,
+      ethRecipient: sudoswapAddressReport(decoded.ethRecipient, options),
+      nftRecipient: sudoswapAddressReport(decoded.nftRecipient, options),
+      tokenRecipient: sudoswapAddressReport(decoded.tokenRecipient, options),
+      inputAmount: decoded.inputAmount?.toString() ?? null,
+      minOutput: decoded.minOutput?.toString() ?? null,
+      deadline: decoded.deadline.toString(),
+    },
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+    simulation,
+  };
+}
+
 function nestedCalldataReport(
   data: string,
   options: ReportOptions | undefined,
@@ -2544,6 +2639,11 @@ function generateJsonReportAt(
   const blur = decodeBlur(data);
   if (blur) {
     return blurReport(blur, options, depth);
+  }
+
+  const sudoswap = decodeSudoswap(data);
+  if (sudoswap) {
+    return sudoswapReport(sudoswap, options);
   }
 
   // Calls without a dedicated risk rule (transferFrom, safeTransferFrom,

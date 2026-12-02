@@ -224,6 +224,13 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       }
       return lines;
     }
+    case 'sudoswap': {
+      const p = report.payload;
+      const lines = [`Detected: Sudoswap router ${p.signature}`];
+      lines.push(`Direction: ${p.direction === 'buy' ? 'buy NFTs' : 'sell NFTs'}`);
+      lines.push(`Pairs: ${p.swaps.length}`);
+      return lines;
+    }
     case 'zeroex': {
       const p = report.payload;
       const lines = [`Detected: 0x Exchange Proxy ${p.signature}`];

@@ -44,6 +44,9 @@
       "$ref": "#/$defs/blurReport"
     },
     {
+      "$ref": "#/$defs/sudoswapReport"
+    },
+    {
       "$ref": "#/$defs/eip7702Report"
     },
     {
@@ -4602,6 +4605,213 @@
             },
             "payload": {
               "$ref": "#/$defs/blurPayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "sudoswapVariant": {
+      "type": "string",
+      "enum": [
+        "swapETHForAnyNFTs",
+        "swapETHForSpecificNFTs",
+        "swapNFTsForToken",
+        "swapERC20ForSpecificNFTs",
+        "robustSwapETHForSpecificNFTs",
+        "robustSwapNFTsForToken"
+      ]
+    },
+    "sudoswapDirection": {
+      "type": "string",
+      "enum": [
+        "buy",
+        "sell"
+      ]
+    },
+    "sudoswapAddress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "kind",
+        "label"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "kind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "label": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
+    "sudoswapSwap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair",
+        "pairKind",
+        "pairLabel",
+        "nftIds",
+        "numItems",
+        "maxCost",
+        "minOutput"
+      ],
+      "properties": {
+        "pair": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "pairKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "pairLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "nftIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "numItems": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxCost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minOutput": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "sudoswapPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "signature",
+        "direction",
+        "swaps",
+        "ethRecipient",
+        "nftRecipient",
+        "tokenRecipient",
+        "inputAmount",
+        "minOutput",
+        "deadline"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/sudoswapVariant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "direction": {
+          "$ref": "#/$defs/sudoswapDirection"
+        },
+        "swaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sudoswapSwap"
+          }
+        },
+        "ethRecipient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sudoswapAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nftRecipient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sudoswapAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokenRecipient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sudoswapAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputAmount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minOutput": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "sudoswapReport": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "sudoswap"
+            },
+            "payload": {
+              "$ref": "#/$defs/sudoswapPayload"
             }
           },
           "required": [

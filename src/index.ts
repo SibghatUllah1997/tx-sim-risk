@@ -23,6 +23,7 @@ export * from './evm/zeroEx';
 export * from './evm/seaport';
 export * from './evm/looksrare';
 export * from './evm/blur';
+export * from './evm/sudoswap';
 export * from './evm/eip7702';
 export * from './evm/nativeValue';
 export * from './evm/liveCall';
@@ -72,6 +73,8 @@ export type {
   BlurFeeReport,
   BlurInputReport,
   BlurOrderReport,
+  SudoswapAddressReport,
+  SudoswapSwapReport,
   UniversalRouterCommandReport,
   ZeroExFeeReport,
   ZeroExTransformationReport,

@@ -3066,6 +3066,43 @@ export function formatLooksRareLines(
 }
 
 
+/** One line per Sudoswap pair swap, then the recipients and limits. */
+export function formatSudoswapLines(
+  report: Extract<JsonReport, { type: 'sudoswap' }>,
+  indent: string
+): string[] {
+  const p = report.payload;
+  const lines: string[] = [];
+  const named = (item: SudoswapAddressReport | null): string | null => {
+    if (!item) return null;
+    const label = formatAddressLabel(item.label);
+    return label ? `${item.address} (${label})` : item.address;
+  };
+  p.swaps.forEach((swap, index) => {
+    const parts = [`Pair [${index}] ${swap.pair}`];
+    const label = formatAddressLabel(swap.pairLabel);
+    if (label) parts.push(`(${label})`);
+    if (swap.nftIds.length > 0) parts.push(`ids=${swap.nftIds.join(',')}`);
+    if (swap.numItems != null) parts.push(`items=${swap.numItems}`);
+    if (swap.maxCost != null) parts.push(`maxCost=${swap.maxCost}`);
+    if (swap.minOutput != null) parts.push(`minOutput=${swap.minOutput}`);
+    lines.push(`${indent}${parts.join(' ')}`);
+  });
+  const recipients: Array<[string, SudoswapAddressReport | null]> = [
+    ['NFT recipient', p.nftRecipient],
+    ['ETH refund to', p.ethRecipient],
+    ['Payment to', p.tokenRecipient],
+  ];
+  for (const [label, item] of recipients) {
+    const text = named(item);
+    if (text) lines.push(`${indent}${label}: ${text}`);
+  }
+  if (p.inputAmount != null) lines.push(`${indent}Input amount: ${p.inputAmount}`);
+  if (p.minOutput != null) lines.push(`${indent}Minimum output: ${p.minOutput}`);
+  lines.push(`${indent}Deadline: ${p.deadline}`);
+  return lines;
+}
+
 /** One line per Blur sell/buy input, fees, and nested extra bytes. */
 export function formatBlurLines(
   report: Extract<JsonReport, { type: 'blur' }>,
@@ -3214,6 +3251,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       break;
     case 'blur':
       lines.push(...formatBlurLines(report, ''));
+      break;
+    case 'sudoswap':
+      lines.push(...formatSudoswapLines(report, ''));
       break;
     case 'safe_exec': {
       lines.push(`Target kind: ${report.payload.targetKind}`);

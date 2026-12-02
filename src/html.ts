@@ -306,6 +306,32 @@ function payloadRows(report: JsonReport): string[] {
     }
     return rows;
   }
+  if (report.type === 'sudoswap') {
+    const payload = report.payload;
+    const rows = [
+      row('variant', payload.variant),
+      row('signature', payload.signature),
+      row('direction', payload.direction),
+    ];
+    payload.swaps.forEach((swap, index) => {
+      const what =
+        swap.nftIds.length > 0
+          ? `ids=${swap.nftIds.join(',')}`
+          : `items=${swap.numItems ?? '0'}`;
+      rows.push(row(`pair ${index}`, `${swap.pair} ${what}`));
+    });
+    for (const [name, item] of [
+      ['nft recipient', payload.nftRecipient],
+      ['eth recipient', payload.ethRecipient],
+      ['payment recipient', payload.tokenRecipient],
+    ] as const) {
+      if (item) rows.push(row(name, item.address));
+    }
+    if (payload.minOutput != null) rows.push(row('minimum output', payload.minOutput));
+    if (payload.inputAmount != null) rows.push(row('input amount', payload.inputAmount));
+    rows.push(row('deadline', payload.deadline));
+    return rows;
+  }
   if (report.type === 'cowswap') {
     const payload = report.payload;
     const rows = [

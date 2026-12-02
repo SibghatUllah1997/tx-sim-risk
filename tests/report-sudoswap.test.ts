@@ -5,6 +5,8 @@ import {
   SUDOSWAP_SIGNATURES,
   SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   formatDetectedHeader,
+  formatReportFooter,
+  renderHtmlReport,
   generateJsonReport,
   isValidReport,
 } from '../src';
@@ -248,5 +250,41 @@ describe('sudoswap reports', () => {
     ]);
     expect(report.severity).toBe('high');
     expect(isValidReport(report)).toBe(true);
+  });
+
+  it('prints pairs, recipients and limits in the footer', () => {
+    const report = generateJsonReport(
+      encode('swapNFTsForToken', [
+        [{ pair: PAIR_A, nftIds: [5n, 6n] }],
+        1_000n,
+        OTHER,
+        DEADLINE,
+      ])
+    )!;
+    expect(formatReportFooter(report)).toEqual(
+      expect.arrayContaining([
+        `Pair [0] ${PAIR_A} ids=5,6`,
+        `Payment to: ${OTHER}`,
+        'Minimum output: 1000',
+        `Deadline: ${DEADLINE}`,
+      ])
+    );
+  });
+
+  it('renders the fill in the HTML table without raw markup', () => {
+    const report = generateJsonReport(
+      encode('swapETHForAnyNFTs', [
+        [{ pair: PAIR_A, numItems: 2n }],
+        ME,
+        OTHER,
+        DEADLINE,
+      ])
+    )!;
+    const html = renderHtmlReport(report);
+    expect(html).toContain('<code>sudoswap</code>');
+    expect(html).toContain('<th>direction</th><td>buy</td>');
+    expect(html).toContain(`<th>pair 0</th><td>${PAIR_A} items=2</td>`);
+    expect(html).toContain(`<th>nft recipient</th><td>${OTHER}</td>`);
+    expect(html).not.toContain('<script');
   });
 });

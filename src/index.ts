@@ -55,6 +55,7 @@ export {
   formatSeaportLines,
   formatLooksRareLines,
   formatBlurLines,
+  formatSudoswapLines,
   MULTICALL3_ADDRESS,
 } from './report';
 export type {

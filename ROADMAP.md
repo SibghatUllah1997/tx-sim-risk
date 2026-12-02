@@ -78,3 +78,10 @@ Another marketplace fill after LooksRare. Default analysis stays offline. Use ex
 
 - [x] Day 57: Decode Blur Exchange `execute` into sell and buy orders and recursively analyze `extraParams` and `extraSignature`
 - [x] Day 58: Flag grants hidden inside `extraParams` / `extraSignature`, and traders / fee recipients targeting phishing-listed addresses
+
+### Phase 6
+
+NFT AMM routers after the order-book marketplaces. Default analysis stays offline. Use existing audited libraries (`viem`, `@solana/web3.js`) and do not hand-roll cryptography.
+
+- [x] Day 59: Decode Sudoswap router buys and sales (including the robust variants) into `sudoswap` reports
+- [x] Day 60: Flag sales that accept a zero minimum output, and pairs / recipients targeting phishing-listed addresses

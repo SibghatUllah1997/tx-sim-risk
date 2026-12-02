@@ -1,3 +1,8 @@
+## 2026-12-02
+
+- Decode Sudoswap router `swapETHForAnyNFTs`, `swapETHForSpecificNFTs`, `swapNFTsForToken`, `swapERC20ForSpecificNFTs`, `robustSwapETHForSpecificNFTs`, and `robustSwapNFTsForToken` into `sudoswap` reports, with text, HTML and JSON Schema output.
+- Flag sales whose minimum output is zero (`sudoswap_zero_min_output`) and reuse phishing/block-list checks on pairs and recipients. Marked Days 59–60 done.
+
 ## 2026-12-01
 
 - Decode Blur Exchange `execute` into `blur` reports, and recursively analyze `extraParams` and `extraSignature`.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeFunctionData, parseAbi, type Hex } from 'viem';
 import {
+  PHISHING_SPENDER_RISK,
   SUDOSWAP_SIGNATURES,
   SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   formatDetectedHeader,
@@ -12,6 +13,7 @@ const PAIR_A: Hex = '0x1111111111111111111111111111111111111111';
 const PAIR_B: Hex = '0x2222222222222222222222222222222222222222';
 const ME: Hex = '0x3333333333333333333333333333333333333333';
 const OTHER: Hex = '0x4444444444444444444444444444444444444444';
+const PHISHING: Hex = '0xbad0000000000000000000000000000000000001';
 const DEADLINE = 1_900_000_000n;
 
 const ABI = parseAbi([
@@ -201,5 +203,50 @@ describe('sudoswap reports', () => {
     )!;
     expect(sale.risks).toEqual([]);
     expect(sale.severity).toBe('info');
+  });
+
+  it('flags a phishing-listed pair', () => {
+    const report = generateJsonReport(
+      encode('swapETHForSpecificNFTs', [
+        [{ pair: PHISHING, nftIds: [1n] }],
+        ME,
+        ME,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.type).toBe('sudoswap');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed NFT recipient on a buy', () => {
+    const report = generateJsonReport(
+      encode('swapETHForSpecificNFTs', [
+        [{ pair: PAIR_A, nftIds: [1n] }],
+        ME,
+        PHISHING,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+  });
+
+  it('flags a phishing-listed payment recipient on a sale, next to a zero floor', () => {
+    const report = generateJsonReport(
+      encode('swapNFTsForToken', [
+        [{ pair: PAIR_A, nftIds: [1n] }],
+        0n,
+        PHISHING,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.risks).toEqual([
+      PHISHING_SPENDER_RISK,
+      SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
+    ]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
   });
 });

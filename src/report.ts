@@ -104,6 +104,7 @@ import {
 import {
   SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   decodeSudoswap,
+  isSudoswapNamedAddress,
   sudoswapAcceptsZeroOutput,
   type SudoswapDecoded,
   type SudoswapDirection,
@@ -2052,6 +2053,19 @@ function sudoswapReport(
       minOutput: swap.minOutput?.toString() ?? null,
     };
   });
+  const addresses = [
+    ...decoded.swaps.map((swap) => swap.pair),
+    decoded.ethRecipient,
+    decoded.nftRecipient,
+    decoded.tokenRecipient,
+  ];
+  for (const address of addresses) {
+    if (!isSudoswapNamedAddress(address)) continue;
+    pushUnique(risks, [
+      ...blocklistedSpenderRisks(address, options?.lists),
+      ...phishingSpenderRisks(address, options?.phishingIndex),
+    ]);
+  }
   if (sudoswapAcceptsZeroOutput(decoded)) {
     pushUnique(risks, [SUDOSWAP_ZERO_MIN_OUTPUT_RISK]);
   }

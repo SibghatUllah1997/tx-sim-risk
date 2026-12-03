@@ -161,6 +161,21 @@ export function highestSeverity(ids: readonly string[]): RiskSeverity {
   return max;
 }
 
+/** Parse `info`, `warn` or `high` (any case). Throws on anything else. */
+export function parseSeverity(value: string): RiskSeverity {
+  const text = value.trim().toLowerCase();
+  if (text === 'info' || text === 'warn' || text === 'high') return text;
+  throw new Error(`Unknown severity "${value}"; use info, warn, or high`);
+}
+
+/** True when `actual` is the same as or more serious than `threshold`. */
+export function severityAtLeast(
+  actual: RiskSeverity,
+  threshold: RiskSeverity
+): boolean {
+  return RISK_SEVERITY_RANK[actual] >= RISK_SEVERITY_RANK[threshold];
+}
+
 /**
  * Plain-English explanation for each risk id the decoder currently emits.
  * Keep these stable: reports and CLI text quote them directly.

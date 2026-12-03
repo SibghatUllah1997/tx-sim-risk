@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import {
   CLI_USAGE_LINES,
+  failOnFromArgv,
   flagValue,
   hasFlag,
   isReservedArg,
@@ -23,6 +24,7 @@ import {
 import { diffReports, formatTxDiff } from './diff';
 import { renderHtmlReport, renderHtmlTxDiff } from './html';
 import { reportToSarif } from './sarif';
+import { severityAtLeast, type RiskSeverity } from './risks';
 import {
   formatChainIdLine,
   formatFeeAnalysis,
@@ -40,6 +42,17 @@ async function readStdin(): Promise<string> {
     process.stdin.on('data', (chunk) => (buf += chunk));
     process.stdin.on('end', () => resolve(buf.trim()));
   });
+}
+
+/** Exit status when a report meets the `--fail-on` level, so CI can gate on it. */
+const FAIL_ON_EXIT_CODE = 2;
+
+function exitCodeForReport(
+  report: JsonReport | null | undefined,
+  failOn: RiskSeverity | undefined
+): number {
+  if (failOn === undefined || !report) return 0;
+  return severityAtLeast(report.severity, failOn) ? FAIL_ON_EXIT_CODE : 0;
 }
 
 function printReportSchema(): void {
@@ -182,8 +195,10 @@ async function main() {
   const sarifUri = flagValue(argv, ['--sarif-uri']);
 
   let reportOptions: ReportOptions | undefined;
+  let failOn: RiskSeverity | undefined;
   let liveOptions: LiveCallCliOptions | undefined;
   try {
+    failOn = failOnFromArgv(argv);
     reportOptions = reportOptionsFromArgv(argv);
     liveOptions = liveCallOptionsFromArgv(argv);
   } catch (err) {
@@ -272,7 +287,7 @@ async function main() {
         return;
       }
       process.stdout.write(renderHtmlReport(report));
-      process.exit(0);
+      process.exit(exitCodeForReport(report, failOn));
       return;
     }
 
@@ -284,7 +299,7 @@ async function main() {
         return;
       }
       console.log(JSON.stringify(reportToSarif(report, { uri: sarifUri }), null, 2));
-      process.exit(0);
+      process.exit(exitCodeForReport(report, failOn));
       return;
     }
 
@@ -295,7 +310,7 @@ async function main() {
       } else {
         console.log(JSON.stringify({ type: 'unknown', risks: [], payload: {} }, null, 2));
       }
-      process.exit(0);
+      process.exit(exitCodeForReport(report, failOn));
       return;
     }
 
@@ -309,7 +324,7 @@ async function main() {
     } else {
       console.log('Unsupported or unknown transaction data for current decoders.');
     }
-    process.exit(0);
+    process.exit(exitCodeForReport(report, failOn));
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Unknown error during analysis';

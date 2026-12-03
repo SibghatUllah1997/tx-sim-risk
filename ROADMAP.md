@@ -85,3 +85,9 @@ NFT AMM routers after the order-book marketplaces. Default analysis stays offlin
 
 - [x] Day 59: Decode Sudoswap router buys and sales (including the robust variants) into `sudoswap` reports
 - [x] Day 60: Flag sales that accept a zero minimum output, and pairs / recipients targeting phishing-listed addresses
+
+### Phase 7
+
+CI ergonomics after the marketplace decoders. Default analysis stays offline.
+
+- [x] Day 61: Add `--fail-on <level>` so CI can fail a run on warn or high findings

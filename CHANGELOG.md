@@ -1,3 +1,9 @@
+## 2026-12-03
+
+- Add `--fail-on <info|warn|high>`: the CLI still prints the report, then exits 2 when its severity is at or above that level, so a CI step can fail on findings. A bad or missing level exits 1 instead of silently skipping the gate.
+- With `--diff`, `--fail-on` fails only when the candidate adds a risk at or above the level, so an old finding that is still there does not break the build.
+- Add `parseSeverity` and `severityAtLeast` to the public API. Marked Day 61 done.
+
 ## 2026-12-02
 
 - Decode Sudoswap router `swapETHForAnyNFTs`, `swapETHForSpecificNFTs`, `swapNFTsForToken`, `swapERC20ForSpecificNFTs`, `robustSwapETHForSpecificNFTs`, and `robustSwapNFTsForToken` into `sudoswap` reports, with text, HTML and JSON Schema output.

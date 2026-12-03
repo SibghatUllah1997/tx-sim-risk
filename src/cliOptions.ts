@@ -1,5 +1,6 @@
 import { loadAddressLists } from './config';
 import type { ReportOptions } from './report';
+import { parseSeverity, type RiskSeverity } from './risks';
 import {
   parseLiveCallBlock,
   parseRpcUrl,
@@ -20,6 +21,7 @@ export const CLI_USAGE_LINES = [
   '  --html             Print a standalone HTML report',
   '  --sarif            Print a SARIF 2.1.0 report for CI annotations',
   '  --sarif-uri <path> Artifact URI used by --sarif (default: transaction)',
+  '  --fail-on <level>  Exit 2 when the report is at or above info, warn, or high',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
   '  --config <file>    Allow/block list JSON',
@@ -61,6 +63,7 @@ export const VALUE_FLAGS = [
   '--to',
   '--block',
   '--sarif-uri',
+  '--fail-on',
 ] as const;
 
 /**
@@ -167,4 +170,23 @@ export function liveCallOptionsFromArgv(
     options.block = block;
   }
   return options;
+}
+
+/**
+ * Read `--fail-on <info|warn|high>`. Returns undefined when the flag is
+ * absent. A missing or unknown level is an error, so a typo in CI cannot
+ * quietly turn the gate off.
+ */
+export function failOnFromArgv(
+  argv: readonly string[]
+): RiskSeverity | undefined {
+  const present = argv.some(
+    (arg) => arg === '--fail-on' || arg.startsWith('--fail-on=')
+  );
+  if (!present) return undefined;
+  const value = flagValue(argv, ['--fail-on']);
+  if (value === undefined) {
+    throw new Error('--fail-on needs a level: info, warn, or high');
+  }
+  return parseSeverity(value);
 }

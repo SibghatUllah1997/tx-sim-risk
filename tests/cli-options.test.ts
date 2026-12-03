@@ -10,6 +10,7 @@ import {
 } from '../src';
 import {
   CLI_USAGE_LINES,
+  failOnFromArgv,
   flagValue,
   hasFlag,
   isReservedArg,
@@ -147,5 +148,29 @@ describe('liveCallOptionsFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 3)).toBe(true);
     expect(isReservedArg(argv, 4)).toBe(false);
+  });
+});
+
+describe('failOnFromArgv', () => {
+  it('is undefined when the flag is not used', () => {
+    expect(failOnFromArgv(['0x095ea7b3', '--json'])).toBeUndefined();
+  });
+
+  it('reads the level in both forms and ignores case', () => {
+    expect(failOnFromArgv(['--fail-on', 'high', '0xabcd'])).toBe('high');
+    expect(failOnFromArgv(['0xabcd', '--fail-on=WARN'])).toBe('warn');
+  });
+
+  it('rejects a missing or unknown level', () => {
+    expect(() => failOnFromArgv(['0xabcd', '--fail-on'])).toThrow(/needs a level/);
+    expect(() => failOnFromArgv(['--fail-on', 'severe'])).toThrow(/Unknown severity/);
+  });
+
+  it('keeps the level out of the payload candidates', () => {
+    const argv = ['--fail-on', 'high', '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--fail-on <level>');
   });
 });

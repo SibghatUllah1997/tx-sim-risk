@@ -34,7 +34,7 @@ Features:
 - Label well-known routers, bridges, and tokens in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, common L1 bridges)
 - Human-readable reason strings for each risk id (JSON `riskDetails` and CLI footer)
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
-- info/warn/high severity on each risk and on the report as a whole
+- info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
 - JSON report mode for downstream tooling
@@ -89,6 +89,11 @@ node dist/cli.js --rpc https://your-rpc.example --block finalized 0x02f8...
 
 # SARIF 2.1.0 for GitHub code scanning (point --sarif-uri at a repo file)
 node dist/cli.js --sarif --sarif-uri fixtures/tx.hex 0x095ea7b3... > results.sarif
+
+# Gate a CI step on severity: exit 2 when the report is at or above warn (or info, high)
+node dist/cli.js --fail-on high 0x095ea7b3...
+# With --diff it fails only when the candidate adds a risk at or above the level
+node dist/cli.js --diff --fail-on warn 0x095ea7b3...limited 0x095ea7b3...unlimited
 
 # Compare two payloads: new spenders, amounts, and risks
 node dist/cli.js --diff 0x095ea7b3...limited 0x095ea7b3...unlimited

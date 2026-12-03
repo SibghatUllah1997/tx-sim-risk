@@ -49,3 +49,25 @@ describe('CLI e2e: --fail-on', () => {
     expect(bare.stderr).toContain('--fail-on needs a level');
   });
 });
+
+describe('CLI e2e: --fail-on with --diff', () => {
+  const LIMITED = approveCalldata(ROUTER, '0a');
+
+  it('fails when the candidate adds a risk at or above the level', () => {
+    for (const format of [[], ['--json'], ['--html'], ['--sarif']]) {
+      const res = runCli(['--diff', LIMITED, HIGH, '--fail-on', 'high', ...format]);
+      expect(res.status).toBe(2);
+      expect(res.stdout.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('passes when nothing new is added, even if both payloads are risky', () => {
+    expect(runCli(['--diff', HIGH, HIGH, '--fail-on', 'info']).status).toBe(0);
+    expect(runCli(['--diff', HIGH, LIMITED, '--fail-on', 'warn']).status).toBe(0);
+  });
+
+  it('passes when the added risk is below the level', () => {
+    expect(runCli(['--diff', LIMITED, WARN, '--fail-on', 'high']).status).toBe(0);
+    expect(runCli(['--diff', LIMITED, WARN, '--fail-on', 'warn']).status).toBe(2);
+  });
+});

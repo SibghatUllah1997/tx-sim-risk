@@ -24,7 +24,7 @@ import {
 import { diffReports, formatTxDiff } from './diff';
 import { renderHtmlReport, renderHtmlTxDiff } from './html';
 import { reportToSarif } from './sarif';
-import { severityAtLeast, type RiskSeverity } from './risks';
+import { highestSeverity, severityAtLeast, type RiskSeverity } from './risks';
 import {
   formatChainIdLine,
   formatFeeAnalysis,
@@ -53,6 +53,17 @@ function exitCodeForReport(
 ): number {
   if (failOn === undefined || !report) return 0;
   return severityAtLeast(report.severity, failOn) ? FAIL_ON_EXIT_CODE : 0;
+}
+
+/** For `--diff`: fail only when the candidate adds a risk at or above the level. */
+function exitCodeForDiff(
+  addedRisks: readonly string[],
+  failOn: RiskSeverity | undefined
+): number {
+  if (failOn === undefined || addedRisks.length === 0) return 0;
+  return severityAtLeast(highestSeverity(addedRisks), failOn)
+    ? FAIL_ON_EXIT_CODE
+    : 0;
 }
 
 function printReportSchema(): void {
@@ -227,7 +238,7 @@ async function main() {
       const diff = diffReports(baseline, candidate);
       if (wantHtml) {
         process.stdout.write(renderHtmlTxDiff(diff));
-        process.exit(0);
+        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       if (wantSarif) {
@@ -246,16 +257,16 @@ async function main() {
             2
           )
         );
-        process.exit(0);
+        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       if (wantJson) {
         console.log(JSON.stringify(diff, null, 2));
-        process.exit(0);
+        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       printLines(formatTxDiff(diff));
-      process.exit(0);
+      process.exit(exitCodeForDiff(diff.addedRisks, failOn));
       return;
     } catch (err) {
       const message =

@@ -91,3 +91,4 @@ NFT AMM routers after the order-book marketplaces. Default analysis stays offlin
 CI ergonomics after the marketplace decoders. Default analysis stays offline.
 
 - [x] Day 61: Add `--fail-on <level>` so CI can fail a run on warn or high findings
+- [x] Day 62: Add `--summary` so CI logs can print one line with severity, risk count, and risk ids

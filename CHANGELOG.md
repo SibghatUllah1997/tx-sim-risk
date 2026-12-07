@@ -1,3 +1,8 @@
+## 2026-12-07
+
+- Add `--summary`: the CLI prints one greppable line with the report severity, the risk count, and the risk ids (`high 1 risk: unlimited_approval`). A clean report is `info 0 risks`.
+- With `--diff`, `--summary` lists only the risks the candidate adds (`added 1 risk: …`). `--fail-on` still works with `--summary`. Marked Day 62 done.
+
 ## 2026-12-03
 
 - Add `--fail-on <info|warn|high>`: the CLI still prints the report, then exits 2 when its severity is at or above that level, so a CI step can fail on findings. A bad or missing level exits 1 instead of silently skipping the gate.

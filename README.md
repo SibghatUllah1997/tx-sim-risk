@@ -35,6 +35,7 @@ Features:
 - Human-readable reason strings for each risk id (JSON `riskDetails` and CLI footer)
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
 - info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level
+- `--summary` prints one greppable line (`high 1 risk: unlimited_approval`); with `--diff` it lists only the risks the candidate adds
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
 - JSON report mode for downstream tooling
@@ -90,8 +91,13 @@ node dist/cli.js --rpc https://your-rpc.example --block finalized 0x02f8...
 # SARIF 2.1.0 for GitHub code scanning (point --sarif-uri at a repo file)
 node dist/cli.js --sarif --sarif-uri fixtures/tx.hex 0x095ea7b3... > results.sarif
 
+# One-line summary for logs (severity, count, and risk ids)
+node dist/cli.js --summary 0x095ea7b3...
+# With --diff it lists only risks the candidate adds
+node dist/cli.js --diff --summary 0x095ea7b3...limited 0x095ea7b3...unlimited
+
 # Gate a CI step on severity: exit 2 when the report is at or above warn (or info, high)
-node dist/cli.js --fail-on high 0x095ea7b3...
+node dist/cli.js --summary --fail-on high 0x095ea7b3...
 # With --diff it fails only when the candidate adds a risk at or above the level
 node dist/cli.js --diff --fail-on warn 0x095ea7b3...limited 0x095ea7b3...unlimited
 
@@ -193,6 +199,7 @@ flowchart TD
     E --> S[Simulation stub\n(balance / allowance deltas)]
     SOL --> R
     R --> G[Plain text stdout]
+    R --> SUM[One-line summary (--summary)]
     R --> H[JSON report (--json)]
     H --> SCH[JSON Schema\nschema/report.schema.json]
     R --> SARIF[SARIF 2.1.0 (--sarif)]
@@ -205,7 +212,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--diff`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

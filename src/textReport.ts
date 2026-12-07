@@ -395,6 +395,18 @@ export function formatSummaryLine(report: JsonReport | null): string {
 }
 
 /**
+ * One greppable line for `--diff --summary`: how many risks the candidate
+ * adds, then their ids. A no-change diff is `added 0 risks`.
+ */
+export function formatDiffSummaryLine(addedRisks: readonly string[]): string {
+  const count = addedRisks.length;
+  const noun = count === 1 ? 'risk' : 'risks';
+  const head = `added ${count} ${noun}`;
+  return count === 0 ? head : `${head}: ${addedRisks.join(', ')}`;
+}
+
+
+/**
  * Decode `input` the same way the JSON path does, then format it as
  * plain text. Returns null when no decoder claims the bytes.
  */

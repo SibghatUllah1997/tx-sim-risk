@@ -111,4 +111,5 @@ export {
   formatPlainTextAnalysis,
   formatPlainTextReport,
   formatSummaryLine,
+  formatDiffSummaryLine,
 } from './textReport';

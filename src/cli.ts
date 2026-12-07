@@ -27,8 +27,10 @@ import { reportToSarif } from './sarif';
 import { highestSeverity, severityAtLeast, type RiskSeverity } from './risks';
 import {
   formatChainIdLine,
+  formatDiffSummaryLine,
   formatFeeAnalysis,
   formatPlainTextReport,
+  formatSummaryLine,
 } from './textReport';
 
 function printUsage(stream: NodeJS.WritableStream = process.stderr): void {
@@ -200,6 +202,7 @@ async function main() {
   const wantJson = hasFlag(argv, ['--json']);
   const wantHtml = hasFlag(argv, ['--html']);
   const wantSarif = hasFlag(argv, ['--sarif']);
+  const wantSummary = hasFlag(argv, ['--summary']);
   const wantDiff = hasFlag(argv, ['--diff']);
   const wantFees = hasFlag(argv, ['--fees']);
   const wantChainId = hasFlag(argv, ['--chainId', '--chainid']);
@@ -265,6 +268,11 @@ async function main() {
         process.exit(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantSummary) {
+        console.log(formatDiffSummaryLine(diff.addedRisks));
+        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       printLines(formatTxDiff(diff));
       process.exit(exitCodeForDiff(diff.addedRisks, failOn));
       return;
@@ -321,6 +329,13 @@ async function main() {
       } else {
         console.log(JSON.stringify({ type: 'unknown', risks: [], payload: {} }, null, 2));
       }
+      process.exit(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantSummary) {
+      const report = await buildReport(data, reportOptions, liveOptions);
+      console.log(formatSummaryLine(report));
       process.exit(exitCodeForReport(report, failOn));
       return;
     }

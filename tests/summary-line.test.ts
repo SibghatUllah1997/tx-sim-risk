@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatSummaryLine, generateJsonReportFromAny } from '../src';
+import { formatDiffSummaryLine, formatSummaryLine, generateJsonReportFromAny } from '../src';
 import { MAX_UINT, ROUTER, approveCalldata, transferCalldata } from './e2e/fixtures';
 
 describe('formatSummaryLine', () => {
@@ -26,5 +26,17 @@ describe('formatSummaryLine', () => {
 
   it('reports a payload no decoder claims as unknown', () => {
     expect(formatSummaryLine(null)).toBe('unknown 0 risks');
+  });
+});
+
+describe('formatDiffSummaryLine', () => {
+  it('lists added risk ids, or zero when the candidate adds none', () => {
+    expect(formatDiffSummaryLine([])).toBe('added 0 risks');
+    expect(formatDiffSummaryLine(['burn_to_zero_address'])).toBe(
+      'added 1 risk: burn_to_zero_address'
+    );
+    expect(formatDiffSummaryLine(['unlimited_approval', 'approval_to_eoa'])).toBe(
+      'added 2 risks: unlimited_approval, approval_to_eoa'
+    );
   });
 });

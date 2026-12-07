@@ -110,4 +110,5 @@ export {
   formatFeeAnalysis,
   formatPlainTextAnalysis,
   formatPlainTextReport,
+  formatSummaryLine,
 } from './textReport';

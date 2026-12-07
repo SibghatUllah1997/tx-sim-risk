@@ -382,6 +382,19 @@ export function formatPlainTextReport(report: JsonReport): string[] {
 }
 
 /**
+ * One greppable line for CI logs: the report severity, the number of risks,
+ * then their ids. A clean report is `info 0 risks`. A payload no decoder
+ * claims is `unknown 0 risks`.
+ */
+export function formatSummaryLine(report: JsonReport | null): string {
+  if (!report) return 'unknown 0 risks';
+  const count = report.risks.length;
+  const noun = count === 1 ? 'risk' : 'risks';
+  const head = `${report.severity} ${count} ${noun}`;
+  return count === 0 ? head : `${head}: ${report.risks.join(', ')}`;
+}
+
+/**
  * Decode `input` the same way the JSON path does, then format it as
  * plain text. Returns null when no decoder claims the bytes.
  */

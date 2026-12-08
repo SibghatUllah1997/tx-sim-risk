@@ -6,6 +6,7 @@ import {
   failOnFromArgv,
   flagValue,
   hasFlag,
+  ignoreFromArgv,
   isReservedArg,
   liveCallOptionsFromArgv,
   reportOptionsFromArgv,
@@ -22,6 +23,7 @@ import {
   type ReportOptions,
 } from './report';
 import { diffReports, formatTxDiff } from './diff';
+import { withoutRisks } from './ignoreRisks';
 import { renderHtmlReport, renderHtmlTxDiff } from './html';
 import { reportToSarif } from './sarif';
 import { highestSeverity, severityAtLeast, type RiskSeverity } from './risks';
@@ -156,16 +158,19 @@ async function getHexFromArgsOrStdin(argv: string[]): Promise<string | null> {
 async function buildReport(
   data: string,
   reportOptions: ReportOptions | undefined,
-  live: LiveCallCliOptions | undefined
+  live: LiveCallCliOptions | undefined,
+  ignore: readonly string[] = []
 ): Promise<JsonReport | null> {
   const report = generateJsonReportFromAny(data, reportOptions);
-  if (!report || !live) return report;
+  if (!report) return report;
+  if (!live) return withoutRisks(report, ignore);
   const request = liveCallRequestFromPayload(data, {
     to: live.to,
     from: reportOptions?.from,
     block: live.block,
   });
-  return withLiveCall(report, await runLiveCall(live.rpcUrl, request));
+  const withLive = withLiveCall(report, await runLiveCall(live.rpcUrl, request));
+  return withoutRisks(withLive, ignore);
 }
 
 function printLines(lines: readonly string[]): void {
@@ -210,9 +215,11 @@ async function main() {
 
   let reportOptions: ReportOptions | undefined;
   let failOn: RiskSeverity | undefined;
+  let ignore: string[] = [];
   let liveOptions: LiveCallCliOptions | undefined;
   try {
     failOn = failOnFromArgv(argv);
+    ignore = ignoreFromArgv(argv);
     reportOptions = reportOptionsFromArgv(argv);
     liveOptions = liveCallOptionsFromArgv(argv);
   } catch (err) {
@@ -236,8 +243,8 @@ async function main() {
       return;
     }
     try {
-      const baseline = await buildReport(payloads[0]!, reportOptions, liveOptions);
-      const candidate = await buildReport(payloads[1]!, reportOptions, liveOptions);
+      const baseline = await buildReport(payloads[0]!, reportOptions, liveOptions, ignore);
+      const candidate = await buildReport(payloads[1]!, reportOptions, liveOptions, ignore);
       const diff = diffReports(baseline, candidate);
       if (wantHtml) {
         process.stdout.write(renderHtmlTxDiff(diff));
@@ -299,7 +306,7 @@ async function main() {
     }
 
     if (wantHtml) {
-      const report = await buildReport(data, reportOptions, liveOptions);
+      const report = await buildReport(data, reportOptions, liveOptions, ignore);
       if (!report) {
         console.error('Error: no supported call found; cannot build an HTML report.');
         process.exit(1);
@@ -311,7 +318,7 @@ async function main() {
     }
 
     if (wantSarif) {
-      const report = await buildReport(data, reportOptions, liveOptions);
+      const report = await buildReport(data, reportOptions, liveOptions, ignore);
       if (!report) {
         console.error('Error: no supported call found; cannot build a SARIF report.');
         process.exit(1);
@@ -323,7 +330,7 @@ async function main() {
     }
 
     if (wantJson) {
-      const report = await buildReport(data, reportOptions, liveOptions);
+      const report = await buildReport(data, reportOptions, liveOptions, ignore);
       if (report) {
         console.log(JSON.stringify(report, null, 2));
       } else {
@@ -334,7 +341,7 @@ async function main() {
     }
 
     if (wantSummary) {
-      const report = await buildReport(data, reportOptions, liveOptions);
+      const report = await buildReport(data, reportOptions, liveOptions, ignore);
       console.log(formatSummaryLine(report));
       process.exit(exitCodeForReport(report, failOn));
       return;
@@ -344,7 +351,7 @@ async function main() {
       console.log(formatChainIdLine(data));
     }
 
-    const report = await buildReport(data, reportOptions, liveOptions);
+    const report = await buildReport(data, reportOptions, liveOptions, ignore);
     if (report) {
       printLines(formatPlainTextReport(report));
     } else {

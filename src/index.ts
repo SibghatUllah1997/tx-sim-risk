@@ -27,6 +27,7 @@ export * from './evm/sudoswap';
 export * from './evm/eip7702';
 export * from './evm/nativeValue';
 export * from './evm/liveCall';
+export * from './ignoreRisks';
 export * from './liveCallReport';
 export * from './sarif';
 export * from './diff';

@@ -1,3 +1,8 @@
+## 2026-12-08
+
+- Add `--ignore <ids>`: comma-separated risk ids are dropped from the report before anything is printed, and severity is recomputed. `--summary`, `--sarif` and `--fail-on` all see the waived report.
+- With `--diff` the waiver applies to both payloads. An unknown id exits 1 and lists the known ones, so a typo cannot silently waive nothing. Add `parseIgnoreList` and `withoutRisks` to the public API. Marked Day 63 done.
+
 ## 2026-12-07
 
 - Add `--summary`: the CLI prints one greppable line with the report severity, the risk count, and the risk ids (`high 1 risk: unlimited_approval`). A clean report is `info 0 risks`.

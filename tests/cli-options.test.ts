@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   BLOCKLISTED_SPENDER_RISK,
+  UNLIMITED_APPROVAL_RISK,
   isAllowlisted,
   isBlocklisted,
   loadAddressLists,
@@ -13,6 +14,7 @@ import {
   failOnFromArgv,
   flagValue,
   hasFlag,
+  ignoreFromArgv,
   isReservedArg,
   liveCallOptionsFromArgv,
   reportOptionsFromArgv,
@@ -175,5 +177,33 @@ describe('failOnFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--fail-on <level>');
+  });
+});
+
+describe('ignoreFromArgv', () => {
+  it('is empty when the flag is not used', () => {
+    expect(ignoreFromArgv(['0xabcd', '--json'])).toEqual([]);
+  });
+
+  it('reads one or several ids in both forms', () => {
+    expect(ignoreFromArgv(['--ignore', UNLIMITED_APPROVAL_RISK, '0xabcd'])).toEqual([
+      UNLIMITED_APPROVAL_RISK,
+    ]);
+    expect(
+      ignoreFromArgv([`--ignore=${UNLIMITED_APPROVAL_RISK},${BLOCKLISTED_SPENDER_RISK}`])
+    ).toEqual([UNLIMITED_APPROVAL_RISK, BLOCKLISTED_SPENDER_RISK]);
+  });
+
+  it('rejects a missing value or an unknown id', () => {
+    expect(() => ignoreFromArgv(['0xabcd', '--ignore'])).toThrow(/needs one or more/);
+    expect(() => ignoreFromArgv(['--ignore', 'nope'])).toThrow(/Unknown risk id "nope"/);
+  });
+
+  it('keeps the ids out of the payload candidates', () => {
+    const argv = ['--ignore', UNLIMITED_APPROVAL_RISK, '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--ignore <ids>');
   });
 });

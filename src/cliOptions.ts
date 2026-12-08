@@ -1,4 +1,5 @@
 import { loadAddressLists } from './config';
+import { parseIgnoreList } from './ignoreRisks';
 import type { ReportOptions } from './report';
 import { parseSeverity, type RiskSeverity } from './risks';
 import {
@@ -23,6 +24,7 @@ export const CLI_USAGE_LINES = [
   '  --sarif-uri <path> Artifact URI used by --sarif (default: transaction)',
   '  --summary          Print one line: severity, risk count, and risk ids',
   '  --fail-on <level>  Exit 2 when the report is at or above info, warn, or high',
+  '  --ignore <ids>    Comma-separated risk ids to leave out of the report',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
   '  --config <file>    Allow/block list JSON',
@@ -66,6 +68,7 @@ export const VALUE_FLAGS = [
   '--block',
   '--sarif-uri',
   '--fail-on',
+  '--ignore',
 ] as const;
 
 /**
@@ -191,4 +194,21 @@ export function failOnFromArgv(
     throw new Error('--fail-on needs a level: info, warn, or high');
   }
   return parseSeverity(value);
+}
+
+/**
+ * Read `--ignore <id,id,...>`. Returns an empty list when the flag is
+ * absent. A missing value or an unknown risk id is an error, so a typo
+ * cannot quietly leave a finding in (or a waiver out) of a CI run.
+ */
+export function ignoreFromArgv(argv: readonly string[]): string[] {
+  const present = argv.some(
+    (arg) => arg === '--ignore' || arg.startsWith('--ignore=')
+  );
+  if (!present) return [];
+  const value = flagValue(argv, ['--ignore']);
+  if (value === undefined) {
+    throw new Error('--ignore needs one or more comma-separated risk ids');
+  }
+  return parseIgnoreList(value);
 }

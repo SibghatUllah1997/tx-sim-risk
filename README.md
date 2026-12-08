@@ -36,6 +36,7 @@ Features:
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
 - info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level
 - `--summary` prints one greppable line (`high 1 risk: unlimited_approval`); with `--diff` it lists only the risks the candidate adds
+- `--ignore <ids>` leaves known, accepted risk ids (comma-separated) out of the report, so `--summary` and `--fail-on` only see what is left; an unknown id is an error
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
 - JSON report mode for downstream tooling
@@ -100,6 +101,9 @@ node dist/cli.js --diff --summary 0x095ea7b3...limited 0x095ea7b3...unlimited
 node dist/cli.js --summary --fail-on high 0x095ea7b3...
 # With --diff it fails only when the candidate adds a risk at or above the level
 node dist/cli.js --diff --fail-on warn 0x095ea7b3...limited 0x095ea7b3...unlimited
+
+# Leave an accepted risk out of the report (and out of the --fail-on check)
+node dist/cli.js --summary --fail-on high --ignore unlimited_approval 0x095ea7b3...
 
 # Compare two payloads: new spenders, amounts, and risks
 node dist/cli.js --diff 0x095ea7b3...limited 0x095ea7b3...unlimited

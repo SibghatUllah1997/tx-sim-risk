@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseIgnoreFile, parseIgnoreList, withoutRisks } from '../src/ignoreRisks';
 import { generateJsonReportFromAny } from '../src/report';
 import { BURN_TO_ZERO_ADDRESS_RISK, UNLIMITED_APPROVAL_RISK } from '../src/risks';
@@ -45,6 +47,13 @@ describe('parseIgnoreFile', () => {
   it('rejects a file that only has comments', () => {
     expect(() => parseIgnoreFile('# nothing yet\n\n')).toThrow(/no risk ids/);
     expect(() => parseIgnoreFile('')).toThrow(/no risk ids/);
+  });
+});
+
+describe('examples/ignore-risks.txt', () => {
+  it('is a valid ignore file', () => {
+    const text = readFileSync(join(__dirname, '..', 'examples', 'ignore-risks.txt'), 'utf8');
+    expect(parseIgnoreFile(text)).toEqual([UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK]);
   });
 });
 

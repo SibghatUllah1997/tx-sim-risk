@@ -1,0 +1,6 @@
+# Risk ids this team has looked at and accepted.
+# One id per line; everything after a # is a note.
+# Use it with: tx-sim-risk --ignore-file examples/ignore-risks.txt <payload>
+
+unlimited_approval   # our own router asks for max allowance on purpose
+burn_to_zero_address # treasury burn job sends to 0x0

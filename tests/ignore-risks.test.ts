@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseIgnoreList, withoutRisks } from '../src/ignoreRisks';
+import { parseIgnoreFile, parseIgnoreList, withoutRisks } from '../src/ignoreRisks';
 import { generateJsonReportFromAny } from '../src/report';
 import { BURN_TO_ZERO_ADDRESS_RISK, UNLIMITED_APPROVAL_RISK } from '../src/risks';
 import { MAX_UINT, ROUTER, approveCalldata, transferCalldata } from './e2e/fixtures';
@@ -17,6 +17,34 @@ describe('parseIgnoreList', () => {
 
   it('rejects an empty list', () => {
     expect(() => parseIgnoreList(' , ')).toThrow(/at least one risk id/);
+  });
+});
+
+describe('parseIgnoreFile', () => {
+  it('reads one id per line and skips comments and blank lines', () => {
+    const text = [
+      '# accepted for the router we deploy',
+      UNLIMITED_APPROVAL_RISK,
+      '',
+      `${BURN_TO_ZERO_ADDRESS_RISK}  # known burn address`,
+      '   ',
+    ].join('\n');
+    expect(parseIgnoreFile(text)).toEqual([UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK]);
+  });
+
+  it('handles CRLF line endings and repeated ids', () => {
+    const text = `${UNLIMITED_APPROVAL_RISK}\r\n${UNLIMITED_APPROVAL_RISK}\r\n`;
+    expect(parseIgnoreFile(text)).toEqual([UNLIMITED_APPROVAL_RISK]);
+  });
+
+  it('names the line of an unknown id', () => {
+    const text = `# header\n${UNLIMITED_APPROVAL_RISK}\nunlimited_aproval\n`;
+    expect(() => parseIgnoreFile(text)).toThrow(/Unknown risk id "unlimited_aproval" on line 3/);
+  });
+
+  it('rejects a file that only has comments', () => {
+    expect(() => parseIgnoreFile('# nothing yet\n\n')).toThrow(/no risk ids/);
+    expect(() => parseIgnoreFile('')).toThrow(/no risk ids/);
   });
 });
 

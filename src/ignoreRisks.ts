@@ -23,6 +23,31 @@ export function parseIgnoreList(value: string): string[] {
 }
 
 /**
+ * Read risk ids from the text of an ignore file, as given to `--ignore-file`.
+ * One id per line; `#` starts a comment (on its own line or after an id) and
+ * blank lines are skipped. Repeats collapse. An unknown id is an error that
+ * names its line, and a file with no ids at all is an error too.
+ */
+export function parseIgnoreFile(text: string): string[] {
+  const ids: string[] = [];
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const id = lines[i]!.replace(/#.*$/, '').trim();
+    if (id === '') continue;
+    if (!isKnownRiskId(id)) {
+      throw new Error(
+        `Unknown risk id "${id}" on line ${i + 1}; known ids: ${KNOWN_RISK_IDS.join(', ')}`
+      );
+    }
+    if (!ids.includes(id)) ids.push(id);
+  }
+  if (ids.length === 0) {
+    throw new Error('the ignore file has no risk ids');
+  }
+  return ids;
+}
+
+/**
  * Drop the given risk ids from a report and recompute the details and the
  * severity roll-up. The decoded payload and simulation stay as they were.
  * Returns the same object when nothing matches.

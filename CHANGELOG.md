@@ -1,3 +1,8 @@
+## 2026-12-09
+
+- Add `--ignore-file <path>`: reads risk ids to leave out from a file, one per line, with `#` comments on their own line or after an id. It adds to `--ignore`, and works with `--diff`, `--summary` and `--fail-on` the same way.
+- A missing file, a file with no ids, or an unknown id (reported with its line number) exits 1. Add `parseIgnoreFile` to the public API and an example list in `examples/ignore-risks.txt`. Marked Day 64 done.
+
 ## 2026-12-08
 
 - Add `--ignore <ids>`: comma-separated risk ids are dropped from the report before anything is printed, and severity is recomputed. `--summary`, `--sarif` and `--fail-on` all see the waived report.

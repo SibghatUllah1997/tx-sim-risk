@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { loadAddressLists } from './config';
-import { parseIgnoreList } from './ignoreRisks';
+import { parseIgnoreFile, parseIgnoreList } from './ignoreRisks';
 import type { ReportOptions } from './report';
 import { parseSeverity, type RiskSeverity } from './risks';
 import {
@@ -25,6 +26,7 @@ export const CLI_USAGE_LINES = [
   '  --summary          Print one line: severity, risk count, and risk ids',
   '  --fail-on <level>  Exit 2 when the report is at or above info, warn, or high',
   '  --ignore <ids>    Comma-separated risk ids to leave out of the report',
+  '  --ignore-file <f> Read risk ids to leave out from a file (one per line, # comments)',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
   '  --config <file>    Allow/block list JSON',
@@ -69,6 +71,7 @@ export const VALUE_FLAGS = [
   '--sarif-uri',
   '--fail-on',
   '--ignore',
+  '--ignore-file',
 ] as const;
 
 /**
@@ -197,18 +200,46 @@ export function failOnFromArgv(
 }
 
 /**
- * Read `--ignore <id,id,...>`. Returns an empty list when the flag is
- * absent. A missing value or an unknown risk id is an error, so a typo
+ * Read `--ignore <id,id,...>` and `--ignore-file <path>`. Returns an empty
+ * list when neither flag is present; with both, the ids are merged. A missing
+ * value, an unreadable file or an unknown risk id is an error, so a typo
  * cannot quietly leave a finding in (or a waiver out) of a CI run.
  */
 export function ignoreFromArgv(argv: readonly string[]): string[] {
-  const present = argv.some(
+  const ids: string[] = [];
+  const hasIgnore = argv.some(
     (arg) => arg === '--ignore' || arg.startsWith('--ignore=')
   );
-  if (!present) return [];
-  const value = flagValue(argv, ['--ignore']);
-  if (value === undefined) {
-    throw new Error('--ignore needs one or more comma-separated risk ids');
+  if (hasIgnore) {
+    const value = flagValue(argv, ['--ignore']);
+    if (value === undefined) {
+      throw new Error('--ignore needs one or more comma-separated risk ids');
+    }
+    ids.push(...parseIgnoreList(value));
   }
-  return parseIgnoreList(value);
+  const hasFile = argv.some(
+    (arg) => arg === '--ignore-file' || arg.startsWith('--ignore-file=')
+  );
+  if (hasFile) {
+    const path = flagValue(argv, ['--ignore-file']);
+    if (path === undefined || path === '') {
+      throw new Error('--ignore-file needs a file path');
+    }
+    let text: string;
+    try {
+      text = readFileSync(path, 'utf8');
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new Error(`Cannot read ignore file "${path}": ${reason}`);
+    }
+    try {
+      for (const id of parseIgnoreFile(text)) {
+        if (!ids.includes(id)) ids.push(id);
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new Error(`${path}: ${reason}`);
+    }
+  }
+  return ids;
 }

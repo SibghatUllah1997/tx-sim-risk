@@ -199,6 +199,39 @@ describe('ignoreFromArgv', () => {
     expect(() => ignoreFromArgv(['--ignore', 'nope'])).toThrow(/Unknown risk id "nope"/);
   });
 
+  it('reads risk ids from --ignore-file and merges them with --ignore', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'txsim-ignore-'));
+    const file = join(dir, 'ignore.txt');
+    writeFileSync(file, `# accepted\n${BLOCKLISTED_SPENDER_RISK}\n${UNLIMITED_APPROVAL_RISK} # router\n`);
+    expect(ignoreFromArgv(['--ignore-file', file])).toEqual([
+      BLOCKLISTED_SPENDER_RISK,
+      UNLIMITED_APPROVAL_RISK,
+    ]);
+    expect(ignoreFromArgv([`--ignore-file=${file}`, '--ignore', UNLIMITED_APPROVAL_RISK])).toEqual([
+      UNLIMITED_APPROVAL_RISK,
+      BLOCKLISTED_SPENDER_RISK,
+    ]);
+  });
+
+  it('rejects a missing, unreadable, or bad ignore file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'txsim-ignore-'));
+    const bad = join(dir, 'bad.txt');
+    writeFileSync(bad, 'unlimited_aproval\n');
+    expect(() => ignoreFromArgv(['0xabcd', '--ignore-file'])).toThrow(/needs a file path/);
+    expect(() => ignoreFromArgv(['--ignore-file', join(dir, 'missing.txt')])).toThrow(
+      /Cannot read ignore file/
+    );
+    expect(() => ignoreFromArgv(['--ignore-file', bad])).toThrow(/bad\.txt: Unknown risk id "unlimited_aproval" on line 1/);
+  });
+
+  it('keeps the ignore file path out of the payload candidates', () => {
+    const argv = ['--ignore-file', 'ignore.txt', '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--ignore-file <f>');
+  });
+
   it('keeps the ids out of the payload candidates', () => {
     const argv = ['--ignore', UNLIMITED_APPROVAL_RISK, '0xabcd'];
     expect(isReservedArg(argv, 0)).toBe(true);

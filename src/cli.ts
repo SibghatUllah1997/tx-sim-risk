@@ -26,12 +26,18 @@ import { diffReports, formatTxDiff } from './diff';
 import { withoutRisks } from './ignoreRisks';
 import { renderHtmlReport, renderHtmlTxDiff } from './html';
 import { reportToSarif } from './sarif';
-import { highestSeverity, severityAtLeast, type RiskSeverity } from './risks';
+import {
+  highestSeverity,
+  listKnownRisks,
+  severityAtLeast,
+  type RiskSeverity,
+} from './risks';
 import {
   formatChainIdLine,
   formatDiffSummaryLine,
   formatFeeAnalysis,
   formatPlainTextReport,
+  formatRiskList,
   formatSummaryLine,
 } from './textReport';
 
@@ -193,6 +199,13 @@ async function main() {
   }
   if (hasFlag(argv, ['--schema'])) {
     printReportSchema();
+    process.exit(0);
+    return;
+  }
+  if (hasFlag(argv, ['--list-risks'])) {
+    const risks = listKnownRisks();
+    if (hasFlag(argv, ['--json'])) console.log(JSON.stringify(risks, null, 2));
+    else printLines(formatRiskList(risks));
     process.exit(0);
     return;
   }

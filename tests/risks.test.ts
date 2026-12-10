@@ -6,6 +6,8 @@ import {
   ERC1155_APPROVE_ALL_RISK,
   ERC721_APPROVE_ALL_RISK,
   KNOWN_RISK_IDS,
+  RISK_SEVERITY_RANK,
+  listKnownRisks,
   UNLIMITED_PERMIT_RISK,
   PERMIT2_NO_EXPIRY_RISK,
   MULTICALL_BATCHED_GRANT_RISK,
@@ -176,5 +178,26 @@ describe('risk severity catalog', () => {
       highestSeverity([BURN_TO_ZERO_ADDRESS_RISK, APPROVAL_TO_EOA_RISK])
     ).toBe('warn');
   });
-});
 
+  it('lists every known risk once, most severe first and then by id', () => {
+    const list = listKnownRisks();
+    expect(list.map((r) => r.id).sort()).toEqual([...KNOWN_RISK_IDS].sort());
+    expect(list[0]!.severity).toBe('high');
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1]!;
+      const cur = list[i]!;
+      const rank = RISK_SEVERITY_RANK;
+      expect(rank[prev.severity]).toBeGreaterThanOrEqual(rank[cur.severity]);
+      if (prev.severity === cur.severity) {
+        expect(prev.id.localeCompare(cur.id)).toBeLessThan(0);
+      }
+    }
+  });
+
+  it('gives each listed risk the reason and severity it reports elsewhere', () => {
+    for (const risk of listKnownRisks()) {
+      expect(risk.reason).toBe(reasonForRisk(risk.id));
+      expect(risk.severity).toBe(severityForRisk(risk.id));
+    }
+  });
+});

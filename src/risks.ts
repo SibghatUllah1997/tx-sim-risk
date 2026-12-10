@@ -266,3 +266,15 @@ export function describeRisks(ids: readonly string[]): RiskDetail[] {
     severity: severityForRisk(id),
   }));
 }
+
+/**
+ * Every known risk with its severity and reason, most severe first and then
+ * by id, so a team can see what `--ignore` and `--ignore-file` accept.
+ */
+export function listKnownRisks(): RiskDetail[] {
+  return describeRisks(KNOWN_RISK_IDS).sort(
+    (a, b) =>
+      RISK_SEVERITY_RANK[b.severity] - RISK_SEVERITY_RANK[a.severity] ||
+      a.id.localeCompare(b.id)
+  );
+}

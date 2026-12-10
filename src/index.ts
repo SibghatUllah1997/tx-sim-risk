@@ -113,4 +113,5 @@ export {
   formatPlainTextReport,
   formatSummaryLine,
   formatDiffSummaryLine,
+  formatRiskList,
 } from './textReport';

@@ -1,6 +1,7 @@
 import type { AbiArgValue } from './evm/abi';
 import { parseEip1559Fees } from './evm/eip1559';
 import { extractDataAndChainIdFromRawTx } from './evm/rawtx';
+import type { RiskDetail } from './risks';
 import {
   formatReportFooter,
   generateJsonReportFromAny,
@@ -405,6 +406,23 @@ export function formatDiffSummaryLine(addedRisks: readonly string[]): string {
   return count === 0 ? head : `${head}: ${addedRisks.join(', ')}`;
 }
 
+
+/**
+ * Lines for `--list-risks`: a heading with the count, then each severity
+ * (highest first) with one `id: reason` line per risk. Severities with no
+ * risks are left out.
+ */
+export function formatRiskList(risks: readonly RiskDetail[]): string[] {
+  const noun = risks.length === 1 ? 'risk id' : 'risk ids';
+  const lines = [`${risks.length} known ${noun} (use with --ignore or --ignore-file)`];
+  for (const severity of ['high', 'warn', 'info'] as const) {
+    const group = risks.filter((r) => r.severity === severity);
+    if (group.length === 0) continue;
+    lines.push('', `${severity} (${group.length})`);
+    for (const risk of group) lines.push(`  ${risk.id}: ${risk.reason}`);
+  }
+  return lines;
+}
 
 /**
  * Decode `input` the same way the JSON path does, then format it as

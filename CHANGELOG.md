@@ -1,3 +1,8 @@
+## 2026-12-10
+
+- Add `--list-risks`: prints every known risk id with its severity and reason, highest severity first, then exits 0 without needing a payload. `--json` prints the same list as data. It shows which ids `--ignore` and `--ignore-file` accept.
+- Add `listKnownRisks` and `formatRiskList` to the public API. Marked Day 65 done.
+
 ## 2026-12-09
 
 - Add `--ignore-file <path>`: reads risk ids to leave out from a file, one per line, with `#` comments on their own line or after an id. It adds to `--ignore`, and works with `--diff`, `--summary` and `--fail-on` the same way.

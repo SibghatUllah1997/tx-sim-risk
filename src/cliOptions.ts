@@ -28,6 +28,7 @@ export const CLI_USAGE_LINES = [
   '  --fail-on <level>  Exit 2 when the report is at or above info, warn, or high',
   '  --ignore <ids>    Comma-separated risk ids to leave out of the report',
   '  --ignore-file <f> Read risk ids to leave out from a file (one per line, # comments)',
+  '  --min-severity <level> Leave out risks below info, warn, or high',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
   '  --config <file>    Allow/block list JSON',
@@ -75,6 +76,7 @@ export const VALUE_FLAGS = [
   '--fail-on',
   '--ignore',
   '--ignore-file',
+  '--min-severity',
 ] as const;
 
 /**

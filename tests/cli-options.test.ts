@@ -17,6 +17,7 @@ import {
   ignoreFromArgv,
   isReservedArg,
   liveCallOptionsFromArgv,
+  minSeverityFromArgv,
   reportOptionsFromArgv,
 } from '../src/cliOptions';
 import { generateJsonReport } from '../src/report';
@@ -238,5 +239,25 @@ describe('ignoreFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--ignore <ids>');
+  });
+});
+
+describe('minSeverityFromArgv', () => {
+  it('is undefined when the flag is not used', () => {
+    expect(minSeverityFromArgv(['0x095ea7b3', '--json'])).toBeUndefined();
+  });
+
+  it('reads the level in both forms and ignores case', () => {
+    expect(minSeverityFromArgv(['--min-severity', 'high', '0xabcd'])).toBe('high');
+    expect(minSeverityFromArgv(['0xabcd', '--min-severity=WARN'])).toBe('warn');
+  });
+
+  it('lets the last one win', () => {
+    expect(minSeverityFromArgv(['--min-severity', 'warn', '--min-severity=high'])).toBe('high');
+  });
+
+  it('rejects a missing or unknown level', () => {
+    expect(() => minSeverityFromArgv(['0xabcd', '--min-severity'])).toThrow(/needs a level/);
+    expect(() => minSeverityFromArgv(['--min-severity', 'severe'])).toThrow(/Unknown severity/);
   });
 });

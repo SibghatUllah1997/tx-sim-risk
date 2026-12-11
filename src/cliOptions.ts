@@ -203,6 +203,25 @@ export function failOnFromArgv(
 }
 
 /**
+ * Read `--min-severity <info|warn|high>`. Returns undefined when the flag is
+ * absent. Risks below the level are left out of the report. A missing or
+ * unknown level is an error, so a typo cannot quietly show everything.
+ */
+export function minSeverityFromArgv(
+  argv: readonly string[]
+): RiskSeverity | undefined {
+  const present = argv.some(
+    (arg) => arg === '--min-severity' || arg.startsWith('--min-severity=')
+  );
+  if (!present) return undefined;
+  const value = flagValue(argv, ['--min-severity']);
+  if (value === undefined) {
+    throw new Error('--min-severity needs a level: info, warn, or high');
+  }
+  return parseSeverity(value);
+}
+
+/**
  * Read `--ignore <id,id,...>` and `--ignore-file <path>`. Returns an empty
  * list when neither flag is present; with both, the ids are merged. A missing
  * value, an unreadable file or an unknown risk id is an error, so a typo

@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseIgnoreFile, parseIgnoreList, withoutRisks } from '../src/ignoreRisks';
+import { parseIgnoreFile, parseIgnoreList, withMinSeverity, withoutRisks } from '../src/ignoreRisks';
 import { generateJsonReportFromAny } from '../src/report';
-import { BURN_TO_ZERO_ADDRESS_RISK, UNLIMITED_APPROVAL_RISK } from '../src/risks';
+import {
+  BURN_TO_ZERO_ADDRESS_RISK,
+  UNLIMITED_APPROVAL_RISK,
+  describeRisks,
+} from '../src/risks';
 import { MAX_UINT, ROUTER, approveCalldata, transferCalldata } from './e2e/fixtures';
 
 describe('parseIgnoreList', () => {
@@ -84,5 +88,52 @@ describe('withoutRisks', () => {
     const out = withoutRisks(warn, [UNLIMITED_APPROVAL_RISK]);
     expect(out).toBe(warn);
     expect(out.severity).toBe('warn');
+  });
+});
+
+describe('withMinSeverity', () => {
+  const base = generateJsonReportFromAny(approveCalldata(ROUTER, MAX_UINT))!;
+  const ids = [UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK];
+  const mixed = { ...base, risks: ids, riskDetails: describeRisks(ids), severity: 'high' } as typeof base;
+
+  it('drops warn findings at high and keeps the high one', () => {
+    const out = withMinSeverity(mixed, 'high');
+    expect(out.risks).toEqual([UNLIMITED_APPROVAL_RISK]);
+    expect(out.riskDetails.map((d) => d.id)).toEqual([UNLIMITED_APPROVAL_RISK]);
+    expect(out.severity).toBe('high');
+  });
+
+  it('drops everything and rolls up to info when nothing reaches the level', () => {
+    const warnOnly = {
+      ...mixed,
+      risks: [BURN_TO_ZERO_ADDRESS_RISK],
+      riskDetails: describeRisks([BURN_TO_ZERO_ADDRESS_RISK]),
+      severity: 'warn',
+    } as typeof base;
+    const out = withMinSeverity(warnOnly, 'high');
+    expect(out.risks).toEqual([]);
+    expect(out.riskDetails).toEqual([]);
+    expect(out.severity).toBe('info');
+  });
+
+  it('returns the same report for info and for warn when nothing is below it', () => {
+    expect(withMinSeverity(mixed, 'info')).toBe(mixed);
+    expect(withMinSeverity(mixed, 'warn')).toBe(mixed);
+    expect(withMinSeverity(base, 'high')).toBe(base);
+  });
+
+  it('treats a risk id it does not know as warn', () => {
+    const odd = {
+      ...mixed,
+      risks: ['made_up_risk'],
+      riskDetails: describeRisks(['made_up_risk']),
+      severity: 'warn',
+    } as typeof base;
+    expect(withMinSeverity(odd, 'warn')).toBe(odd);
+    expect(withMinSeverity(odd, 'high').risks).toEqual([]);
+  });
+
+  it('keeps the payload as it was', () => {
+    expect(withMinSeverity(mixed, 'high').payload).toEqual(base.payload);
   });
 });

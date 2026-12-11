@@ -1,4 +1,12 @@
-import { describeRisks, highestSeverity, isKnownRiskId, KNOWN_RISK_IDS } from './risks';
+import {
+  describeRisks,
+  highestSeverity,
+  isKnownRiskId,
+  KNOWN_RISK_IDS,
+  severityAtLeast,
+  severityForRisk,
+  type RiskSeverity,
+} from './risks';
 import type { JsonReport } from './report';
 
 /**
@@ -55,6 +63,22 @@ export function parseIgnoreFile(text: string): string[] {
 export function withoutRisks(report: JsonReport, ignore: readonly string[]): JsonReport {
   if (ignore.length === 0 || !report.risks.some((id) => ignore.includes(id))) return report;
   const risks = report.risks.filter((id) => !ignore.includes(id));
+  return {
+    ...report,
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+  } as JsonReport;
+}
+
+/**
+ * Keep only the risks at or above `min` and recompute the details and the
+ * severity roll-up, like {@link withoutRisks} does for ids. `info` keeps
+ * everything. Returns the same object when nothing is dropped.
+ */
+export function withMinSeverity(report: JsonReport, min: RiskSeverity): JsonReport {
+  const risks = report.risks.filter((id) => severityAtLeast(severityForRisk(id), min));
+  if (risks.length === report.risks.length) return report;
   return {
     ...report,
     risks,

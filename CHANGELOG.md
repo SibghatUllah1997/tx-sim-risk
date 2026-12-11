@@ -1,3 +1,8 @@
+## 2026-12-11
+
+- Add `--min-severity <info|warn|high>`: risks below the level are dropped from the report before anything is printed, and the severity roll-up is recomputed. `--summary`, `--sarif` and `--fail-on` all see the trimmed report, and with `--diff` it applies to both payloads.
+- It runs after `--ignore` / `--ignore-file`, so the two combine. A missing or unknown level exits 1. Add `withMinSeverity` and `minSeverityFromArgv` to the public API. Marked Day 66 done.
+
 ## 2026-12-10
 
 - Add `--list-risks`: prints every known risk id with its severity and reason, highest severity first, then exits 0 without needing a payload. `--json` prints the same list as data. It shows which ids `--ignore` and `--ignore-file` accept.

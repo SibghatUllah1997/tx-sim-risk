@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import {
   CLI_USAGE_LINES,
+  explainFromArgv,
   failOnFromArgv,
   flagValue,
   hasFlag,
@@ -29,6 +30,7 @@ import { renderHtmlReport, renderHtmlTxDiff } from './html';
 import { reportToSarif } from './sarif';
 import {
   highestSeverity,
+  explainRisk,
   listKnownRisks,
   severityAtLeast,
   type RiskSeverity,
@@ -203,6 +205,26 @@ async function main() {
   if (hasFlag(argv, ['--schema'])) {
     printReportSchema();
     process.exit(0);
+    return;
+  }
+  let explain: string | undefined;
+  try {
+    explain = explainFromArgv(argv);
+  } catch (err) {
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+    return;
+  }
+  if (explain !== undefined) {
+    try {
+      const risk = explainRisk(explain);
+      if (hasFlag(argv, ['--json'])) console.log(JSON.stringify(risk, null, 2));
+      else printLines([risk.id, `  severity: ${risk.severity}`, `  reason: ${risk.reason}`]);
+    } catch (err) {
+      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+      process.exit(1);
+    }
+    process.exit(process.exitCode ?? 0);
     return;
   }
   if (hasFlag(argv, ['--list-risks'])) {

@@ -278,3 +278,19 @@ export function listKnownRisks(): RiskDetail[] {
       a.id.localeCompare(b.id)
   );
 }
+
+/**
+ * Look up one risk id, as given to `--explain`. Surrounding spaces and upper
+ * case are accepted, since ids are often copied from a report. An id the
+ * decoder does not emit is an error that lists the known ones.
+ */
+export function explainRisk(id: string): RiskDetail {
+  const key = id.trim().toLowerCase();
+  if (key === '') {
+    throw new Error('--explain needs a risk id');
+  }
+  if (!isKnownRiskId(key)) {
+    throw new Error(`Unknown risk id "${id.trim()}"; known ids: ${KNOWN_RISK_IDS.join(', ')}`);
+  }
+  return { id: key, reason: RISK_REASONS[key], severity: RISK_SEVERITIES[key] };
+}

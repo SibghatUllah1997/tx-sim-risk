@@ -39,6 +39,7 @@ Features:
 - `--ignore <ids>` leaves known, accepted risk ids (comma-separated) out of the report, so `--summary` and `--fail-on` only see what is left; an unknown id is an error
 - `--ignore-file <path>` reads the same ids from a file, one per line with `#` comments, so a team can keep its accepted risks in version control (it adds to `--ignore`; a missing file, a typo, or a file with no ids is an error)
 - `--min-severity <info|warn|high>` leaves out risks below that level, so `--min-severity high` shows only the serious ones; `--summary` and `--fail-on` see the trimmed report, and it combines with `--ignore` (an unknown level is an error)
+- `--explain <risk-id>` prints the severity and reason of one risk id (`--json` for data) without needing a payload; an unknown or missing id exits 1
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore` and `--ignore-file` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
@@ -112,6 +113,9 @@ node dist/cli.js --summary --fail-on high --ignore-file examples/ignore-risks.tx
 
 # Only report (and gate on) the serious findings
 node dist/cli.js --summary --min-severity high 0x095ea7b3...
+
+# Explain one risk id
+node dist/cli.js --explain unlimited_approval
 
 # See which risk ids exist (and what --ignore accepts), highest severity first
 node dist/cli.js --list-risks

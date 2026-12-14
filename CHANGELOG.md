@@ -1,3 +1,8 @@
+## 2026-12-14
+
+- Add `--explain <risk-id>`: prints one risk id with its severity and plain-English reason, and exits 0 without needing a payload. `--json` prints the same detail as data. Upper case and surrounding spaces are accepted.
+- An unknown id exits 1 and lists the known ids, and a missing id exits 1. Add `explainRisk` and `explainFromArgv` to the public API. Marked Day 67 done.
+
 ## 2026-12-11
 
 - Add `--min-severity <info|warn|high>`: risks below the level are dropped from the report before anything is printed, and the severity roll-up is recomputed. `--summary`, `--sarif` and `--fail-on` all see the trimmed report, and with `--diff` it applies to both payloads.

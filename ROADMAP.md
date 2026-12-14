@@ -96,3 +96,4 @@ CI ergonomics after the marketplace decoders. Default analysis stays offline.
 - [x] Day 64: Add `--ignore-file <path>` so a team can keep its accepted risk ids in one file
 - [x] Day 65: Add `--list-risks` so a team can see every risk id, its severity and its reason before writing an ignore list
 - [x] Day 66: Add `--min-severity <level>` so a report can show only risks at or above warn or high
+- [x] Day 67: Add `--explain <risk-id>` so one risk id can be looked up with its severity and reason

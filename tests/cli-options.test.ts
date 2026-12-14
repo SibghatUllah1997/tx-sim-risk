@@ -19,6 +19,7 @@ import {
   liveCallOptionsFromArgv,
   minSeverityFromArgv,
   reportOptionsFromArgv,
+  explainFromArgv,
 } from '../src/cliOptions';
 import { generateJsonReport } from '../src/report';
 
@@ -259,5 +260,22 @@ describe('minSeverityFromArgv', () => {
   it('rejects a missing or unknown level', () => {
     expect(() => minSeverityFromArgv(['0xabcd', '--min-severity'])).toThrow(/needs a level/);
     expect(() => minSeverityFromArgv(['--min-severity', 'severe'])).toThrow(/Unknown severity/);
+  });
+});
+
+describe('explainFromArgv', () => {
+  it('is undefined when the flag is not used', () => {
+    expect(explainFromArgv(['0x095ea7b3', '--json'])).toBeUndefined();
+  });
+
+  it('reads the id in both forms', () => {
+    expect(explainFromArgv(['--explain', 'unlimited_approval'])).toBe('unlimited_approval');
+    expect(explainFromArgv(['--explain=burn_to_zero_address'])).toBe('burn_to_zero_address');
+  });
+
+  it('rejects a missing id', () => {
+    expect(() => explainFromArgv(['--explain'])).toThrow(/needs a risk id/);
+    expect(() => explainFromArgv(['--explain='])).toThrow(/needs a risk id/);
+    expect(() => explainFromArgv(['--explain', '--json'])).toThrow(/needs a risk id/);
   });
 });

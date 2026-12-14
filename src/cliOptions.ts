@@ -77,6 +77,7 @@ export const VALUE_FLAGS = [
   '--ignore',
   '--ignore-file',
   '--min-severity',
+  '--explain',
 ] as const;
 
 /**
@@ -202,6 +203,22 @@ export function failOnFromArgv(
     throw new Error('--fail-on needs a level: info, warn, or high');
   }
   return parseSeverity(value);
+}
+
+/**
+ * Read `--explain <risk-id>`. Returns undefined when the flag is absent.
+ * A missing id is an error; whether the id exists is checked by the caller.
+ */
+export function explainFromArgv(argv: readonly string[]): string | undefined {
+  const present = argv.some(
+    (arg) => arg === '--explain' || arg.startsWith('--explain=')
+  );
+  if (!present) return undefined;
+  const value = flagValue(argv, ['--explain']);
+  if (value === undefined || value.trim() === '' || value.startsWith('--')) {
+    throw new Error('--explain needs a risk id');
+  }
+  return value;
 }
 
 /**

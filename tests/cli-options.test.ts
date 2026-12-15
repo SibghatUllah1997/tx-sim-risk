@@ -18,6 +18,7 @@ import {
   isReservedArg,
   liveCallOptionsFromArgv,
   minSeverityFromArgv,
+  onlyFromArgv,
   reportOptionsFromArgv,
   explainFromArgv,
 } from '../src/cliOptions';
@@ -240,6 +241,34 @@ describe('ignoreFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--ignore <ids>');
+  });
+});
+
+describe('onlyFromArgv', () => {
+  it('is empty when the flag is not used', () => {
+    expect(onlyFromArgv(['0xabcd', '--json'])).toEqual([]);
+  });
+
+  it('reads one or several ids in both forms', () => {
+    expect(onlyFromArgv(['--only', UNLIMITED_APPROVAL_RISK, '0xabcd'])).toEqual([
+      UNLIMITED_APPROVAL_RISK,
+    ]);
+    expect(
+      onlyFromArgv([`--only=${UNLIMITED_APPROVAL_RISK},${BLOCKLISTED_SPENDER_RISK}`])
+    ).toEqual([UNLIMITED_APPROVAL_RISK, BLOCKLISTED_SPENDER_RISK]);
+  });
+
+  it('rejects a missing value or an unknown id', () => {
+    expect(() => onlyFromArgv(['0xabcd', '--only'])).toThrow(/needs one or more/);
+    expect(() => onlyFromArgv(['--only', 'nope'])).toThrow(/Unknown risk id "nope"/);
+  });
+
+  it('keeps the ids out of the payload candidates', () => {
+    const argv = ['--only', UNLIMITED_APPROVAL_RISK, '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--only <ids>');
   });
 });
 

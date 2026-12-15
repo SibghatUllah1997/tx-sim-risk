@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { loadAddressLists } from './config';
-import { parseIgnoreFile, parseIgnoreList } from './ignoreRisks';
+import { parseIgnoreFile, parseIgnoreList, parseOnlyList } from './ignoreRisks';
 import type { ReportOptions } from './report';
 import { parseSeverity, type RiskSeverity } from './risks';
 import {
@@ -29,6 +29,7 @@ export const CLI_USAGE_LINES = [
   '  --fail-on <level>  Exit 2 when the report is at or above info, warn, or high',
   '  --ignore <ids>    Comma-separated risk ids to leave out of the report',
   '  --ignore-file <f> Read risk ids to leave out from a file (one per line, # comments)',
+  '  --only <ids>      Comma-separated risk ids to keep; all others are left out',
   '  --min-severity <level> Leave out risks below info, warn, or high',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
@@ -78,6 +79,7 @@ export const VALUE_FLAGS = [
   '--fail-on',
   '--ignore',
   '--ignore-file',
+  '--only',
   '--min-severity',
   '--explain',
 ] as const;
@@ -285,4 +287,21 @@ export function ignoreFromArgv(argv: readonly string[]): string[] {
     }
   }
   return ids;
+}
+
+/**
+ * Read `--only <id,id,...>`. Returns an empty list when the flag is absent,
+ * meaning every risk is kept. A missing value or an unknown risk id is an
+ * error, so a typo cannot quietly drop every finding from a CI run.
+ */
+export function onlyFromArgv(argv: readonly string[]): string[] {
+  const present = argv.some(
+    (arg) => arg === '--only' || arg.startsWith('--only=')
+  );
+  if (!present) return [];
+  const value = flagValue(argv, ['--only']);
+  if (value === undefined) {
+    throw new Error('--only needs one or more comma-separated risk ids');
+  }
+  return parseOnlyList(value);
 }

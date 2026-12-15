@@ -30,6 +30,7 @@ export const CLI_USAGE_LINES = [
   '  --ignore <ids>    Comma-separated risk ids to leave out of the report',
   '  --ignore-file <f> Read risk ids to leave out from a file (one per line, # comments)',
   '  --only <ids>      Comma-separated risk ids to keep; all others are left out',
+  '  --output <path>   Write the printed report to this file as well as stdout',
   '  --min-severity <level> Leave out risks below info, warn, or high',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
@@ -80,6 +81,7 @@ export const VALUE_FLAGS = [
   '--ignore',
   '--ignore-file',
   '--only',
+  '--output',
   '--min-severity',
   '--explain',
 ] as const;
@@ -304,4 +306,21 @@ export function onlyFromArgv(argv: readonly string[]): string[] {
     throw new Error('--only needs one or more comma-separated risk ids');
   }
   return parseOnlyList(value);
+}
+
+/**
+ * Read `--output <path>`. Returns undefined when the flag is absent. A missing
+ * path is an error, so a CI step cannot think it saved a report that never
+ * landed. Whether the path can be written is checked when the report is ready.
+ */
+export function outputPathFromArgv(argv: readonly string[]): string | undefined {
+  const present = argv.some(
+    (arg) => arg === '--output' || arg.startsWith('--output=')
+  );
+  if (!present) return undefined;
+  const value = flagValue(argv, ['--output']);
+  if (value === undefined || value.trim() === '' || value.startsWith('--')) {
+    throw new Error('--output needs a file path');
+  }
+  return value;
 }

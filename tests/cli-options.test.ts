@@ -19,6 +19,7 @@ import {
   liveCallOptionsFromArgv,
   minSeverityFromArgv,
   onlyFromArgv,
+  outputPathFromArgv,
   reportOptionsFromArgv,
   explainFromArgv,
 } from '../src/cliOptions';
@@ -269,6 +270,34 @@ describe('onlyFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--only <ids>');
+  });
+});
+
+describe('outputPathFromArgv', () => {
+  it('is undefined when the flag is not used', () => {
+    expect(outputPathFromArgv(['0xabcd', '--json'])).toBeUndefined();
+  });
+
+  it('reads the path in both forms and lets the last one win', () => {
+    expect(outputPathFromArgv(['--output', 'report.json', '0xabcd'])).toBe('report.json');
+    expect(outputPathFromArgv(['0xabcd', '--output=out.txt'])).toBe('out.txt');
+    expect(outputPathFromArgv(['--output', 'first.json', '--output=second.json'])).toBe(
+      'second.json'
+    );
+  });
+
+  it('rejects a missing or flag-like path', () => {
+    expect(() => outputPathFromArgv(['0xabcd', '--output'])).toThrow(/needs a file path/);
+    expect(() => outputPathFromArgv(['--output='])).toThrow(/needs a file path/);
+    expect(() => outputPathFromArgv(['--output', '--json'])).toThrow(/needs a file path/);
+  });
+
+  it('keeps the path out of the payload candidates', () => {
+    const argv = ['--output', 'report.json', '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--output <path>');
   });
 });
 

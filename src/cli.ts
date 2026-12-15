@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import {
   CLI_USAGE_LINES,
   explainFromArgv,
@@ -12,6 +12,7 @@ import {
   liveCallOptionsFromArgv,
   minSeverityFromArgv,
   onlyFromArgv,
+  outputPathFromArgv,
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
@@ -80,8 +81,8 @@ function exitCodeForDiff(
     : 0;
 }
 
-function printReportSchema(): void {
-  process.stdout.write(readFileSync(defaultReportSchemaPath(), 'utf8'));
+function readReportSchema(): string {
+  return readFileSync(defaultReportSchemaPath(), 'utf8');
 }
 
 function payloadFromToken(token: string): string {
@@ -187,12 +188,6 @@ async function buildReport(
   return trim(withLive);
 }
 
-function printLines(lines: readonly string[]): void {
-  for (const line of lines) {
-    console.log(line);
-  }
-}
-
 async function main() {
   const argv = process.argv.slice(2);
   if (hasFlag(argv, ['--help', '-h'])) {
@@ -205,9 +200,44 @@ async function main() {
     process.exit(0);
     return;
   }
+
+  let outputPath: string | undefined;
+  try {
+    outputPath = outputPathFromArgv(argv);
+  } catch (err) {
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+    return;
+  }
+
+  const chunks: string[] = [];
+  const emit = (text: string): void => {
+    chunks.push(text);
+    process.stdout.write(text);
+  };
+  const printLines = (lines: readonly string[]): void => {
+    emit(lines.map((line) => `${line}\n`).join(''));
+  };
+  const printJson = (value: unknown): void => {
+    emit(`${JSON.stringify(value, null, 2)}\n`);
+  };
+  const finish = (code: number): void => {
+    if (outputPath !== undefined) {
+      try {
+        writeFileSync(outputPath, chunks.join(''));
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.error(`Error: Cannot write output file "${outputPath}": ${reason}`);
+        process.exit(1);
+        return;
+      }
+    }
+    process.exit(code);
+  };
+
   if (hasFlag(argv, ['--schema'])) {
-    printReportSchema();
-    process.exit(0);
+    emit(readReportSchema());
+    finish(0);
     return;
   }
   let explain: string | undefined;
@@ -221,20 +251,21 @@ async function main() {
   if (explain !== undefined) {
     try {
       const risk = explainRisk(explain);
-      if (hasFlag(argv, ['--json'])) console.log(JSON.stringify(risk, null, 2));
+      if (hasFlag(argv, ['--json'])) printJson(risk);
       else printLines([risk.id, `  severity: ${risk.severity}`, `  reason: ${risk.reason}`]);
     } catch (err) {
       console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
       process.exit(1);
+      return;
     }
-    process.exit(process.exitCode ?? 0);
+    finish(0);
     return;
   }
   if (hasFlag(argv, ['--list-risks'])) {
     const risks = listKnownRisks();
-    if (hasFlag(argv, ['--json'])) console.log(JSON.stringify(risks, null, 2));
+    if (hasFlag(argv, ['--json'])) printJson(risks);
     else printLines(formatRiskList(risks));
-    process.exit(0);
+    finish(0);
     return;
   }
   let data: string | null;
@@ -292,8 +323,8 @@ async function main() {
       const candidate = await buildReport(payloads[1]!, reportOptions, liveOptions, ignore, only, minSeverity);
       const diff = diffReports(baseline, candidate);
       if (wantHtml) {
-        process.stdout.write(renderHtmlTxDiff(diff));
-        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+        emit(renderHtmlTxDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       if (wantSarif) {
@@ -302,31 +333,27 @@ async function main() {
           process.exit(1);
           return;
         }
-        console.log(
-          JSON.stringify(
-            reportToSarif(candidate, {
-              uri: sarifUri,
-              onlyRiskIds: diff.addedRisks,
-            }),
-            null,
-            2
-          )
+        printJson(
+          reportToSarif(candidate, {
+            uri: sarifUri,
+            onlyRiskIds: diff.addedRisks,
+          })
         );
-        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       if (wantJson) {
-        console.log(JSON.stringify(diff, null, 2));
-        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+        printJson(diff);
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       if (wantSummary) {
-        console.log(formatDiffSummaryLine(diff.addedRisks));
-        process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+        printLines([formatDiffSummaryLine(diff.addedRisks)]);
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
       printLines(formatTxDiff(diff));
-      process.exit(exitCodeForDiff(diff.addedRisks, failOn));
+      finish(exitCodeForDiff(diff.addedRisks, failOn));
       return;
     } catch (err) {
       const message =
@@ -346,7 +373,7 @@ async function main() {
   try {
     if (wantFees) {
       printLines(formatFeeAnalysis(data, wantChainId));
-      process.exit(0);
+      finish(0);
       return;
     }
 
@@ -357,8 +384,8 @@ async function main() {
         process.exit(1);
         return;
       }
-      process.stdout.write(renderHtmlReport(report));
-      process.exit(exitCodeForReport(report, failOn));
+      emit(renderHtmlReport(report));
+      finish(exitCodeForReport(report, failOn));
       return;
     }
 
@@ -369,40 +396,40 @@ async function main() {
         process.exit(1);
         return;
       }
-      console.log(JSON.stringify(reportToSarif(report, { uri: sarifUri }), null, 2));
-      process.exit(exitCodeForReport(report, failOn));
+      printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
       return;
     }
 
     if (wantJson) {
       const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
       if (report) {
-        console.log(JSON.stringify(report, null, 2));
+        printJson(report);
       } else {
-        console.log(JSON.stringify({ type: 'unknown', risks: [], payload: {} }, null, 2));
+        printJson({ type: 'unknown', risks: [], payload: {} });
       }
-      process.exit(exitCodeForReport(report, failOn));
+      finish(exitCodeForReport(report, failOn));
       return;
     }
 
     if (wantSummary) {
       const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
-      console.log(formatSummaryLine(report));
-      process.exit(exitCodeForReport(report, failOn));
+      printLines([formatSummaryLine(report)]);
+      finish(exitCodeForReport(report, failOn));
       return;
     }
 
     if (wantChainId) {
-      console.log(formatChainIdLine(data));
+      printLines([formatChainIdLine(data)]);
     }
 
     const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
     if (report) {
       printLines(formatPlainTextReport(report));
     } else {
-      console.log('Unsupported or unknown transaction data for current decoders.');
+      printLines(['Unsupported or unknown transaction data for current decoders.']);
     }
-    process.exit(exitCodeForReport(report, failOn));
+    finish(exitCodeForReport(report, failOn));
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Unknown error during analysis';

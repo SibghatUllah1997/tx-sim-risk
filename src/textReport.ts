@@ -414,7 +414,7 @@ export function formatDiffSummaryLine(addedRisks: readonly string[]): string {
  */
 export function formatRiskList(risks: readonly RiskDetail[]): string[] {
   const noun = risks.length === 1 ? 'risk id' : 'risk ids';
-  const lines = [`${risks.length} known ${noun} (use with --ignore or --ignore-file)`];
+  const lines = [`${risks.length} known ${noun} (use with --ignore, --ignore-file or --only)`];
   for (const severity of ['high', 'warn', 'info'] as const) {
     const group = risks.filter((r) => r.severity === severity);
     if (group.length === 0) continue;

@@ -8,7 +8,7 @@ describe('CLI e2e: --list-risks', () => {
     const res = runCli(['--list-risks']);
     expect(res.status).toBe(0);
     expect(res.stdout.split('\n')[0]).toBe(
-      `${KNOWN_RISK_IDS.length} known risk ids (use with --ignore or --ignore-file)`
+      `${KNOWN_RISK_IDS.length} known risk ids (use with --ignore, --ignore-file or --only)`
     );
     expect(res.stdout).toMatch(/^high \(\d+\)$/m);
     expect(res.stdout).toContain(`  ${UNLIMITED_APPROVAL_RISK}: `);

@@ -40,7 +40,9 @@ Features:
 - `--ignore-file <path>` reads the same ids from a file, one per line with `#` comments, so a team can keep its accepted risks in version control (it adds to `--ignore`; a missing file, a typo, or a file with no ids is an error)
 - `--min-severity <info|warn|high>` leaves out risks below that level, so `--min-severity high` shows only the serious ones; `--summary` and `--fail-on` see the trimmed report, and it combines with `--ignore` (an unknown level is an error)
 - `--explain <risk-id>` prints the severity and reason of one risk id (`--json` for data) without needing a payload; an unknown or missing id exits 1
-- `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore` and `--ignore-file` accept
+- `--only <ids>` keeps only the named risk ids in the report, so `--summary` and `--fail-on` only see that subset (the inverse of `--ignore`; an unknown id is an error)
+- `--output <path>` writes the printed report to a file as well as stdout, so CI can keep a JSON/HTML/SARIF/text artifact (a missing or unwritable path is an error)
+- `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
 - JSON report mode for downstream tooling
@@ -117,7 +119,13 @@ node dist/cli.js --summary --min-severity high 0x095ea7b3...
 # Explain one risk id
 node dist/cli.js --explain unlimited_approval
 
-# See which risk ids exist (and what --ignore accepts), highest severity first
+# Keep only named risk ids (inverse of --ignore)
+node dist/cli.js --summary --fail-on high --only unlimited_approval 0x095ea7b3...
+
+# Save the printed report as a file (stdout is unchanged)
+node dist/cli.js --json --output report.json 0x095ea7b3...
+
+# See which risk ids exist (and what --ignore / --only accept), highest severity first
 node dist/cli.js --list-risks
 node dist/cli.js --list-risks --json
 
@@ -232,7 +240,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

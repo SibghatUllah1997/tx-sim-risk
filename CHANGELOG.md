@@ -1,3 +1,8 @@
+## 2026-12-15
+
+- Add `--only <ids>`: keep only those risk ids in the report (the inverse of `--ignore`). `--summary`, `--sarif` and `--fail-on` all see the focused report. It runs after `--ignore` and before `--min-severity`. An unknown id exits 1.
+- Add `--output <path>`: write the same bytes printed to stdout into that file, so a CI step can keep a JSON, HTML, SARIF or text artifact. A missing path or an unwritable file exits 1. Marked Days 68–69 done.
+
 ## 2026-12-14
 
 - Add `--explain <risk-id>`: prints one risk id with its severity and plain-English reason, and exits 0 without needing a payload. `--json` prints the same detail as data. Upper case and surrounding spaces are accepted.

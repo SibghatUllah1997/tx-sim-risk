@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseIgnoreFile, parseIgnoreList, withMinSeverity, withoutRisks } from '../src/ignoreRisks';
+import {
+  parseIgnoreFile,
+  parseIgnoreList,
+  parseOnlyList,
+  withMinSeverity,
+  withOnlyRisks,
+  withoutRisks,
+} from '../src/ignoreRisks';
 import { generateJsonReportFromAny } from '../src/report';
 import {
   BURN_TO_ZERO_ADDRESS_RISK,
@@ -61,6 +68,22 @@ describe('examples/ignore-risks.txt', () => {
   });
 });
 
+describe('parseOnlyList', () => {
+  it('splits on commas, trims, and drops repeats and blanks', () => {
+    expect(
+      parseOnlyList(` ${UNLIMITED_APPROVAL_RISK}, ,${BURN_TO_ZERO_ADDRESS_RISK},${UNLIMITED_APPROVAL_RISK}`)
+    ).toEqual([UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK]);
+  });
+
+  it('rejects an id the decoder never emits', () => {
+    expect(() => parseOnlyList('unlimited_aproval')).toThrow(/Unknown risk id "unlimited_aproval"/);
+  });
+
+  it('rejects an empty list', () => {
+    expect(() => parseOnlyList(' , ')).toThrow(/--only needs at least one risk id/);
+  });
+});
+
 describe('withoutRisks', () => {
   const high = generateJsonReportFromAny(approveCalldata(ROUTER, MAX_UINT))!;
 
@@ -88,6 +111,45 @@ describe('withoutRisks', () => {
     const out = withoutRisks(warn, [UNLIMITED_APPROVAL_RISK]);
     expect(out).toBe(warn);
     expect(out.severity).toBe('warn');
+  });
+});
+
+describe('withOnlyRisks', () => {
+  const high = generateJsonReportFromAny(approveCalldata(ROUTER, MAX_UINT))!;
+  const warn = generateJsonReportFromAny(transferCalldata('0'.repeat(40), '1'))!;
+  const ids = [UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK];
+  const mixed = {
+    ...high,
+    risks: ids,
+    riskDetails: describeRisks(ids),
+    severity: 'high',
+  } as typeof high;
+
+  it('drops risks that are not in the list and lowers the severity', () => {
+    const out = withOnlyRisks(mixed, [BURN_TO_ZERO_ADDRESS_RISK]);
+    expect(out.risks).toEqual([BURN_TO_ZERO_ADDRESS_RISK]);
+    expect(out.riskDetails.map((d) => d.id)).toEqual([BURN_TO_ZERO_ADDRESS_RISK]);
+    expect(out.severity).toBe('warn');
+  });
+
+  it('keeps the payload as it was', () => {
+    const out = withOnlyRisks(mixed, [BURN_TO_ZERO_ADDRESS_RISK]);
+    expect(out.type).toBe(mixed.type);
+    expect(out.payload).toEqual(high.payload);
+  });
+
+  it('returns the same report when every risk is already in the list', () => {
+    expect(withOnlyRisks(high, [UNLIMITED_APPROVAL_RISK])).toBe(high);
+    expect(withOnlyRisks(high, [UNLIMITED_APPROVAL_RISK, BURN_TO_ZERO_ADDRESS_RISK])).toBe(high);
+    expect(withOnlyRisks(high, [])).toBe(high);
+  });
+
+  it('drops everything and rolls up to info when none of the listed ids are present', () => {
+    const out = withOnlyRisks(warn, [UNLIMITED_APPROVAL_RISK]);
+    expect(out.risks).toEqual([]);
+    expect(out.riskDetails).toEqual([]);
+    expect(out.severity).toBe('info');
+    expect(out.payload).toEqual(warn.payload);
   });
 });
 

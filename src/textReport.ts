@@ -1,7 +1,7 @@
 import type { AbiArgValue } from './evm/abi';
 import { parseEip1559Fees } from './evm/eip1559';
 import { extractDataAndChainIdFromRawTx } from './evm/rawtx';
-import type { RiskDetail } from './risks';
+import { highestSeverity, type RiskDetail } from './risks';
 import {
   formatReportFooter,
   generateJsonReportFromAny,
@@ -393,6 +393,49 @@ export function formatSummaryLine(report: JsonReport | null): string {
   const noun = count === 1 ? 'risk' : 'risks';
   const head = `${report.severity} ${count} ${noun}`;
   return count === 0 ? head : `${head}: ${report.risks.join(', ')}`;
+}
+
+/**
+ * Numbered `--summary` lines for a batch, then a totals line with the
+ * worst severity and the combined risk count. Line 1 is the first payload.
+ */
+export function formatBatchSummaryLines(
+  reports: readonly (JsonReport | null)[]
+): string[] {
+  const lines = reports.map(
+    (report, index) => `${index + 1} ${formatSummaryLine(report)}`
+  );
+  const allRisks = reports.flatMap((report) => report?.risks ?? []);
+  const n = reports.length;
+  const reportNoun = n === 1 ? 'report' : 'reports';
+  const riskCount = allRisks.length;
+  const riskNoun = riskCount === 1 ? 'risk' : 'risks';
+  lines.push(
+    `batch ${n} ${reportNoun}, worst ${highestSeverity(allRisks)}, ${riskCount} ${riskNoun}`
+  );
+  return lines;
+}
+
+/**
+ * Plain-text analysis of every payload in a batch, each under a
+ * `--- i/n ---` heading so logs stay readable when many txs are checked.
+ */
+export function formatBatchText(
+  reports: readonly (JsonReport | null)[]
+): string[] {
+  const lines: string[] = [];
+  const n = reports.length;
+  reports.forEach((report, index) => {
+    if (index > 0) lines.push('');
+    lines.push(`--- ${index + 1}/${n} ---`);
+    if (report) lines.push(...formatPlainTextReport(report));
+    else {
+      lines.push(
+        'Unsupported or unknown transaction data for current decoders.'
+      );
+    }
+  });
+  return lines;
 }
 
 /**

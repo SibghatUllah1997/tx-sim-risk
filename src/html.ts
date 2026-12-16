@@ -7,6 +7,7 @@ import {
 } from './report';
 import type { SimulationSnapshot } from './sim';
 import { formatLiveCallLine } from './evm/liveCall';
+import { highestSeverity } from './risks';
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;',
@@ -516,6 +517,8 @@ const STYLE = [
   'th{background:#f6f6f6;width:30%}',
   '.sev{display:inline-block;padding:.1rem .5rem;border-radius:4px;color:#fff;font-weight:600}',
   '.sev-info{background:#2f6fb3}.sev-warn{background:#b7791f}.sev-high{background:#c53030}',
+  'article{margin:1.75rem 0;padding-top:1rem;border-top:1px solid #ddd}',
+  'article:first-of-type{border-top:0;padding-top:0}',
 ].join('');
 
 export type HtmlReportExtras = {
@@ -573,6 +576,82 @@ export function renderHtmlReport(
     report.liveCall
       ? `<h2>Live call</h2>\n<p>${escapeHtml(formatLiveCallLine(report.liveCall))}</p>`
       : '',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+function reportArticleInner(report: JsonReport): string[] {
+  const risks =
+    report.riskDetails.length === 0
+      ? '<p>No risks found.</p>'
+      : `<ul>${report.riskDetails
+          .map(
+            (d) =>
+              `<li><span class="sev sev-${d.severity}">${d.severity}</span> <code>${escapeHtml(d.id)}</code>: ${escapeHtml(d.reason)}</li>`
+          )
+          .join('')}</ul>`;
+  const sim = simulationItems(report.simulation);
+  const simHtml =
+    sim.length === 0
+      ? '<p>No simulated changes.</p>'
+      : `<ul>${sim.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`;
+  return [
+    `<p>Type: <code>${escapeHtml(report.type)}</code> &middot; Severity: <span class="sev sev-${report.severity}">${report.severity}</span></p>`,
+    '<h3>Details</h3>',
+    `<table>${payloadRows(report).join('')}</table>`,
+    '<h3>Risks</h3>',
+    risks,
+    '<h3>Simulation</h3>',
+    simHtml,
+    report.liveCall
+      ? `<h3>Live call</h3>\n<p>${escapeHtml(formatLiveCallLine(report.liveCall))}</p>`
+      : '',
+  ];
+}
+
+/**
+ * One self-contained HTML page for a batch of reports. Unknown payloads
+ * still get a numbered section so the page length matches the input list.
+ */
+export function renderHtmlBatch(
+  reports: readonly (JsonReport | null)[],
+  title = 'tx-sim-risk batch'
+): string {
+  const decoded = reports.filter((r): r is JsonReport => r != null);
+  const worst = highestSeverity(decoded.flatMap((r) => r.risks));
+  const n = reports.length;
+  const reportNoun = n === 1 ? 'report' : 'reports';
+  const articles = reports.map((report, index) => {
+    if (!report) {
+      return [
+        '<article>',
+        `<h2>${index + 1}. unknown</h2>`,
+        '<p>Unsupported or unknown transaction data for current decoders.</p>',
+        '</article>',
+      ].join('\n');
+    }
+    return [
+      '<article>',
+      `<h2>${index + 1}. ${escapeHtml(report.type)}</h2>`,
+      ...reportArticleInner(report),
+      '</article>',
+    ].join('\n');
+  });
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)}</title>`,
+    `<style>${STYLE}</style>`,
+    '</head>',
+    '<body>',
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p>${n} ${reportNoun} &middot; Worst: <span class="sev sev-${worst}">${worst}</span></p>`,
+    ...articles,
     '</body>',
     '</html>',
     '',

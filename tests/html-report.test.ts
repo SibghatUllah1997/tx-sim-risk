@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, renderHtmlReport, renderHtmlTxDiff } from '../src/html';
+import {
+  escapeHtml,
+  renderHtmlBatch,
+  renderHtmlReport,
+  renderHtmlTxDiff,
+} from '../src/html';
 import { diffReports } from '../src/diff';
 import { generateJsonReport, type JsonReport } from '../src/report';
 
@@ -59,6 +64,19 @@ describe('renderHtmlReport', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('unlimited_approval');
     expect(html).toContain('amount');
+    expect(html).not.toContain('<script');
+  });
+
+  it('renders a batch page with numbered articles and the worst severity', () => {
+    const high = generateJsonReport(encodeApprove(ROUTER, 'f'.repeat(64)))!;
+    const clean = generateJsonReport(encodeApprove(ROUTER, '1'))!;
+    const html = renderHtmlBatch([high, null, clean]);
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    expect(html).toContain('3 reports');
+    expect(html).toContain('sev-high');
+    expect(html).toContain('1. erc20_approve');
+    expect(html).toContain('2. unknown');
+    expect(html).toContain('Unsupported or unknown transaction data');
     expect(html).not.toContain('<script');
   });
 

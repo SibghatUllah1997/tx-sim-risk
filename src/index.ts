@@ -113,6 +113,8 @@ export {
   formatPlainTextAnalysis,
   formatPlainTextReport,
   formatSummaryLine,
+  formatBatchSummaryLines,
+  formatBatchText,
   formatDiffSummaryLine,
   formatRiskList,
 } from './textReport';

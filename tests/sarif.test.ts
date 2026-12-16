@@ -5,6 +5,7 @@ import {
   SARIF_SCHEMA_URI,
   SARIF_VERSION,
   reportToSarif,
+  reportsToSarif,
   sarifLevelForSeverity,
   sarifRuleForRisk,
 } from '../src/sarif';
@@ -146,6 +147,33 @@ describe('reportToSarif', () => {
     const ids = reportToSarif(report).runs[0]!.results.map((r) => r.ruleId);
     expect(ids).toEqual(
       expect.arrayContaining([UNLIMITED_APPROVAL_RISK, MULTICALL_BATCHED_GRANT_RISK])
+    );
+  });
+});
+
+describe('reportsToSarif', () => {
+  it('keeps a single report on the unsuffixed URI', () => {
+    const report = generateJsonReport(approve(ROUTER, 'f'.repeat(64)))!;
+    const log = reportsToSarif([report]);
+    expect(log.runs[0]!.results[0]!.locations[0]!.physicalLocation.artifactLocation.uri).toBe(
+      DEFAULT_SARIF_URI
+    );
+  });
+
+  it('suffixes each payload and concatenates results', () => {
+    const high = generateJsonReport(approve(ROUTER, 'f'.repeat(64)))!;
+    const burn = generateJsonReport(transfer('0'.repeat(40), '1'))!;
+    const log = reportsToSarif([high, burn], { uri: 'fixtures/tx.hex' });
+    const uris = log.runs[0]!.results.map(
+      (r) => r.locations[0]!.physicalLocation.artifactLocation.uri
+    );
+    expect(uris).toContain('fixtures/tx.hex#1');
+    expect(uris).toContain('fixtures/tx.hex#2');
+    expect(log.runs[0]!.results.some((r) => r.ruleId === UNLIMITED_APPROVAL_RISK)).toBe(
+      true
+    );
+    expect(log.runs[0]!.results.some((r) => r.ruleId === BURN_TO_ZERO_ADDRESS_RISK)).toBe(
+      true
     );
   });
 });

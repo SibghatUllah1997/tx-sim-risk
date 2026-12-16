@@ -185,3 +185,28 @@ export function reportToSarif(
     ],
   };
 }
+
+/**
+ * Merge several reports into one SARIF log. Each result's artifact URI
+ * is `uri#n` (1-based) so CI can tell which payload produced it. A single
+ * report keeps the un-suffixed URI that {@link reportToSarif} uses.
+ */
+export function reportsToSarif(
+  reports: readonly JsonReport[],
+  options?: ReportToSarifOptions
+): SarifLog {
+  if (reports.length === 0) {
+    throw new Error('no reports to encode as SARIF');
+  }
+  if (reports.length === 1) return reportToSarif(reports[0]!, options);
+  const baseUri = (options?.uri && options.uri.trim()) || DEFAULT_SARIF_URI;
+  const merged = reportToSarif(reports[0]!, { ...options, uri: `${baseUri}#1` });
+  for (let i = 1; i < reports.length; i++) {
+    const log = reportToSarif(reports[i]!, {
+      ...options,
+      uri: `${baseUri}#${i + 1}`,
+    });
+    merged.runs[0]!.results.push(...log.runs[0]!.results);
+  }
+  return merged;
+}

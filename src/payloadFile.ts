@@ -58,3 +58,43 @@ export function readPayloadFile(path: string): string {
     throw new Error(`${path}: ${reason}`);
   }
 }
+
+/**
+ * Read payloads from a batch file: one per line. `#` starts a comment
+ * (on its own line or after a payload) and blank lines are skipped. An
+ * invalid line is an error that names its number, and a file with no
+ * payloads at all is an error too.
+ */
+export function parseBatchFile(text: string): string[] {
+  const payloads: string[] = [];
+  const lines = stripBom(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!.replace(/#.*$/, '').trim();
+    if (raw === '') continue;
+    payloads.push(payloadFromClassified(raw, `line ${i + 1}`));
+  }
+  if (payloads.length === 0) {
+    throw new Error('the batch file has no payloads');
+  }
+  return payloads;
+}
+
+/**
+ * Read a batch file from disk. Missing or unreadable files throw with
+ * the path in the message; parse errors are prefixed the same way.
+ */
+export function readBatchFile(path: string): string[] {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(`Cannot read batch file "${path}": ${reason}`);
+  }
+  try {
+    return parseBatchFile(text);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(`${path}: ${reason}`);
+  }
+}

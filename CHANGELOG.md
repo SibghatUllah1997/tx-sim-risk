@@ -1,3 +1,8 @@
+## 2026-12-16
+
+- Add `--input-file <path>`: read hex calldata, a raw EVM tx, or a Solana tx from a file so CI does not have to put a huge blob on the command line. A missing, empty, or unreadable file exits 1. Two files work with `--diff`.
+- Add `--batch-file <path>`: one payload per line (`#` comments allowed). Several `--input-file` or `--data` values without `--diff` are also a batch. JSON prints an array, `--summary` numbers each line, and `--fail-on` uses the worst report. Marked Days 70–71 done.
+
 ## 2026-12-15
 
 - Add `--only <ids>`: keep only those risk ids in the report (the inverse of `--ignore`). `--summary`, `--sarif` and `--fail-on` all see the focused report. It runs after `--ignore` and before `--min-severity`. An unknown id exits 1.

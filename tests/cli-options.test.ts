@@ -21,6 +21,7 @@ import {
   onlyFromArgv,
   outputPathFromArgv,
   inputFilePathsFromArgv,
+  batchFilePathsFromArgv,
   reportOptionsFromArgv,
   explainFromArgv,
 } from '../src/cliOptions';
@@ -352,6 +353,39 @@ describe('inputFilePathsFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--input-file <path>');
+  });
+});
+
+describe('batchFilePathsFromArgv', () => {
+  it('is empty when the flag is not used', () => {
+    expect(batchFilePathsFromArgv(['0xabcd', '--json'])).toEqual([]);
+  });
+
+  it('collects every path in argv order, in both forms', () => {
+    expect(batchFilePathsFromArgv(['--batch-file', 'a.txt', '0xabcd'])).toEqual([
+      'a.txt',
+    ]);
+    expect(
+      batchFilePathsFromArgv(['--batch-file=first.txt', '--batch-file', 'second.txt'])
+    ).toEqual(['first.txt', 'second.txt']);
+  });
+
+  it('rejects a missing or flag-like path', () => {
+    expect(() => batchFilePathsFromArgv(['0xabcd', '--batch-file'])).toThrow(
+      /needs a file path/
+    );
+    expect(() => batchFilePathsFromArgv(['--batch-file='])).toThrow(/needs a file path/);
+    expect(() => batchFilePathsFromArgv(['--batch-file', '--json'])).toThrow(
+      /needs a file path/
+    );
+  });
+
+  it('keeps the path out of the payload candidates', () => {
+    const argv = ['--batch-file', 'payloads.txt', '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--batch-file <path>');
   });
 });
 

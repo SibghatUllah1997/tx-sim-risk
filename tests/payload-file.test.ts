@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MIN_BASE64_PAYLOAD_LENGTH } from '../src/payload';
 import {
+  parseBatchFile,
   payloadFromClassified,
   payloadFromFileText,
+  readBatchFile,
   readPayloadFile,
 } from '../src/payloadFile';
 
@@ -64,5 +66,55 @@ describe('readPayloadFile', () => {
     expect(() => readPayloadFile(empty)).toThrow(
       new RegExp(`${empty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: the file is empty`)
     );
+  });
+});
+
+const BURN =
+  '0xa9059cbb0000000000000000000000000000000000000000000000000000000000000000' +
+  '0000000000000000000000000000000000000000000000000000000000000001';
+
+describe('parseBatchFile', () => {
+  it('skips blanks and # comments, and keeps payloads in file order', () => {
+    const text = [
+      '# review before signing',
+      '',
+      `${APPROVE}  # unlimited router grant`,
+      BURN,
+      '   ',
+    ].join('\n');
+    expect(parseBatchFile(text)).toEqual([APPROVE, BURN]);
+  });
+
+  it('strips a UTF-8 BOM on the first line', () => {
+    expect(parseBatchFile(`\uFEFF${APPROVE}\n${BURN}`)).toEqual([APPROVE, BURN]);
+  });
+
+  it('rejects an empty file, a junk line, and invalid hex with the line number', () => {
+    expect(() => parseBatchFile('# only comments\n\n')).toThrow(
+      /the batch file has no payloads/
+    );
+    expect(() => parseBatchFile('hello\n')).toThrow(
+      /line 1 is not hex calldata, a raw transaction, or a Solana tx/
+    );
+    expect(() => parseBatchFile(`${APPROVE}\n0xzzzz\n`)).toThrow(
+      /line 2 is not valid hex/
+    );
+  });
+});
+
+describe('readBatchFile', () => {
+  it('reads a UTF-8 list and prefixes parse errors with the path', () => {
+    const path = tmpNamed('batch.txt');
+    writeFileSync(path, `# n\n${APPROVE}\n${BURN}\n`);
+    expect(readBatchFile(path)).toEqual([APPROVE, BURN]);
+
+    const missing = join(tmpdir(), 'txsim-no-such-batch.txt');
+    expect(() => readBatchFile(missing)).toThrow(
+      new RegExp(`Cannot read batch file "${missing.replace(/\\/g, '\\\\')}"`)
+    );
+
+    const bad = tmpNamed('bad.txt');
+    writeFileSync(bad, '0xabc\n');
+    expect(() => readBatchFile(bad)).toThrow(/line 1 is not valid hex/);
   });
 });

@@ -16,7 +16,7 @@ import {
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
-import { readPayloadFile } from './payloadFile';
+import { readBatchFile, readPayloadFile } from './payloadFile';
 import { liveCallRequestFromPayload, runLiveCall } from './evm/liveCall';
 import { withLiveCall } from './liveCallReport';
 import { classifyCliInput, isPayloadLike } from './payload';
@@ -29,8 +29,8 @@ import {
 } from './report';
 import { diffReports, formatTxDiff } from './diff';
 import { withMinSeverity, withOnlyRisks, withoutRisks } from './ignoreRisks';
-import { renderHtmlReport, renderHtmlTxDiff } from './html';
-import { reportToSarif } from './sarif';
+import { renderHtmlBatch, renderHtmlReport, renderHtmlTxDiff } from './html';
+import { reportToSarif, reportsToSarif } from './sarif';
 import {
   highestSeverity,
   explainRisk,
@@ -40,6 +40,8 @@ import {
 } from './risks';
 import {
   formatChainIdLine,
+  formatBatchSummaryLines,
+  formatBatchText,
   formatDiffSummaryLine,
   formatFeeAnalysis,
   formatPlainTextReport,
@@ -82,6 +84,47 @@ function exitCodeForDiff(
     : 0;
 }
 
+/** For a batch: fail when any report is at or above the level. */
+function exitCodeForReports(
+  reports: readonly (JsonReport | null | undefined)[],
+  failOn: RiskSeverity | undefined
+): number {
+  if (failOn === undefined) return 0;
+  for (const report of reports) {
+    if (exitCodeForReport(report, failOn) === FAIL_ON_EXIT_CODE) {
+      return FAIL_ON_EXIT_CODE;
+    }
+  }
+  return 0;
+}
+
+const UNKNOWN_JSON = { type: 'unknown', risks: [] as string[], payload: {} };
+
+/** `--name value` or `--name=value` for a file path; undefined if this arg is not that flag. */
+function takePathFlag(
+  argv: readonly string[],
+  index: number,
+  name: string
+): { path: string; nextIndex: number } | undefined {
+  const arg = argv[index];
+  if (arg == null) return undefined;
+  if (arg === name) {
+    const value = argv[index + 1];
+    if (value === undefined || value.trim() === '' || value.startsWith('--')) {
+      throw new Error(`${name} needs a file path`);
+    }
+    return { path: value, nextIndex: index + 1 };
+  }
+  if (arg.startsWith(`${name}=`)) {
+    const path = arg.slice(name.length + 1);
+    if (path.trim() === '') {
+      throw new Error(`${name} needs a file path`);
+    }
+    return { path, nextIndex: index };
+  }
+  return undefined;
+}
+
 function readReportSchema(): string {
   return readFileSync(defaultReportSchemaPath(), 'utf8');
 }
@@ -111,8 +154,9 @@ function tryPayloadFromToken(token: string | null | undefined): string | null {
 }
 
 /**
- * Every `--data` value, `--input-file` payload, and positional payload,
- * in argv order. `--diff` uses this list as baseline then candidate.
+ * Every `--data` value, `--input-file` payload, `--batch-file` entry, and
+ * positional payload, in argv order. `--diff` uses this list as baseline
+ * then candidate. Two or more payloads without `--diff` become a batch.
  */
 function collectPayloads(argv: readonly string[]): string[] {
   const payloads: string[] = [];
@@ -127,22 +171,16 @@ function collectPayloads(argv: readonly string[]): string[] {
       payloads.push(payloadFromToken(arg.slice('--data='.length)));
       continue;
     }
-    if (arg === '--input-file' || arg.startsWith('--input-file=')) {
-      let path: string;
-      if (arg === '--input-file') {
-        const value = argv[i + 1];
-        if (value === undefined || value.trim() === '' || value.startsWith('--')) {
-          throw new Error('--input-file needs a file path');
-        }
-        path = value;
-        i++;
-      } else {
-        path = arg.slice('--input-file='.length);
-        if (path.trim() === '') {
-          throw new Error('--input-file needs a file path');
-        }
-      }
-      payloads.push(readPayloadFile(path));
+    const inputFile = takePathFlag(argv, i, '--input-file');
+    if (inputFile) {
+      payloads.push(readPayloadFile(inputFile.path));
+      i = inputFile.nextIndex;
+      continue;
+    }
+    const batchFile = takePathFlag(argv, i, '--batch-file');
+    if (batchFile) {
+      payloads.push(...readBatchFile(batchFile.path));
+      i = batchFile.nextIndex;
       continue;
     }
     if (isReservedArg(argv, i)) continue;
@@ -152,16 +190,17 @@ function collectPayloads(argv: readonly string[]): string[] {
   return payloads;
 }
 
-async function getHexFromArgsOrStdin(argv: string[]): Promise<string | null> {
+async function payloadsFromArgsOrStdin(argv: string[]): Promise<string[]> {
   const payloads = collectPayloads(argv);
-  if (payloads.length > 0) return payloads[0]!;
+  if (payloads.length > 0) return payloads;
 
   if (!process.stdin.isTTY) {
     const fromStdin = (await readStdin()).trim();
-    return tryPayloadFromToken(fromStdin);
+    const payload = tryPayloadFromToken(fromStdin);
+    if (payload) return [payload];
   }
 
-  return null;
+  return [];
 }
 
 /**
@@ -270,9 +309,9 @@ async function main() {
     finish(0);
     return;
   }
-  let data: string | null;
+  let payloads: string[];
   try {
-    data = await getHexFromArgsOrStdin(argv);
+    payloads = await payloadsFromArgsOrStdin(argv);
   } catch (err) {
     console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
@@ -307,14 +346,6 @@ async function main() {
   }
 
   if (wantDiff) {
-    let payloads: string[];
-    try {
-      payloads = collectPayloads(argv);
-    } catch (err) {
-      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
-      process.exit(1);
-      return;
-    }
     if (payloads.length !== 2) {
       console.error('Error: --diff needs two payloads (baseline then candidate)');
       process.exit(1);
@@ -366,6 +397,66 @@ async function main() {
     }
   }
 
+  if (payloads.length > 1) {
+    if (wantFees) {
+      console.error('Error: --fees needs a single payload');
+      process.exit(1);
+      return;
+    }
+    try {
+      const reports: Array<JsonReport | null> = [];
+      for (const payload of payloads) {
+        reports.push(
+          await buildReport(
+            payload,
+            reportOptions,
+            liveOptions,
+            ignore,
+            only,
+            minSeverity
+          )
+        );
+      }
+      const exit = exitCodeForReports(reports, failOn);
+      if (wantHtml) {
+        emit(renderHtmlBatch(reports));
+        finish(exit);
+        return;
+      }
+      if (wantSarif) {
+        const decoded = reports.filter((r): r is JsonReport => r != null);
+        if (decoded.length === 0) {
+          console.error('Error: no supported call found; cannot build a SARIF report.');
+          process.exit(1);
+          return;
+        }
+        printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantJson) {
+        printJson(reports.map((r) => r ?? UNKNOWN_JSON));
+        finish(exit);
+        return;
+      }
+      if (wantSummary) {
+        printLines(formatBatchSummaryLines(reports));
+        finish(exit);
+        return;
+      }
+      printLines(formatBatchText(reports));
+      finish(exit);
+      return;
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unknown error during analysis';
+      console.error(`Error: ${message}`);
+      process.exit(1);
+      return;
+    }
+  }
+
+  const data = payloads[0];
   if (!isPayloadLike(data)) {
     printUsage();
     process.exit(1);
@@ -408,7 +499,7 @@ async function main() {
       if (report) {
         printJson(report);
       } else {
-        printJson({ type: 'unknown', risks: [], payload: {} });
+        printJson(UNKNOWN_JSON);
       }
       finish(exitCodeForReport(report, failOn));
       return;

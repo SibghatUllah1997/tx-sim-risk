@@ -13,6 +13,7 @@ import {
 export const CLI_USAGE_LINES = [
   'Usage: tx-sim-risk <hexData | solanaTx> | --data <payload> [options]',
   '       tx-sim-risk --input-file <path> [options]',
+  '       tx-sim-risk --batch-file <path> [options]',
   '       tx-sim-risk --diff <baseline> <candidate> [options]',
   '       tx-sim-risk --schema',
   '       tx-sim-risk --list-risks [--json]',
@@ -23,6 +24,7 @@ export const CLI_USAGE_LINES = [
   'Options:',
   '  --data <payload>   Hex calldata, raw EVM tx, or Solana tx (also positional)',
   '  --input-file <path> Read hex calldata, a raw EVM tx, or a Solana tx from a file',
+  '  --batch-file <path> Analyze many payloads from a file (one per line, # comments)',
   '  --json             Print a JSON report',
   '  --html             Print a standalone HTML report',
   '  --sarif            Print a SARIF 2.1.0 report for CI annotations',
@@ -87,6 +89,7 @@ export const VALUE_FLAGS = [
   '--min-severity',
   '--explain',
   '--input-file',
+  '--batch-file',
 ] as const;
 
 /**
@@ -335,22 +338,35 @@ export function outputPathFromArgv(argv: readonly string[]): string | undefined 
  * opened. The files themselves are read by the caller.
  */
 export function inputFilePathsFromArgv(argv: readonly string[]): string[] {
+  return filePathsFromArgv(argv, '--input-file');
+}
+
+/**
+ * Collect every `--batch-file <path>` / `--batch-file=path` in argv order.
+ * Same missing-path rules as {@link inputFilePathsFromArgv}. The files
+ * themselves are read by the caller.
+ */
+export function batchFilePathsFromArgv(argv: readonly string[]): string[] {
+  return filePathsFromArgv(argv, '--batch-file');
+}
+
+function filePathsFromArgv(argv: readonly string[], name: string): string[] {
   const paths: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
-    if (arg === '--input-file') {
+    if (arg === name) {
       const value = argv[i + 1];
       if (value === undefined || value.trim() === '' || value.startsWith('--')) {
-        throw new Error('--input-file needs a file path');
+        throw new Error(`${name} needs a file path`);
       }
       paths.push(value);
       i++;
       continue;
     }
-    if (arg.startsWith('--input-file=')) {
-      const value = arg.slice('--input-file='.length);
+    if (arg.startsWith(`${name}=`)) {
+      const value = arg.slice(name.length + 1);
       if (value.trim() === '') {
-        throw new Error('--input-file needs a file path');
+        throw new Error(`${name} needs a file path`);
       }
       paths.push(value);
     }

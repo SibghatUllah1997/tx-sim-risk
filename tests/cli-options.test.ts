@@ -20,6 +20,7 @@ import {
   minSeverityFromArgv,
   onlyFromArgv,
   outputPathFromArgv,
+  inputFilePathsFromArgv,
   reportOptionsFromArgv,
   explainFromArgv,
 } from '../src/cliOptions';
@@ -318,6 +319,39 @@ describe('minSeverityFromArgv', () => {
   it('rejects a missing or unknown level', () => {
     expect(() => minSeverityFromArgv(['0xabcd', '--min-severity'])).toThrow(/needs a level/);
     expect(() => minSeverityFromArgv(['--min-severity', 'severe'])).toThrow(/Unknown severity/);
+  });
+});
+
+describe('inputFilePathsFromArgv', () => {
+  it('is empty when the flag is not used', () => {
+    expect(inputFilePathsFromArgv(['0xabcd', '--json'])).toEqual([]);
+  });
+
+  it('collects every path in argv order, in both forms', () => {
+    expect(inputFilePathsFromArgv(['--input-file', 'a.hex', '0xabcd'])).toEqual([
+      'a.hex',
+    ]);
+    expect(
+      inputFilePathsFromArgv(['--input-file=first.hex', '--input-file', 'second.hex'])
+    ).toEqual(['first.hex', 'second.hex']);
+  });
+
+  it('rejects a missing or flag-like path', () => {
+    expect(() => inputFilePathsFromArgv(['0xabcd', '--input-file'])).toThrow(
+      /needs a file path/
+    );
+    expect(() => inputFilePathsFromArgv(['--input-file='])).toThrow(/needs a file path/);
+    expect(() => inputFilePathsFromArgv(['--input-file', '--json'])).toThrow(
+      /needs a file path/
+    );
+  });
+
+  it('keeps the path out of the payload candidates', () => {
+    const argv = ['--input-file', 'payload.hex', '0xabcd'];
+    expect(isReservedArg(argv, 0)).toBe(true);
+    expect(isReservedArg(argv, 1)).toBe(true);
+    expect(isReservedArg(argv, 2)).toBe(false);
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--input-file <path>');
   });
 });
 

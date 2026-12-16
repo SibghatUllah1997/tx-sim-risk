@@ -16,6 +16,7 @@ import {
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
+import { readPayloadFile } from './payloadFile';
 import { liveCallRequestFromPayload, runLiveCall } from './evm/liveCall';
 import { withLiveCall } from './liveCallReport';
 import { classifyCliInput, isPayloadLike } from './payload';
@@ -109,7 +110,10 @@ function tryPayloadFromToken(token: string | null | undefined): string | null {
   return null;
 }
 
-/** Every `--data` value and positional payload, in argv order. */
+/**
+ * Every `--data` value, `--input-file` payload, and positional payload,
+ * in argv order. `--diff` uses this list as baseline then candidate.
+ */
 function collectPayloads(argv: readonly string[]): string[] {
   const payloads: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -123,6 +127,24 @@ function collectPayloads(argv: readonly string[]): string[] {
       payloads.push(payloadFromToken(arg.slice('--data='.length)));
       continue;
     }
+    if (arg === '--input-file' || arg.startsWith('--input-file=')) {
+      let path: string;
+      if (arg === '--input-file') {
+        const value = argv[i + 1];
+        if (value === undefined || value.trim() === '' || value.startsWith('--')) {
+          throw new Error('--input-file needs a file path');
+        }
+        path = value;
+        i++;
+      } else {
+        path = arg.slice('--input-file='.length);
+        if (path.trim() === '') {
+          throw new Error('--input-file needs a file path');
+        }
+      }
+      payloads.push(readPayloadFile(path));
+      continue;
+    }
     if (isReservedArg(argv, i)) continue;
     const payload = tryPayloadFromToken(arg);
     if (payload) payloads.push(payload);
@@ -131,28 +153,8 @@ function collectPayloads(argv: readonly string[]): string[] {
 }
 
 async function getHexFromArgsOrStdin(argv: string[]): Promise<string | null> {
-  let dataArg: string | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]!;
-    if (arg === '--data' && argv[i + 1]) {
-      dataArg = argv[i + 1];
-      break;
-    }
-    if (arg.startsWith('--data=')) {
-      dataArg = arg.slice('--data='.length);
-      break;
-    }
-    if (isReservedArg(argv, i)) continue;
-    const payload = tryPayloadFromToken(arg);
-    if (payload) {
-      dataArg = payload;
-      break;
-    }
-  }
-
-  if (dataArg != null) {
-    return payloadFromToken(dataArg);
-  }
+  const payloads = collectPayloads(argv);
+  if (payloads.length > 0) return payloads[0]!;
 
   if (!process.stdin.isTTY) {
     const fromStdin = (await readStdin()).trim();

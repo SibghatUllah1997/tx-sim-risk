@@ -12,6 +12,7 @@ import {
 /** Help text printed by `--help` (stdout) and by a missing-payload error (stderr). */
 export const CLI_USAGE_LINES = [
   'Usage: tx-sim-risk <hexData | solanaTx> | --data <payload> [options]',
+  '       tx-sim-risk --input-file <path> [options]',
   '       tx-sim-risk --diff <baseline> <candidate> [options]',
   '       tx-sim-risk --schema',
   '       tx-sim-risk --list-risks [--json]',
@@ -21,6 +22,7 @@ export const CLI_USAGE_LINES = [
   '',
   'Options:',
   '  --data <payload>   Hex calldata, raw EVM tx, or Solana tx (also positional)',
+  '  --input-file <path> Read hex calldata, a raw EVM tx, or a Solana tx from a file',
   '  --json             Print a JSON report',
   '  --html             Print a standalone HTML report',
   '  --sarif            Print a SARIF 2.1.0 report for CI annotations',
@@ -84,6 +86,7 @@ export const VALUE_FLAGS = [
   '--output',
   '--min-severity',
   '--explain',
+  '--input-file',
 ] as const;
 
 /**
@@ -323,4 +326,34 @@ export function outputPathFromArgv(argv: readonly string[]): string | undefined 
     throw new Error('--output needs a file path');
   }
   return value;
+}
+
+/**
+ * Collect every `--input-file <path>` / `--input-file=path` in argv order.
+ * Returns an empty list when the flag is absent. A missing or flag-like
+ * path is an error, so a CI step cannot think it read a payload it never
+ * opened. The files themselves are read by the caller.
+ */
+export function inputFilePathsFromArgv(argv: readonly string[]): string[] {
+  const paths: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === '--input-file') {
+      const value = argv[i + 1];
+      if (value === undefined || value.trim() === '' || value.startsWith('--')) {
+        throw new Error('--input-file needs a file path');
+      }
+      paths.push(value);
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--input-file=')) {
+      const value = arg.slice('--input-file='.length);
+      if (value.trim() === '') {
+        throw new Error('--input-file needs a file path');
+      }
+      paths.push(value);
+    }
+  }
+  return paths;
 }

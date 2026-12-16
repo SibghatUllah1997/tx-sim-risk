@@ -94,6 +94,7 @@ export * from './schema';
 export * from './schemaValidate';
 export * from './exampleSnapshots';
 export * from './payload';
+export * from './payloadFile';
 export * from './packageInfo';
 export * from './releaseCheck';
 export {

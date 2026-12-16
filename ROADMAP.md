@@ -99,3 +99,5 @@ CI ergonomics after the marketplace decoders. Default analysis stays offline.
 - [x] Day 67: Add `--explain <risk-id>` so one risk id can be looked up with its severity and reason
 - [x] Day 68: Add `--only <ids>` so a report can keep only named risk ids, and `--fail-on` only sees those
 - [x] Day 69: Add `--output <path>` so CI can write the printed report to a file
+- [x] Day 70: Add `--input-file <path>` so CI can pass a payload from a file (hex calldata, raw EVM tx, or Solana tx) instead of argv
+- [ ] Day 71: Add `--batch-file <path>` so a team can analyze many payloads from one file (one per line, `#` comments); several `--input-file` / `--data` values without `--diff` are also a batch, and `--fail-on` uses the worst report

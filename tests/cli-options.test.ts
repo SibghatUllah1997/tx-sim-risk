@@ -69,6 +69,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(isReservedArg(['--from=0xab'], 0)).toBe(true);
     expect(isReservedArg(['--summary', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--summary', '0xab'], ['--summary'])).toBe(true);
+    expect(isReservedArg(['--quiet', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--quiet', '0xab'], ['--quiet'])).toBe(true);
   });
 });
 
@@ -81,6 +83,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--sarif-uri <path>');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--diff');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--summary');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--quiet');
   });
 });
 

@@ -101,3 +101,10 @@ CI ergonomics after the marketplace decoders. Default analysis stays offline.
 - [x] Day 69: Add `--output <path>` so CI can write the printed report to a file
 - [x] Day 70: Add `--input-file <path>` so CI can pass a payload from a file (hex calldata, raw EVM tx, or Solana tx) instead of argv
 - [x] Day 71: Add `--batch-file <path>` so a team can analyze many payloads from one file (one per line, `#` comments); several `--input-file` / `--data` values without `--diff` are also a batch, and `--fail-on` uses the worst report
+
+### Phase 8
+
+CI log hygiene after batch analysis. Default analysis stays offline.
+
+- [x] Day 72: Add `--quiet` so CI can keep `--fail-on` and `--output` without printing the report to stdout (errors still go to stderr)
+- [ ] Day 73: Add `--strict` so an unknown or unsupported payload exits 1 instead of a soft unknown report; in a batch, any unknown item fails the run

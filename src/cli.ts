@@ -251,10 +251,11 @@ async function main() {
     return;
   }
 
+  const quiet = hasFlag(argv, ['--quiet']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
-    process.stdout.write(text);
+    if (!quiet) process.stdout.write(text);
   };
   const printLines = (lines: readonly string[]): void => {
     emit(lines.map((line) => `${line}\n`).join(''));

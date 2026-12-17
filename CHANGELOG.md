@@ -1,3 +1,8 @@
+## 2026-12-17
+
+- Add `--quiet`: print nothing to stdout so a CI log stays clean. `--fail-on` still sets the exit code, errors still go to stderr, and `--output` still writes the report.
+- Add `--strict`: an unknown or unsupported payload exits 1 instead of a soft unknown report. In a batch, any unknown item fails the run. Marked Days 72–73 done.
+
 ## 2026-12-16
 
 - Add `--input-file <path>`: read hex calldata, a raw EVM tx, or a Solana tx from a file so CI does not have to put a huge blob on the command line. A missing, empty, or unreadable file exits 1. Two files work with `--diff`.

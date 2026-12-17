@@ -22,6 +22,7 @@ import {
   outputPathFromArgv,
   inputFilePathsFromArgv,
   batchFilePathsFromArgv,
+  rejectUnknownReport,
   reportOptionsFromArgv,
   explainFromArgv,
 } from '../src/cliOptions';
@@ -71,6 +72,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--summary', '0xab'], ['--summary'])).toBe(true);
     expect(isReservedArg(['--quiet', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--quiet', '0xab'], ['--quiet'])).toBe(true);
+    expect(isReservedArg(['--strict', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--strict', '0xab'], ['--strict'])).toBe(true);
   });
 });
 
@@ -84,6 +87,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--diff');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--summary');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--quiet');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--strict');
   });
 });
 
@@ -406,5 +410,24 @@ describe('explainFromArgv', () => {
     expect(() => explainFromArgv(['--explain'])).toThrow(/needs a risk id/);
     expect(() => explainFromArgv(['--explain='])).toThrow(/needs a risk id/);
     expect(() => explainFromArgv(['--explain', '--json'])).toThrow(/needs a risk id/);
+  });
+});
+
+describe('rejectUnknownReport', () => {
+  it('lets a decoded report through', () => {
+    const report = generateJsonReport(approve(ROUTER, '64'));
+    expect(report).not.toBeNull();
+    expect(() => rejectUnknownReport(report)).not.toThrow();
+  });
+
+  it('rejects a missing report, and names where it was when told', () => {
+    expect(() => rejectUnknownReport(null)).toThrow(/^no supported call found$/);
+    expect(() => rejectUnknownReport(undefined)).toThrow(/^no supported call found$/);
+    expect(() => rejectUnknownReport(null, 'payload 2')).toThrow(
+      /^payload 2 is not a supported call$/
+    );
+    expect(() => rejectUnknownReport(null, 'baseline')).toThrow(
+      /^baseline is not a supported call$/
+    );
   });
 });

@@ -107,4 +107,4 @@ CI ergonomics after the marketplace decoders. Default analysis stays offline.
 CI log hygiene after batch analysis. Default analysis stays offline.
 
 - [x] Day 72: Add `--quiet` so CI can keep `--fail-on` and `--output` without printing the report to stdout (errors still go to stderr)
-- [ ] Day 73: Add `--strict` so an unknown or unsupported payload exits 1 instead of a soft unknown report; in a batch, any unknown item fails the run
+- [x] Day 73: Add `--strict` so an unknown or unsupported payload exits 1 instead of a soft unknown report; in a batch, any unknown item fails the run

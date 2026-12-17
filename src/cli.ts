@@ -13,6 +13,7 @@ import {
   minSeverityFromArgv,
   onlyFromArgv,
   outputPathFromArgv,
+  rejectUnknownReport,
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
@@ -252,6 +253,7 @@ async function main() {
   }
 
   const quiet = hasFlag(argv, ['--quiet']);
+  const strict = hasFlag(argv, ['--strict']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -355,6 +357,10 @@ async function main() {
     try {
       const baseline = await buildReport(payloads[0]!, reportOptions, liveOptions, ignore, only, minSeverity);
       const candidate = await buildReport(payloads[1]!, reportOptions, liveOptions, ignore, only, minSeverity);
+      if (strict) {
+        rejectUnknownReport(baseline, 'baseline');
+        rejectUnknownReport(candidate, 'candidate');
+      }
       const diff = diffReports(baseline, candidate);
       if (wantHtml) {
         emit(renderHtmlTxDiff(diff));
@@ -418,6 +424,11 @@ async function main() {
           )
         );
       }
+      if (strict) {
+        reports.forEach((report, index) => {
+          rejectUnknownReport(report, `payload ${index + 1}`);
+        });
+      }
       const exit = exitCodeForReports(reports, failOn);
       if (wantHtml) {
         emit(renderHtmlBatch(reports));
@@ -471,8 +482,17 @@ async function main() {
       return;
     }
 
+    const report = await buildReport(
+      data,
+      reportOptions,
+      liveOptions,
+      ignore,
+      only,
+      minSeverity
+    );
+    if (strict) rejectUnknownReport(report);
+
     if (wantHtml) {
-      const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
       if (!report) {
         console.error('Error: no supported call found; cannot build an HTML report.');
         process.exit(1);
@@ -484,7 +504,6 @@ async function main() {
     }
 
     if (wantSarif) {
-      const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
       if (!report) {
         console.error('Error: no supported call found; cannot build a SARIF report.');
         process.exit(1);
@@ -496,7 +515,6 @@ async function main() {
     }
 
     if (wantJson) {
-      const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
       if (report) {
         printJson(report);
       } else {
@@ -507,7 +525,6 @@ async function main() {
     }
 
     if (wantSummary) {
-      const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
       printLines([formatSummaryLine(report)]);
       finish(exitCodeForReport(report, failOn));
       return;
@@ -517,7 +534,6 @@ async function main() {
       printLines([formatChainIdLine(data)]);
     }
 
-    const report = await buildReport(data, reportOptions, liveOptions, ignore, only, minSeverity);
     if (report) {
       printLines(formatPlainTextReport(report));
     } else {

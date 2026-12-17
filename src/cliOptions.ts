@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { loadAddressLists } from './config';
 import { parseIgnoreFile, parseIgnoreList, parseOnlyList } from './ignoreRisks';
-import type { ReportOptions } from './report';
+import type { JsonReport, ReportOptions } from './report';
 import { parseSeverity, type RiskSeverity } from './risks';
 import {
   parseLiveCallBlock,
@@ -36,6 +36,7 @@ export const CLI_USAGE_LINES = [
   '  --only <ids>      Comma-separated risk ids to keep; all others are left out',
   '  --output <path>   Write the printed report to this file as well as stdout',
   '  --quiet           Print nothing to stdout; --output and --fail-on still work',
+  '  --strict          Exit 1 when a payload is not a supported call',
   '  --min-severity <level> Leave out risks below info, warn, or high',
   '  --diff             Compare two payloads (baseline then candidate)',
   '  --from <addr>      Sender address used in simulation deltas',
@@ -61,6 +62,7 @@ export const BOOLEAN_FLAGS = [
   '--sarif',
   '--summary',
   '--quiet',
+  '--strict',
   '--diff',
   '--fees',
   '--solana',
@@ -350,6 +352,21 @@ export function inputFilePathsFromArgv(argv: readonly string[]): string[] {
  */
 export function batchFilePathsFromArgv(argv: readonly string[]): string[] {
   return filePathsFromArgv(argv, '--batch-file');
+}
+
+/**
+ * Throw when a decoder produced nothing. `--strict` uses this so a CI run
+ * cannot treat an unrecognized payload as a clean unknown report. `where`
+ * names the payload in a batch (`payload 2`) or a `--diff` side.
+ */
+export function rejectUnknownReport(
+  report: JsonReport | null | undefined,
+  where?: string
+): void {
+  if (report != null) return;
+  throw new Error(
+    where ? `${where} is not a supported call` : 'no supported call found'
+  );
 }
 
 function filePathsFromArgv(argv: readonly string[], name: string): string[] {

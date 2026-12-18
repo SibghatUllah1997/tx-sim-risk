@@ -74,6 +74,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--quiet', '0xab'], ['--quiet'])).toBe(true);
     expect(isReservedArg(['--strict', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--strict', '0xab'], ['--strict'])).toBe(true);
+    expect(isReservedArg(['--jsonl', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--jsonl', '0xab'], ['--jsonl'])).toBe(true);
   });
 });
 
@@ -88,6 +90,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--summary');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--quiet');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--strict');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--jsonl');
   });
 });
 

@@ -17,6 +17,7 @@ import {
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
+import { stringifyJsonl } from './jsonl';
 import { readBatchFile, readPayloadFile } from './payloadFile';
 import { liveCallRequestFromPayload, runLiveCall } from './evm/liveCall';
 import { withLiveCall } from './liveCallReport';
@@ -254,6 +255,7 @@ async function main() {
 
   const quiet = hasFlag(argv, ['--quiet']);
   const strict = hasFlag(argv, ['--strict']);
+  const wantJsonl = hasFlag(argv, ['--jsonl']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -263,7 +265,7 @@ async function main() {
     emit(lines.map((line) => `${line}\n`).join(''));
   };
   const printJson = (value: unknown): void => {
-    emit(`${JSON.stringify(value, null, 2)}\n`);
+    emit(wantJsonl ? stringifyJsonl(value) : `${JSON.stringify(value, null, 2)}\n`);
   };
   const finish = (code: number): void => {
     if (outputPath !== undefined) {
@@ -295,7 +297,7 @@ async function main() {
   if (explain !== undefined) {
     try {
       const risk = explainRisk(explain);
-      if (hasFlag(argv, ['--json'])) printJson(risk);
+      if (hasFlag(argv, ['--json']) || wantJsonl) printJson(risk);
       else printLines([risk.id, `  severity: ${risk.severity}`, `  reason: ${risk.reason}`]);
     } catch (err) {
       console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
@@ -307,7 +309,7 @@ async function main() {
   }
   if (hasFlag(argv, ['--list-risks'])) {
     const risks = listKnownRisks();
-    if (hasFlag(argv, ['--json'])) printJson(risks);
+    if (hasFlag(argv, ['--json']) || wantJsonl) printJson(risks);
     else printLines(formatRiskList(risks));
     finish(0);
     return;
@@ -320,7 +322,7 @@ async function main() {
     process.exit(1);
     return;
   }
-  const wantJson = hasFlag(argv, ['--json']);
+  const wantJson = hasFlag(argv, ['--json']) || wantJsonl;
   const wantHtml = hasFlag(argv, ['--html']);
   const wantSarif = hasFlag(argv, ['--sarif']);
   const wantSummary = hasFlag(argv, ['--summary']);

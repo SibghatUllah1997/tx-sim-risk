@@ -46,6 +46,8 @@ Features:
 - `--batch-file <path>` analyzes many payloads from one file (one per line, `#` comments). Several `--input-file` / `--data` values without `--diff` are also a batch. JSON is an array, `--summary` numbers each line, and `--fail-on` uses the worst report
 - `--quiet` prints nothing to stdout, so a CI log stays clean; `--fail-on` still sets the exit code, errors still go to stderr, and `--output` still writes the report
 - `--strict` exits 1 when a payload is not a supported call (instead of a soft unknown report); in a batch, any unknown item fails the run
+- `--jsonl` prints compact JSON, one object per line; a batch is NDJSON instead of a wrapping array, so a pipe or CI log can process each payload on its own
+- `--github` prints GitHub Actions workflow commands on stderr for each finding (`::error` / `::warning` / `::notice`); `--quiet` still keeps stdout empty, and `--diff` annotates only new risks
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
@@ -140,6 +142,12 @@ node dist/cli.js --quiet --fail-on high --output report.json --input-file exampl
 
 # Treat an unrecognized payload as an error (instead of a soft unknown report)
 node dist/cli.js --strict --json 0xdeadbeef
+
+# Stream a batch as NDJSON (one compact object per line)
+node dist/cli.js --jsonl --batch-file examples/payload-batch.txt
+
+# Annotate a GitHub Actions log; keep stdout empty and still fail the job
+node dist/cli.js --github --quiet --fail-on high --jsonl --output reports.jsonl --input-file examples/unlimited-approve.hex
 
 # See which risk ids exist (and what --ignore / --only accept), highest severity first
 node dist/cli.js --list-risks
@@ -256,7 +264,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

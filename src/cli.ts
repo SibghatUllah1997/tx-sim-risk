@@ -17,6 +17,10 @@ import {
   reportOptionsFromArgv,
   type LiveCallCliOptions,
 } from './cliOptions';
+import {
+  formatGithubAnnotations,
+  formatGithubDiffAnnotations,
+} from './github';
 import { stringifyJsonl } from './jsonl';
 import { readBatchFile, readPayloadFile } from './payloadFile';
 import { liveCallRequestFromPayload, runLiveCall } from './evm/liveCall';
@@ -256,6 +260,7 @@ async function main() {
   const quiet = hasFlag(argv, ['--quiet']);
   const strict = hasFlag(argv, ['--strict']);
   const wantJsonl = hasFlag(argv, ['--jsonl']);
+  const wantGithub = hasFlag(argv, ['--github']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -266,6 +271,10 @@ async function main() {
   };
   const printJson = (value: unknown): void => {
     emit(wantJsonl ? stringifyJsonl(value) : `${JSON.stringify(value, null, 2)}\n`);
+  };
+  const emitGithub = (lines: readonly string[]): void => {
+    if (!wantGithub || lines.length === 0) return;
+    process.stderr.write(lines.map((line) => `${line}\n`).join(''));
   };
   const finish = (code: number): void => {
     if (outputPath !== undefined) {
@@ -364,6 +373,7 @@ async function main() {
         rejectUnknownReport(candidate, 'candidate');
       }
       const diff = diffReports(baseline, candidate);
+      emitGithub(formatGithubDiffAnnotations(candidate, diff.addedRisks));
       if (wantHtml) {
         emit(renderHtmlTxDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -431,6 +441,9 @@ async function main() {
           rejectUnknownReport(report, `payload ${index + 1}`);
         });
       }
+      reports.forEach((report, index) => {
+        emitGithub(formatGithubAnnotations(report, `payload ${index + 1}`));
+      });
       const exit = exitCodeForReports(reports, failOn);
       if (wantHtml) {
         emit(renderHtmlBatch(reports));
@@ -493,6 +506,7 @@ async function main() {
       minSeverity
     );
     if (strict) rejectUnknownReport(report);
+    emitGithub(formatGithubAnnotations(report));
 
     if (wantHtml) {
       if (!report) {

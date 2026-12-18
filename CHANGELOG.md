@@ -1,3 +1,8 @@
+## 2026-12-18
+
+- Add `--jsonl`: print compact JSON, one object per line. A batch is NDJSON instead of a wrapping array, so a CI log or a pipe can process each payload on its own. `--output` writes the same bytes.
+- Add `--github`: print GitHub Actions workflow commands on stderr for each finding (`::error` / `::warning` / `::notice`). `--quiet` still keeps stdout empty, `--diff` annotates only new risks, and `--fail-on` still sets the exit code. Marked Days 74–75 done.
+
 ## 2026-12-17
 
 - Add `--quiet`: print nothing to stdout so a CI log stays clean. `--fail-on` still sets the exit code, errors still go to stderr, and `--output` still writes the report.

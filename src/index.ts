@@ -31,6 +31,7 @@ export * from './ignoreRisks';
 export * from './liveCallReport';
 export * from './sarif';
 export * from './jsonl';
+export * from './github';
 export * from './diff';
 export * from './risks';
 export * from './config';

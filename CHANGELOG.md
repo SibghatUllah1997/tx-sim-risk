@@ -1,3 +1,8 @@
+## 2026-12-19
+
+- Add `--markdown`: print a Markdown findings table (severity, id, reason) for a GitHub job summary or a PR comment. A batch is numbered sections, `--diff` tables only new risks, and `--output` writes the same bytes.
+- Add `--junit`: print JUnit XML with one failed test per risk so a CI test reporter can list them. A clean report is one passing case; an unknown payload is skipped. Marked Days 76–77 done.
+
 ## 2026-12-18
 
 - Add `--jsonl`: print compact JSON, one object per line. A batch is NDJSON instead of a wrapping array, so a CI log or a pipe can process each payload on its own. `--output` writes the same bytes.

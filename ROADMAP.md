@@ -110,3 +110,10 @@ CI log hygiene after batch analysis. Default analysis stays offline.
 - [x] Day 73: Add `--strict` so an unknown or unsupported payload exits 1 instead of a soft unknown report; in a batch, any unknown item fails the run
 - [x] Day 74: Add `--jsonl` so a batch prints one compact JSON object per line (and a single payload prints one compact object) instead of a pretty-printed wrapping array
 - [x] Day 75: Add `--github` so findings print as GitHub Actions workflow commands on stderr (`::error` / `::warning` / `::notice`) and `--quiet` still keeps stdout empty
+
+### Phase 9
+
+CI report formats after GitHub annotations. Default analysis stays offline.
+
+- [x] Day 76: Add `--markdown` so CI can print a Markdown findings table (severity, id, reason) for a job summary or a PR comment; `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` tables only new risks
+- [x] Day 77: Add `--junit` so CI can print a JUnit XML report with one failed test per risk (a clean report is one passing `no_risks` case; an unknown payload is skipped); `--fail-on` still sets the exit code

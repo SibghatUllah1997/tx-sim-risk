@@ -33,6 +33,7 @@ export * from './sarif';
 export * from './jsonl';
 export * from './github';
 export * from './markdown';
+export * from './junit';
 export * from './diff';
 export * from './risks';
 export * from './config';

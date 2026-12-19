@@ -23,6 +23,11 @@ import {
 } from './github';
 import { stringifyJsonl } from './jsonl';
 import {
+  formatJunitBatch,
+  formatJunitDiff,
+  formatJunitReport,
+} from './junit';
+import {
   formatMarkdownBatch,
   formatMarkdownDiff,
   formatMarkdownReport,
@@ -267,6 +272,7 @@ async function main() {
   const wantJsonl = hasFlag(argv, ['--jsonl']);
   const wantGithub = hasFlag(argv, ['--github']);
   const wantMarkdown = hasFlag(argv, ['--markdown']);
+  const wantJunit = hasFlag(argv, ['--junit']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -400,6 +406,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantJunit) {
+        emit(formatJunitDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantMarkdown) {
         emit(formatMarkdownDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -469,6 +480,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantJunit) {
+        emit(formatJunitBatch(reports));
         finish(exit);
         return;
       }
@@ -542,6 +558,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantJunit) {
+      emit(formatJunitReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

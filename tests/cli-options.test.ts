@@ -80,6 +80,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--github', '0xab'], ['--github'])).toBe(true);
     expect(isReservedArg(['--markdown', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--markdown', '0xab'], ['--markdown'])).toBe(true);
+    expect(isReservedArg(['--junit', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--junit', '0xab'], ['--junit'])).toBe(true);
   });
 });
 
@@ -97,6 +99,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--jsonl');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--github');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--markdown');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--junit');
   });
 });
 

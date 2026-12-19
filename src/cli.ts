@@ -22,6 +22,11 @@ import {
   formatGithubDiffAnnotations,
 } from './github';
 import { stringifyJsonl } from './jsonl';
+import {
+  formatMarkdownBatch,
+  formatMarkdownDiff,
+  formatMarkdownReport,
+} from './markdown';
 import { readBatchFile, readPayloadFile } from './payloadFile';
 import { liveCallRequestFromPayload, runLiveCall } from './evm/liveCall';
 import { withLiveCall } from './liveCallReport';
@@ -261,6 +266,7 @@ async function main() {
   const strict = hasFlag(argv, ['--strict']);
   const wantJsonl = hasFlag(argv, ['--jsonl']);
   const wantGithub = hasFlag(argv, ['--github']);
+  const wantMarkdown = hasFlag(argv, ['--markdown']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -394,6 +400,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantMarkdown) {
+        emit(formatMarkdownDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantJson) {
         printJson(diff);
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -458,6 +469,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantMarkdown) {
+        emit(formatMarkdownBatch(reports));
         finish(exit);
         return;
       }
@@ -526,6 +542,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantMarkdown) {
+      emit(formatMarkdownReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

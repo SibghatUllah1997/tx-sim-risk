@@ -1,3 +1,8 @@
+## 2026-12-21
+
+- Add `--csv`: print a CSV findings table (severity, id, reason). A batch adds a `payload` column, a clean report is the header alone, `--diff` tables only new risks, and `--output` writes the same bytes.
+- Add `--checkstyle`: print Checkstyle XML with one error per risk so Jenkins or GitLab can list them. A clean report is an empty file; an unknown payload is an info-level `unsupported_payload`. Marked Days 78–79 done.
+
 ## 2026-12-19
 
 - Add `--markdown`: print a Markdown findings table (severity, id, reason) for a GitHub job summary or a PR comment. A batch is numbered sections, `--diff` tables only new risks, and `--output` writes the same bytes.

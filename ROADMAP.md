@@ -117,3 +117,10 @@ CI report formats after GitHub annotations. Default analysis stays offline.
 
 - [x] Day 76: Add `--markdown` so CI can print a Markdown findings table (severity, id, reason) for a job summary or a PR comment; `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` tables only new risks
 - [x] Day 77: Add `--junit` so CI can print a JUnit XML report with one failed test per risk (a clean report is one passing `no_risks` case; an unknown payload is skipped); `--fail-on` still sets the exit code
+
+### Phase 10
+
+Spreadsheet and Jenkins-style reports after JUnit. Default analysis stays offline.
+
+- [x] Day 78: Add `--csv` so CI can print a CSV findings table (severity, id, reason); `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` tables only new risks
+- [ ] Day 79: Add `--checkstyle` so Jenkins or GitLab can ingest Checkstyle XML with one error per risk (`high` is error, `warn` is warning); a clean report is an empty file, and an unknown payload is an info-level `unsupported_payload`; `--fail-on` still sets the exit code

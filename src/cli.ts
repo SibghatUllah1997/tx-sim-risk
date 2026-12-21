@@ -23,6 +23,11 @@ import {
 } from './github';
 import { stringifyJsonl } from './jsonl';
 import {
+  formatCsvBatch,
+  formatCsvDiff,
+  formatCsvReport,
+} from './csv';
+import {
   formatJunitBatch,
   formatJunitDiff,
   formatJunitReport,
@@ -273,6 +278,7 @@ async function main() {
   const wantGithub = hasFlag(argv, ['--github']);
   const wantMarkdown = hasFlag(argv, ['--markdown']);
   const wantJunit = hasFlag(argv, ['--junit']);
+  const wantCsv = hasFlag(argv, ['--csv']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -411,6 +417,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantCsv) {
+        emit(formatCsvDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantMarkdown) {
         emit(formatMarkdownDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -485,6 +496,11 @@ async function main() {
       }
       if (wantJunit) {
         emit(formatJunitBatch(reports));
+        finish(exit);
+        return;
+      }
+      if (wantCsv) {
+        emit(formatCsvBatch(reports));
         finish(exit);
         return;
       }
@@ -564,6 +580,12 @@ async function main() {
 
     if (wantJunit) {
       emit(formatJunitReport(report));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantCsv) {
+      emit(formatCsvReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

@@ -38,6 +38,11 @@ import {
   formatGccReport,
 } from './gcc';
 import {
+  formatTeamcityBatch,
+  formatTeamcityDiff,
+  formatTeamcityReport,
+} from './teamcity';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -297,6 +302,7 @@ async function main() {
   const wantCheckstyle = hasFlag(argv, ['--checkstyle']);
   const wantCodeQuality = hasFlag(argv, ['--code-quality']);
   const wantGcc = hasFlag(argv, ['--gcc']);
+  const wantTeamcity = hasFlag(argv, ['--teamcity']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -430,6 +436,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantTeamcity) {
+        emit(formatTeamcityDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantGcc) {
         emit(formatGccDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -524,6 +535,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantTeamcity) {
+        emit(formatTeamcityBatch(reports));
         finish(exit);
         return;
       }
@@ -622,6 +638,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantTeamcity) {
+      emit(formatTeamcityReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

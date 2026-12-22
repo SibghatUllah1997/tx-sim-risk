@@ -131,4 +131,4 @@ GitLab Code Quality, editor diagnostics, and TeamCity after Checkstyle. Default 
 
 - [x] Day 80: Add `--code-quality` so GitLab can ingest a Code Climate JSON report with one issue per risk (`high` is major, `warn` is minor); a clean report is `[]`, and an unknown payload is an info-level `unsupported_payload`; `--fail-on` still sets the exit code
 - [x] Day 81: Add `--gcc` so editors and reviewdog can parse GCC-style diagnostics (`file:line:column: error: id: reason`); `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` prints only new risks
-- [ ] Day 82: Add `--teamcity` so TeamCity can list each risk as an inspection (`high` is ERROR, `warn` is WARNING); a clean report is empty, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
+- [x] Day 82: Add `--teamcity` so TeamCity can list each risk as an inspection (`high` is ERROR, `warn` is WARNING); a clean report is empty, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code

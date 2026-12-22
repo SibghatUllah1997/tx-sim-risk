@@ -1,3 +1,9 @@
+## 2026-12-22
+
+- Add `--code-quality`: print GitLab Code Quality JSON (Code Climate issues) with one issue per risk. `high` is major, a clean report is `[]`, `--diff` lists only new risks, and `--output` writes the same bytes.
+- Add `--gcc`: print GCC-style diagnostics (`file:line:column: error: id: reason`) so an editor or reviewdog can parse them. A clean report is empty.
+- Add `--teamcity`: print TeamCity inspection messages with one inspection per risk. A clean report is empty; an unknown payload is an INFO `unsupported_payload`. Marked Days 80–82 done.
+
 ## 2026-12-21
 
 - Add `--csv`: print a CSV findings table (severity, id, reason). A batch adds a `payload` column, a clean report is the header alone, `--diff` tables only new risks, and `--output` writes the same bytes.

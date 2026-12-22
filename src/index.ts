@@ -37,6 +37,7 @@ export * from './junit';
 export * from './csv';
 export * from './checkstyle';
 export * from './codeQuality';
+export * from './gcc';
 export * from './diff';
 export * from './risks';
 export * from './config';

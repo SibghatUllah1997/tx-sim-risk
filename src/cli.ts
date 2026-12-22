@@ -33,6 +33,11 @@ import {
   formatCodeQualityReport,
 } from './codeQuality';
 import {
+  formatGccBatch,
+  formatGccDiff,
+  formatGccReport,
+} from './gcc';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -291,6 +296,7 @@ async function main() {
   const wantCsv = hasFlag(argv, ['--csv']);
   const wantCheckstyle = hasFlag(argv, ['--checkstyle']);
   const wantCodeQuality = hasFlag(argv, ['--code-quality']);
+  const wantGcc = hasFlag(argv, ['--gcc']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -424,6 +430,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantGcc) {
+        emit(formatGccDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantCodeQuality) {
         emit(formatCodeQualityDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -513,6 +524,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantGcc) {
+        emit(formatGccBatch(reports));
         finish(exit);
         return;
       }
@@ -606,6 +622,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantGcc) {
+      emit(formatGccReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

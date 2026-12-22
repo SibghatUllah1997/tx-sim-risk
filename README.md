@@ -53,6 +53,7 @@ Features:
 - `--csv` prints a CSV findings table (severity, id, reason); a batch adds a `payload` column, a clean report is the header alone, and `--diff` tables only new risks
 - `--checkstyle` prints Checkstyle XML with one error per risk so Jenkins or GitLab can list them; `high` is error, `warn` is warning, a clean report is an empty file, and an unknown payload is an info-level `unsupported_payload`
 - `--code-quality` prints GitLab Code Quality JSON (Code Climate issues) with one issue per risk; `high` is major, `warn` is minor, a clean report is `[]`, and an unknown payload is an info-level `unsupported_payload`
+- `--gcc` prints GCC-style diagnostics (`file:line:column: error: id: reason`) so an editor or reviewdog can parse them; `high` is error, `warn` is warning, a clean report is empty, and `--diff` prints only new risks
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
@@ -170,6 +171,9 @@ node dist/cli.js --checkstyle --output checkstyle.xml --input-file examples/unli
 # GitLab Code Quality JSON (Code Climate issues, one per risk)
 node dist/cli.js --code-quality --output gl-code-quality.json --input-file examples/unlimited-approve.hex
 
+# GCC-style diagnostics for an editor or reviewdog
+node dist/cli.js --gcc --input-file examples/unlimited-approve.hex
+
 # See which risk ids exist (and what --ignore / --only accept), highest severity first
 node dist/cli.js --list-risks
 node dist/cli.js --list-risks --json
@@ -281,6 +285,7 @@ flowchart TD
     R --> CSV[CSV (--csv)]
     R --> CHECKSTYLE[Checkstyle XML (--checkstyle)]
     R --> CQ[Code Quality JSON (--code-quality)]
+    R --> GCC[GCC diagnostics (--gcc)]
     R --> DIFF[Tx diff (--diff)]
     S --> G
     S --> H
@@ -290,7 +295,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, `--gcc`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

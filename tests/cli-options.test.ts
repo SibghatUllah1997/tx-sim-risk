@@ -88,6 +88,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--checkstyle', '0xab'], ['--checkstyle'])).toBe(true);
     expect(isReservedArg(['--code-quality', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--code-quality', '0xab'], ['--code-quality'])).toBe(true);
+    expect(isReservedArg(['--gcc', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--gcc', '0xab'], ['--gcc'])).toBe(true);
   });
 });
 
@@ -109,6 +111,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--csv');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--checkstyle');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--code-quality');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--gcc');
   });
 });
 

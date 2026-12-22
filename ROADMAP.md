@@ -124,3 +124,11 @@ Spreadsheet and Jenkins-style reports after JUnit. Default analysis stays offlin
 
 - [x] Day 78: Add `--csv` so CI can print a CSV findings table (severity, id, reason); `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` tables only new risks
 - [x] Day 79: Add `--checkstyle` so Jenkins or GitLab can ingest Checkstyle XML with one error per risk (`high` is error, `warn` is warning); a clean report is an empty file, and an unknown payload is an info-level `unsupported_payload`; `--fail-on` still sets the exit code
+
+### Phase 11
+
+GitLab Code Quality, editor diagnostics, and TeamCity after Checkstyle. Default analysis stays offline.
+
+- [x] Day 80: Add `--code-quality` so GitLab can ingest a Code Climate JSON report with one issue per risk (`high` is major, `warn` is minor); a clean report is `[]`, and an unknown payload is an info-level `unsupported_payload`; `--fail-on` still sets the exit code
+- [ ] Day 81: Add `--gcc` so editors and reviewdog can parse GCC-style diagnostics (`file:line:column: error: id: reason`); `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` prints only new risks
+- [ ] Day 82: Add `--teamcity` so TeamCity can list each risk as an inspection (`high` is ERROR, `warn` is WARNING); a clean report is empty, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code

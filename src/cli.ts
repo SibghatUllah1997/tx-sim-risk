@@ -28,6 +28,11 @@ import {
   formatCheckstyleReport,
 } from './checkstyle';
 import {
+  formatCodeQualityBatch,
+  formatCodeQualityDiff,
+  formatCodeQualityReport,
+} from './codeQuality';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -285,6 +290,7 @@ async function main() {
   const wantJunit = hasFlag(argv, ['--junit']);
   const wantCsv = hasFlag(argv, ['--csv']);
   const wantCheckstyle = hasFlag(argv, ['--checkstyle']);
+  const wantCodeQuality = hasFlag(argv, ['--code-quality']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -418,6 +424,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantCodeQuality) {
+        emit(formatCodeQualityDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantCheckstyle) {
         emit(formatCheckstyleDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -502,6 +513,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantCodeQuality) {
+        emit(formatCodeQualityBatch(reports));
         finish(exit);
         return;
       }
@@ -590,6 +606,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantCodeQuality) {
+      emit(formatCodeQualityReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

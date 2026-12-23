@@ -1,3 +1,8 @@
+## 2026-12-23
+
+- Add `--tap`: print TAP 13 with one failed test per risk so a TAP consumer can list them. A clean report is one passing `no_risks` case; an unknown payload is skipped; `--diff` fails only on new risks.
+- Add `--azure`: print Azure Pipelines `##vso[task.logissue]` commands with one issue per risk. `high` is error, a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`. Marked Days 83–84 done.
+
 ## 2026-12-22
 
 - Add `--code-quality`: print GitLab Code Quality JSON (Code Climate issues) with one issue per risk. `high` is major, a clean report is `[]`, `--diff` lists only new risks, and `--output` writes the same bytes.

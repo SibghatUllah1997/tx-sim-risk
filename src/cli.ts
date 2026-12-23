@@ -48,6 +48,11 @@ import {
   formatTapReport,
 } from './tap';
 import {
+  formatAzureBatch,
+  formatAzureDiff,
+  formatAzureReport,
+} from './azure';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -309,6 +314,7 @@ async function main() {
   const wantGcc = hasFlag(argv, ['--gcc']);
   const wantTeamcity = hasFlag(argv, ['--teamcity']);
   const wantTap = hasFlag(argv, ['--tap']);
+  const wantAzure = hasFlag(argv, ['--azure']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -442,6 +448,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantAzure) {
+        emit(formatAzureDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantTap) {
         emit(formatTapDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -546,6 +557,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantAzure) {
+        emit(formatAzureBatch(reports));
         finish(exit);
         return;
       }
@@ -654,6 +670,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantAzure) {
+      emit(formatAzureReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

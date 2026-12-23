@@ -56,6 +56,7 @@ Features:
 - `--gcc` prints GCC-style diagnostics (`file:line:column: error: id: reason`) so an editor or reviewdog can parse them; `high` is error, `warn` is warning, a clean report is empty, and `--diff` prints only new risks
 - `--teamcity` prints TeamCity inspection messages with one inspection per risk; `high` is ERROR, `warn` is WARNING, a clean report is empty, and an unknown payload is an INFO `unsupported_payload`
 - `--tap` prints TAP 13 with one failed test per risk so a TAP consumer can list them; a clean report is one passing `no_risks` case, and an unknown payload is skipped
+- `--azure` prints Azure Pipelines logging commands with one `##vso[task.logissue]` per risk; `high` is error, `warn` is warning, a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
@@ -182,6 +183,9 @@ node dist/cli.js --teamcity --input-file examples/unlimited-approve.hex
 # TAP 13 for a TAP consumer (one failed test per risk)
 node dist/cli.js --tap --output results.tap --input-file examples/unlimited-approve.hex
 
+# Azure Pipelines issues (one logissue per risk)
+node dist/cli.js --azure --input-file examples/unlimited-approve.hex
+
 # See which risk ids exist (and what --ignore / --only accept), highest severity first
 node dist/cli.js --list-risks
 node dist/cli.js --list-risks --json
@@ -296,6 +300,7 @@ flowchart TD
     R --> GCC[GCC diagnostics (--gcc)]
     R --> TC[TeamCity inspections (--teamcity)]
     R --> TAP[TAP 13 (--tap)]
+    R --> AZ[Azure Pipelines (--azure)]
     R --> DIFF[Tx diff (--diff)]
     S --> G
     S --> H
@@ -305,7 +310,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, `--gcc`, `--teamcity`, `--tap`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, `--gcc`, `--teamcity`, `--tap`, `--azure`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

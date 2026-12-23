@@ -138,4 +138,4 @@ GitLab Code Quality, editor diagnostics, and TeamCity after Checkstyle. Default 
 TAP and Azure Pipelines after TeamCity. Default analysis stays offline.
 
 - [x] Day 83: Add `--tap` so CI can print TAP 13 with one failed test per risk (a clean report is one passing `no_risks` case; an unknown payload is skipped); `--fail-on` still sets the exit code
-- [ ] Day 84: Add `--azure` so Azure Pipelines can log each risk as a `##vso[task.logissue]` command (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`; `--fail-on` still sets the exit code
+- [x] Day 84: Add `--azure` so Azure Pipelines can log each risk as a `##vso[task.logissue]` command (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`; `--fail-on` still sets the exit code

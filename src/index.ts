@@ -40,6 +40,7 @@ export * from './codeQuality';
 export * from './gcc';
 export * from './teamcity';
 export * from './tap';
+export * from './azure';
 export * from './diff';
 export * from './risks';
 export * from './config';

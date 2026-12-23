@@ -43,6 +43,11 @@ import {
   formatTeamcityReport,
 } from './teamcity';
 import {
+  formatTapBatch,
+  formatTapDiff,
+  formatTapReport,
+} from './tap';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -303,6 +308,7 @@ async function main() {
   const wantCodeQuality = hasFlag(argv, ['--code-quality']);
   const wantGcc = hasFlag(argv, ['--gcc']);
   const wantTeamcity = hasFlag(argv, ['--teamcity']);
+  const wantTap = hasFlag(argv, ['--tap']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -436,6 +442,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantTap) {
+        emit(formatTapDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantTeamcity) {
         emit(formatTeamcityDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -535,6 +546,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantTap) {
+        emit(formatTapBatch(reports));
         finish(exit);
         return;
       }
@@ -638,6 +654,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantTap) {
+      emit(formatTapReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

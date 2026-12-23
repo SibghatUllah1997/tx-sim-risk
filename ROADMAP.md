@@ -132,3 +132,10 @@ GitLab Code Quality, editor diagnostics, and TeamCity after Checkstyle. Default 
 - [x] Day 80: Add `--code-quality` so GitLab can ingest a Code Climate JSON report with one issue per risk (`high` is major, `warn` is minor); a clean report is `[]`, and an unknown payload is an info-level `unsupported_payload`; `--fail-on` still sets the exit code
 - [x] Day 81: Add `--gcc` so editors and reviewdog can parse GCC-style diagnostics (`file:line:column: error: id: reason`); `--quiet` still keeps stdout empty, `--output` writes the same bytes, and `--diff` prints only new risks
 - [x] Day 82: Add `--teamcity` so TeamCity can list each risk as an inspection (`high` is ERROR, `warn` is WARNING); a clean report is empty, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
+
+### Phase 12
+
+TAP and Azure Pipelines after TeamCity. Default analysis stays offline.
+
+- [x] Day 83: Add `--tap` so CI can print TAP 13 with one failed test per risk (a clean report is one passing `no_risks` case; an unknown payload is skipped); `--fail-on` still sets the exit code
+- [ ] Day 84: Add `--azure` so Azure Pipelines can log each risk as a `##vso[task.logissue]` command (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`; `--fail-on` still sets the exit code

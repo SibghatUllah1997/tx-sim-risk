@@ -92,6 +92,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--gcc', '0xab'], ['--gcc'])).toBe(true);
     expect(isReservedArg(['--teamcity', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--teamcity', '0xab'], ['--teamcity'])).toBe(true);
+    expect(isReservedArg(['--tap', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--tap', '0xab'], ['--tap'])).toBe(true);
   });
 });
 
@@ -115,6 +117,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--code-quality');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--gcc');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--teamcity');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--tap');
   });
 });
 

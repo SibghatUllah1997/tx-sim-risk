@@ -139,3 +139,10 @@ TAP and Azure Pipelines after TeamCity. Default analysis stays offline.
 
 - [x] Day 83: Add `--tap` so CI can print TAP 13 with one failed test per risk (a clean report is one passing `no_risks` case; an unknown payload is skipped); `--fail-on` still sets the exit code
 - [x] Day 84: Add `--azure` so Azure Pipelines can log each risk as a `##vso[task.logissue]` command (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a warning-level `unsupported_payload`; `--fail-on` still sets the exit code
+
+### Phase 13
+
+reviewdog RDJSON and SonarQube after Azure. Default analysis stays offline.
+
+- [x] Day 85: Add `--rdjson` so reviewdog can ingest RDJSON with one diagnostic per risk (`high` is ERROR, `warn` is WARNING); a clean report is an empty diagnostics list, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
+- [ ] Day 86: Add `--sonar` so SonarQube can ingest Generic Issue Import JSON with one issue per risk (`high` is CRITICAL, `warn` is MAJOR); a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code

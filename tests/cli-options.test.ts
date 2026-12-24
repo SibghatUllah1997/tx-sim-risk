@@ -96,6 +96,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--tap', '0xab'], ['--tap'])).toBe(true);
     expect(isReservedArg(['--azure', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--azure', '0xab'], ['--azure'])).toBe(true);
+    expect(isReservedArg(['--rdjson', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--rdjson', '0xab'], ['--rdjson'])).toBe(true);
   });
 });
 
@@ -121,6 +123,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--teamcity');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--tap');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--azure');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--rdjson');
   });
 });
 

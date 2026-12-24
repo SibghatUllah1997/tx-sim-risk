@@ -53,6 +53,11 @@ import {
   formatAzureReport,
 } from './azure';
 import {
+  formatRdjsonBatch,
+  formatRdjsonDiff,
+  formatRdjsonReport,
+} from './rdjson';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -315,6 +320,7 @@ async function main() {
   const wantTeamcity = hasFlag(argv, ['--teamcity']);
   const wantTap = hasFlag(argv, ['--tap']);
   const wantAzure = hasFlag(argv, ['--azure']);
+  const wantRdjson = hasFlag(argv, ['--rdjson']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -448,6 +454,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantRdjson) {
+        emit(formatRdjsonDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantAzure) {
         emit(formatAzureDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -557,6 +568,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantRdjson) {
+        emit(formatRdjsonBatch(reports));
         finish(exit);
         return;
       }
@@ -670,6 +686,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantRdjson) {
+      emit(formatRdjsonReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

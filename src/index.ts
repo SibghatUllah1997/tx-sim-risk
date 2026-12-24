@@ -42,6 +42,7 @@ export * from './teamcity';
 export * from './tap';
 export * from './azure';
 export * from './rdjson';
+export * from './sonar';
 export * from './diff';
 export * from './risks';
 export * from './config';

@@ -145,4 +145,4 @@ TAP and Azure Pipelines after TeamCity. Default analysis stays offline.
 reviewdog RDJSON and SonarQube after Azure. Default analysis stays offline.
 
 - [x] Day 85: Add `--rdjson` so reviewdog can ingest RDJSON with one diagnostic per risk (`high` is ERROR, `warn` is WARNING); a clean report is an empty diagnostics list, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
-- [ ] Day 86: Add `--sonar` so SonarQube can ingest Generic Issue Import JSON with one issue per risk (`high` is CRITICAL, `warn` is MAJOR); a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
+- [x] Day 86: Add `--sonar` so SonarQube can ingest Generic Issue Import JSON with one issue per risk (`high` is CRITICAL, `warn` is MAJOR); a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code

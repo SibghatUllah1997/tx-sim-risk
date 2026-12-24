@@ -58,6 +58,11 @@ import {
   formatRdjsonReport,
 } from './rdjson';
 import {
+  formatSonarBatch,
+  formatSonarDiff,
+  formatSonarReport,
+} from './sonar';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -321,6 +326,7 @@ async function main() {
   const wantTap = hasFlag(argv, ['--tap']);
   const wantAzure = hasFlag(argv, ['--azure']);
   const wantRdjson = hasFlag(argv, ['--rdjson']);
+  const wantSonar = hasFlag(argv, ['--sonar']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -454,6 +460,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantSonar) {
+        emit(formatSonarDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantRdjson) {
         emit(formatRdjsonDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -568,6 +579,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantSonar) {
+        emit(formatSonarBatch(reports));
         finish(exit);
         return;
       }
@@ -686,6 +702,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantSonar) {
+      emit(formatSonarReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

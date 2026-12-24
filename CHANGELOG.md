@@ -1,3 +1,8 @@
+## 2026-12-24
+
+- Add `--rdjson`: print reviewdog RDJSON with one diagnostic per risk so reviewdog can list them. `high` is ERROR, a clean report is an empty diagnostics list, and an unknown payload is an INFO `unsupported_payload`.
+- Add `--sonar`: print SonarQube Generic Issue Import JSON with one issue per risk. `high` is CRITICAL, a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`. Marked Days 85–86 done.
+
 ## 2026-12-23
 
 - Add `--tap`: print TAP 13 with one failed test per risk so a TAP consumer can list them. A clean report is one passing `no_risks` case; an unknown payload is skipped; `--diff` fails only on new risks.

@@ -68,6 +68,11 @@ import {
   formatMsbuildReport,
 } from './msbuild';
 import {
+  formatSastBatch,
+  formatSastDiff,
+  formatSastReport,
+} from './sast';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -333,6 +338,7 @@ async function main() {
   const wantRdjson = hasFlag(argv, ['--rdjson']);
   const wantSonar = hasFlag(argv, ['--sonar']);
   const wantMsbuild = hasFlag(argv, ['--msbuild']);
+  const wantSast = hasFlag(argv, ['--sast']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -466,6 +472,11 @@ async function main() {
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
+      if (wantSast) {
+        emit(formatSastDiff(diff));
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
       if (wantMsbuild) {
         emit(formatMsbuildDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
@@ -590,6 +601,11 @@ async function main() {
           return;
         }
         printJson(reportsToSarif(decoded, { uri: sarifUri }));
+        finish(exit);
+        return;
+      }
+      if (wantSast) {
+        emit(formatSastBatch(reports));
         finish(exit);
         return;
       }
@@ -718,6 +734,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantSast) {
+      emit(formatSastReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

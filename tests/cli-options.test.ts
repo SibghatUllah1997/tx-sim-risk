@@ -102,6 +102,8 @@ describe('hasFlag and isReservedArg', () => {
     expect(hasFlag(['--sonar', '0xab'], ['--sonar'])).toBe(true);
     expect(isReservedArg(['--msbuild', '0xab'], 0)).toBe(true);
     expect(hasFlag(['--msbuild', '0xab'], ['--msbuild'])).toBe(true);
+    expect(isReservedArg(['--sast', '0xab'], 0)).toBe(true);
+    expect(hasFlag(['--sast', '0xab'], ['--sast'])).toBe(true);
   });
 });
 
@@ -130,6 +132,7 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--rdjson');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--sonar');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--msbuild');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--sast');
   });
 });
 

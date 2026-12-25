@@ -73,6 +73,11 @@ import {
   formatSastReport,
 } from './sast';
 import {
+  formatBitbucketBatch,
+  formatBitbucketDiff,
+  formatBitbucketReport,
+} from './bitbucket';
+import {
   formatCsvBatch,
   formatCsvDiff,
   formatCsvReport,
@@ -339,6 +344,7 @@ async function main() {
   const wantSonar = hasFlag(argv, ['--sonar']);
   const wantMsbuild = hasFlag(argv, ['--msbuild']);
   const wantSast = hasFlag(argv, ['--sast']);
+  const wantBitbucket = hasFlag(argv, ['--bitbucket']);
   const chunks: string[] = [];
   const emit = (text: string): void => {
     chunks.push(text);
@@ -469,6 +475,11 @@ async function main() {
             onlyRiskIds: diff.addedRisks,
           })
         );
+        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        return;
+      }
+      if (wantBitbucket) {
+        emit(formatBitbucketDiff(diff));
         finish(exitCodeForDiff(diff.addedRisks, failOn));
         return;
       }
@@ -604,6 +615,11 @@ async function main() {
         finish(exit);
         return;
       }
+      if (wantBitbucket) {
+        emit(formatBitbucketBatch(reports));
+        finish(exit);
+        return;
+      }
       if (wantSast) {
         emit(formatSastBatch(reports));
         finish(exit);
@@ -734,6 +750,12 @@ async function main() {
         return;
       }
       printJson(reportToSarif(report, { uri: sarifUri }));
+      finish(exitCodeForReport(report, failOn));
+      return;
+    }
+
+    if (wantBitbucket) {
+      emit(formatBitbucketReport(report));
       finish(exitCodeForReport(report, failOn));
       return;
     }

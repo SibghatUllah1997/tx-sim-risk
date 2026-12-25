@@ -61,6 +61,7 @@ Features:
 - `--sonar` prints SonarQube Generic Issue Import JSON with one issue per risk; `high` is CRITICAL, `warn` is MAJOR, a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`
 - `--msbuild` prints Visual Studio / MSBuild diagnostics (`file(line,col): error CODE: reason`); `high` is error, `warn` is warning, a clean report is empty, and an unknown payload is a message-level `unsupported_payload`
 - `--sast` prints a GitLab SAST report with one vulnerability per risk; `high` is Critical, `warn` is Medium, a clean report is an empty `vulnerabilities` list, and an unknown payload is an Info-level `unsupported_payload`
+- `--bitbucket` prints a Bitbucket Code Insights report with one annotation per risk; `high` is HIGH, `warn` is MEDIUM, a clean report is PASSED with empty annotations, and an unknown payload is a LOW `unsupported_payload`
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
 - Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
@@ -202,6 +203,9 @@ node dist/cli.js --msbuild --input-file examples/unlimited-approve.hex
 # GitLab SAST JSON (one vulnerability per risk; upload as gl-sast-report.json)
 node dist/cli.js --sast --output gl-sast-report.json --input-file examples/unlimited-approve.hex
 
+# Bitbucket Code Insights JSON (one annotation per risk)
+node dist/cli.js --bitbucket --output bitbucket-insights.json --input-file examples/unlimited-approve.hex
+
 # See which risk ids exist (and what --ignore / --only accept), highest severity first
 node dist/cli.js --list-risks
 node dist/cli.js --list-risks --json
@@ -321,6 +325,7 @@ flowchart TD
     R --> SONAR[SonarQube issues (--sonar)]
     R --> MSBUILD[MSBuild diagnostics (--msbuild)]
     R --> SAST[GitLab SAST (--sast)]
+    R --> BITBUCKET[Bitbucket Code Insights (--bitbucket)]
     R --> DIFF[Tx diff (--diff)]
     S --> G
     S --> H
@@ -330,7 +335,7 @@ flowchart TD
 ```
 
 Testing
-- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, `--gcc`, `--teamcity`, `--tap`, `--azure`, `--rdjson`, `--sonar`, `--msbuild`, `--sast`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
+- `npm test` runs unit tests with Vitest, plus end-to-end CLI tests under `tests/e2e/` that compile the CLI once and run it as a child process (text, `--json`, `--html`, `--sarif`, `--summary`, `--diff`, `--only`, `--output`, `--input-file`, `--batch-file`, `--quiet`, `--strict`, `--jsonl`, `--github`, `--markdown`, `--junit`, `--csv`, `--checkstyle`, `--code-quality`, `--gcc`, `--teamcity`, `--tap`, `--azure`, `--rdjson`, `--sonar`, `--msbuild`, `--sast`, `--bitbucket`, stdin, raw tx, Solana, `--schema`, and error exit codes), plus a replay of every example dataset case
 - Dataset JSON reports are checked against `schema/report.schema.json`
 - `npm run pages` regenerates the sample HTML gallery under `site/`
 - `npm run examples` regenerates the README terminal screenshots under `docs/examples/`

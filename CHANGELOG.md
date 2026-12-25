@@ -1,3 +1,9 @@
+## 2026-12-25
+
+- Add `--msbuild`: print Visual Studio / MSBuild diagnostics (`file(line,col): error CODE: reason`) so an editor or CI can list them. `high` is error, a clean report is empty, and an unknown payload is a message-level `unsupported_payload`.
+- Add `--sast`: print a GitLab SAST report with one vulnerability per risk. `high` is Critical, a clean report is an empty `vulnerabilities` list, and an unknown payload is an Info-level `unsupported_payload`.
+- Add `--bitbucket`: print a Bitbucket Code Insights report with one annotation per risk. `high` is HIGH, a clean report is PASSED with empty annotations, and an unknown payload is a LOW `unsupported_payload`. Marked Days 87–89 done.
+
 ## 2026-12-24
 
 - Add `--rdjson`: print reviewdog RDJSON with one diagnostic per risk so reviewdog can list them. `high` is ERROR, a clean report is an empty diagnostics list, and an unknown payload is an INFO `unsupported_payload`.

@@ -45,6 +45,7 @@ export * from './rdjson';
 export * from './sonar';
 export * from './msbuild';
 export * from './sast';
+export * from './bitbucket';
 export * from './diff';
 export * from './risks';
 export * from './config';

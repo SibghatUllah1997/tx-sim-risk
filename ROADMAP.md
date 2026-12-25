@@ -146,3 +146,11 @@ reviewdog RDJSON and SonarQube after Azure. Default analysis stays offline.
 
 - [x] Day 85: Add `--rdjson` so reviewdog can ingest RDJSON with one diagnostic per risk (`high` is ERROR, `warn` is WARNING); a clean report is an empty diagnostics list, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
 - [x] Day 86: Add `--sonar` so SonarQube can ingest Generic Issue Import JSON with one issue per risk (`high` is CRITICAL, `warn` is MAJOR); a clean report is `{ "issues": [] }`, and an unknown payload is an INFO `unsupported_payload`; `--fail-on` still sets the exit code
+
+### Phase 14
+
+Visual Studio, GitLab SAST, and Bitbucket after SonarQube. Default analysis stays offline.
+
+- [x] Day 87: Add `--msbuild` so Visual Studio, Rider, or a VS Code problem matcher can parse `file(line,col): error CODE: reason` (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a message-level `unsupported_payload`; `--fail-on` still sets the exit code
+- [ ] Day 88: Add `--sast` so GitLab can ingest a SAST report with one vulnerability per risk (`high` is Critical, `warn` is Medium); a clean report is an empty `vulnerabilities` list, and an unknown payload is an Info-level `unsupported_payload`; `--fail-on` still sets the exit code
+- [ ] Day 89: Add `--bitbucket` so Bitbucket Code Insights can ingest a report with one annotation per risk (`high` is HIGH, `warn` is MEDIUM); a clean report is PASSED with empty annotations, and an unknown payload is a LOW `unsupported_payload`; `--fail-on` still sets the exit code

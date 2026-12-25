@@ -43,6 +43,7 @@ export * from './tap';
 export * from './azure';
 export * from './rdjson';
 export * from './sonar';
+export * from './msbuild';
 export * from './diff';
 export * from './risks';
 export * from './config';

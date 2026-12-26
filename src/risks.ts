@@ -25,6 +25,7 @@ import { SEAPORT_HIDDEN_GRANT_RISK } from './evm/seaport';
 import { LOOKSRARE_HIDDEN_GRANT_RISK } from './evm/looksrare';
 import { BLUR_HIDDEN_GRANT_RISK } from './evm/blur';
 import { SUDOSWAP_ZERO_MIN_OUTPUT_RISK } from './evm/sudoswap';
+import { UNISWAP_V2_ZERO_MIN_OUTPUT_RISK } from './evm/uniswapV2';
 import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
@@ -70,6 +71,7 @@ export const KNOWN_RISK_IDS = [
   LOOKSRARE_HIDDEN_GRANT_RISK,
   BLUR_HIDDEN_GRANT_RISK,
   SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
+  UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
   EIP7702_DELEGATION_RISK,
   EIP7702_BROAD_DELEGATE_RISK,
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -133,6 +135,7 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [LOOKSRARE_HIDDEN_GRANT_RISK]: 'warn',
     [BLUR_HIDDEN_GRANT_RISK]: 'warn',
     [SUDOSWAP_ZERO_MIN_OUTPUT_RISK]: 'warn',
+    [UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]: 'warn',
     [EIP7702_DELEGATION_RISK]: 'high',
     [EIP7702_BROAD_DELEGATE_RISK]: 'high',
     [NATIVE_VALUE_NONPAYABLE_CALL_RISK]: 'warn',
@@ -235,6 +238,8 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'An approval, permit, or operator grant is nested inside Blur extraParams or extraSignature, where wallets that only show the outer marketplace fill can hide the grant.',
   [SUDOSWAP_ZERO_MIN_OUTPUT_RISK]:
     'The Sudoswap sale sets a minimum output of zero, so the router accepts whatever price the pair quotes when it runs, including a price near nothing.',
+  [UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]:
+    'The Uniswap V2 swap sets amountOutMin to zero, so the router accepts whatever price the pair quotes when it runs, including a price near nothing.',
   [EIP7702_DELEGATION_RISK]:
     'The type-4 transaction designates a contract whose code will run in place of the sender EOA for later calls, until the designation is cleared.',
   [EIP7702_BROAD_DELEGATE_RISK]:

@@ -77,6 +77,7 @@ describe('example dataset file', () => {
       'oneinch_hidden_grant',
       'zeroex_hidden_grant',
       'seaport_hidden_grant',
+      'uniswap_v2_zero_min_output',
     ]) {
       expect(risks, id).toContain(id);
     }

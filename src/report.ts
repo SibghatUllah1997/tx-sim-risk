@@ -111,7 +111,10 @@ import {
   type SudoswapVariant,
 } from './evm/sudoswap';
 import {
+  UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
   decodeUniswapV2,
+  isUniswapV2NamedAddress,
+  uniswapV2AcceptsZeroOutput,
   type UniswapV2Decoded,
   type UniswapV2Side,
   type UniswapV2Variant,
@@ -2145,6 +2148,15 @@ function uniswapV2Report(
 ): JsonReport {
   const risks: string[] = [];
   const simulation = emptySimulation();
+  if (isUniswapV2NamedAddress(decoded.to)) {
+    pushUnique(risks, [
+      ...blocklistedSpenderRisks(decoded.to, options?.lists),
+      ...phishingSpenderRisks(decoded.to, options?.phishingIndex),
+    ]);
+  }
+  if (uniswapV2AcceptsZeroOutput(decoded)) {
+    pushUnique(risks, [UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]);
+  }
   const hop =
     decoded.path.length > 0
       ? `${decoded.path[0]} -> ${decoded.path[decoded.path.length - 1]}`

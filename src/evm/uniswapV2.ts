@@ -10,6 +10,9 @@ import { isHexString, isZeroAddress, stripHexPrefix } from './hex';
 /** Swap paths longer than this are rejected. */
 export const MAX_UNISWAP_V2_PATH = 16;
 
+/** Risk id when an exact-in swap accepts any output amount. */
+export const UNISWAP_V2_ZERO_MIN_OUTPUT_RISK = 'uniswap_v2_zero_min_output';
+
 /** Uniswap V2 Router02 on Ethereum mainnet. */
 export const UNISWAP_V2_ROUTER = '0x7a250d5630b4cf539739df2c5dacb4c659f2488d';
 

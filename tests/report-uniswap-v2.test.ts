@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { encodeFunctionData, parseAbi, type Hex } from 'viem';
 import {
+  PHISHING_SPENDER_RISK,
   UNISWAP_V2_SIGNATURES,
+  UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
   formatDetectedHeader,
   formatReportFooter,
   renderHtmlReport,
@@ -14,6 +16,7 @@ const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const DAI: Hex = '0x6b175474e89094c44da98b954eedeac495271d0f';
 const ME: Hex = '0x3333333333333333333333333333333333333333';
 const OTHER: Hex = '0x4444444444444444444444444444444444444444';
+const PHISHING: Hex = '0xbad0000000000000000000000000000000000001';
 const DEADLINE = 1_900_000_000n;
 
 const ABI = parseAbi([
@@ -182,5 +185,64 @@ describe('uniswap v2 reports', () => {
     expect(html).toContain(`<th>recipient</th><td>${OTHER}</td>`);
     expect(html).toContain('<th>minimum output</th><td>9</td>');
     expect(html).not.toContain('<script');
+  });
+
+  it('warns when an exact-in swap accepts any output', () => {
+    const report = generateJsonReport(
+      encode('swapExactTokensForETH', [100n, 0n, [DAI, WETH], ME, DEADLINE])
+    )!;
+    expect(report.type).toBe('uniswap_v2');
+    expect(report.risks).toEqual([UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+    expect(report.riskDetails[0].id).toBe(UNISWAP_V2_ZERO_MIN_OUTPUT_RISK);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('warns when exact-in ETH for tokens has a zero floor', () => {
+    const report = generateJsonReport(
+      encode('swapExactETHForTokens', [0n, [WETH, USDC], ME, DEADLINE])
+    )!;
+    expect(report.risks).toEqual([UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+  });
+
+  it('stays quiet for exact-out swaps and exact-in swaps with a floor', () => {
+    const floor = generateJsonReport(
+      encode('swapExactTokensForETH', [100n, 1n, [DAI, WETH], ME, DEADLINE])
+    )!;
+    expect(floor.risks).toEqual([]);
+    const exactOut = generateJsonReport(
+      encode('swapTokensForExactTokens', [0n, 80n, [DAI, USDC], ME, DEADLINE])
+    )!;
+    expect(exactOut.risks).toEqual([]);
+    expect(exactOut.severity).toBe('info');
+  });
+
+  it('flags a phishing-listed recipient', () => {
+    const report = generateJsonReport(
+      encode('swapExactTokensForTokens', [
+        10n,
+        9n,
+        [USDC, WETH],
+        PHISHING,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.type).toBe('uniswap_v2');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed recipient next to a zero floor', () => {
+    const report = generateJsonReport(
+      encode('swapExactTokensForETH', [100n, 0n, [DAI, WETH], PHISHING, DEADLINE])
+    )!;
+    expect(report.risks).toEqual([
+      PHISHING_SPENDER_RISK,
+      UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
+    ]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
   });
 });

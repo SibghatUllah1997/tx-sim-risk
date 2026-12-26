@@ -283,6 +283,7 @@ const WETH: Hex = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const UNISWAP_V2_ABI = parseAbi([
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
+  'function swapExactTokensForETH(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
 ]);
 const UNISWAP_V2_DEADLINE = 1_900_000_000n;
 
@@ -294,6 +295,18 @@ function uniswapV2ExactTokensForTokens(
   return encodeFunctionData({
     abi: UNISWAP_V2_ABI,
     functionName: 'swapExactTokensForTokens',
+    args: [amountIn, amountOutMin, [USDC, WETH], `0x${to}`, UNISWAP_V2_DEADLINE],
+  });
+}
+
+function uniswapV2ExactTokensForETH(
+  amountIn: bigint,
+  amountOutMin: bigint,
+  to: string
+): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V2_ABI,
+    functionName: 'swapExactTokensForETH',
     args: [amountIn, amountOutMin, [USDC, WETH], `0x${to}`, UNISWAP_V2_DEADLINE],
   });
 }
@@ -808,6 +821,12 @@ export function buildExampleDataset(): Dataset {
     evm('uniswap-v2-exact-tokens', 'Uniswap V2 swapExactTokensForTokens of 10 USDC for at least 9 WETH to a normal recipient.',
       uniswapV2ExactTokensForTokens(10n, 9n, RECIPIENT),
       { type: 'uniswap_v2', risks: [], severity: 'info' }),
+    evm('uniswap-v2-zero-min-output', 'Uniswap V2 swapExactTokensForETH of 10 USDC with amountOutMin zero.',
+      uniswapV2ExactTokensForETH(10n, 0n, RECIPIENT),
+      { type: 'uniswap_v2', risks: ['uniswap_v2_zero_min_output'], severity: 'warn' }),
+    evm('uniswap-v2-phishing-recipient', 'Uniswap V2 swapExactTokensForTokens whose recipient is on the phishing seed list.',
+      uniswapV2ExactTokensForTokens(10n, 9n, PHISHING_DRAINER),
+      { type: 'uniswap_v2', risks: ['phishing_spender'], severity: 'high' }),
     evm('erc20-plain-transfer', 'transfer() of 255 units from a named sender.',
       transfer(RECIPIENT, 'ff'),
       { type: 'erc20_transfer', risks: [], severity: 'info' },

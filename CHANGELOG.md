@@ -1,3 +1,8 @@
+## 2026-12-26
+
+- Decode Uniswap V2 Router swaps (`swapExactTokensForTokens`, `swapExactETHForTokens`, `swapExactTokensForETH`, the exact-out pair, and the fee-on-transfer variants) into `uniswap_v2` reports, with path, recipient, and amount limits in JSON, text, and HTML.
+- Flag exact-in swaps whose `amountOutMin` is zero (`uniswap_v2_zero_min_output`) and reuse phishing/block-list checks on the recipient. Marked Days 90–91 done.
+
 ## 2026-12-25
 
 - Add `--msbuild`: print Visual Studio / MSBuild diagnostics (`file(line,col): error CODE: reason`) so an editor or CI can list them. `high` is error, a clean report is empty, and an unknown payload is a message-level `unsupported_payload`.

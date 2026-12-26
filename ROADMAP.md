@@ -154,3 +154,11 @@ Visual Studio, GitLab SAST, and Bitbucket after SonarQube. Default analysis stay
 - [x] Day 87: Add `--msbuild` so Visual Studio, Rider, or a VS Code problem matcher can parse `file(line,col): error CODE: reason` (`high` is error, `warn` is warning); a clean report is empty, and an unknown payload is a message-level `unsupported_payload`; `--fail-on` still sets the exit code
 - [x] Day 88: Add `--sast` so GitLab can ingest a SAST report with one vulnerability per risk (`high` is Critical, `warn` is Medium); a clean report is an empty `vulnerabilities` list, and an unknown payload is an Info-level `unsupported_payload`; `--fail-on` still sets the exit code
 - [x] Day 89: Add `--bitbucket` so Bitbucket Code Insights can ingest a report with one annotation per risk (`high` is HIGH, `warn` is MEDIUM); a clean report is PASSED with empty annotations, and an unknown payload is a LOW `unsupported_payload`; `--fail-on` still sets the exit code
+
+### Phase 15
+
+Classic Uniswap V2 Router swaps after the marketplace and aggregator envelopes. Default analysis stays offline. Use existing audited libraries (`viem`, `@solana/web3.js`) and do not hand-roll cryptography.
+
+- [x] Day 90: Decode Uniswap V2 Router `swapExactTokensForTokens` / `swapExactETHForTokens` / `swapExactTokensForETH` (and the exact-out and fee-on-transfer variants) into `uniswap_v2` reports
+- [ ] Day 91: Flag swaps whose `amountOutMin` is zero, and recipients targeting phishing-listed addresses
+- [ ] Day 92: Decode `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) and flag phishing-listed `to` recipients

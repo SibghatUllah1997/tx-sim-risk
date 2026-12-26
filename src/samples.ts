@@ -68,6 +68,11 @@ const ONEINCH_SWAP_ABI = parseAbi([
 const ZEROEX_TRANSFORM_ABI = parseAbi([
   'function transformERC20(address inputToken, address outputToken, uint256 inputTokenAmount, uint256 minOutputTokenAmount, (uint32 deploymentNonce, bytes data)[] transformations)',
 ]);
+const UNISWAP_V2_SWAP_ABI = parseAbi([
+  'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
+]);
+const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as const;
+const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as const;
 const SEAPORT_FULFILL_SIG: string =
   'function fulfillAdvancedOrder(((address offerer, address zone, (uint8 itemType, address token, uint256 identifierOrCriteria, uint256 startAmount, uint256 endAmount)[] offer, (uint8 itemType, address token, uint256 identifierOrCriteria, uint256 startAmount, uint256 endAmount, address recipient)[] consideration, uint8 orderType, uint256 startTime, uint256 endTime, bytes32 zoneHash, uint256 salt, bytes32 conduitKey, uint256 totalOriginalConsiderationItems) parameters, uint120 numerator, uint120 denominator, bytes signature, bytes extraData) advancedOrder, (uint256 orderIndex, uint8 side, uint256 index, uint256 identifier, bytes32[] criteriaProof)[] criteriaResolvers, bytes32 fulfillerConduitKey, address recipient)';
 const SEAPORT_FULFILL_ABI = parseAbi([SEAPORT_FULFILL_SIG]) as Abi;
@@ -309,6 +314,23 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = Object.freeze([
             data: encodeApprove(UNISWAP_V2_ROUTER, 'f'.repeat(64)) as `0x${string}`,
           },
         ],
+      ],
+    }),
+  }),
+  Object.freeze({
+    id: 'uniswap-v2-exact-tokens',
+    title: 'Uniswap V2 exact-in token swap',
+    summary:
+      'swapExactTokensForTokens of 10 USDC for at least 9 WETH to a regular recipient.',
+    input: encodeFunctionData({
+      abi: UNISWAP_V2_SWAP_ABI,
+      functionName: 'swapExactTokensForTokens',
+      args: [
+        10n,
+        9n,
+        [USDC, WETH],
+        `0x${RECIPIENT}` as `0x${string}`,
+        1_900_000_000n,
       ],
     }),
   }),

@@ -279,6 +279,25 @@ function zeroExTransform(callData: Hex = '0x'): Hex {
   });
 }
 
+const WETH: Hex = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
+const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+const UNISWAP_V2_ABI = parseAbi([
+  'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
+]);
+const UNISWAP_V2_DEADLINE = 1_900_000_000n;
+
+function uniswapV2ExactTokensForTokens(
+  amountIn: bigint,
+  amountOutMin: bigint,
+  to: string
+): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V2_ABI,
+    functionName: 'swapExactTokensForTokens',
+    args: [amountIn, amountOutMin, [USDC, WETH], `0x${to}`, UNISWAP_V2_DEADLINE],
+  });
+}
+
 const SEAPORT_OFFERER: Hex = `0x${'11'.repeat(20)}`;
 const SEAPORT_ZONE: Hex = `0x${'22'.repeat(20)}`;
 const SEAPORT_ZONE_HASH: Hex = `0x${'ab'.repeat(32)}`;
@@ -786,6 +805,9 @@ export function buildExampleDataset(): Dataset {
     evm('seaport-fulfill-order', 'Seaport fulfillOrder of one ERC-721 for 10 wei to a normal recipient.',
       seaportFulfillOrder(),
       { type: 'seaport', risks: [], severity: 'info' }),
+    evm('uniswap-v2-exact-tokens', 'Uniswap V2 swapExactTokensForTokens of 10 USDC for at least 9 WETH to a normal recipient.',
+      uniswapV2ExactTokensForTokens(10n, 9n, RECIPIENT),
+      { type: 'uniswap_v2', risks: [], severity: 'info' }),
     evm('erc20-plain-transfer', 'transfer() of 255 units from a named sender.',
       transfer(RECIPIENT, 'ff'),
       { type: 'erc20_transfer', risks: [], severity: 'info' },

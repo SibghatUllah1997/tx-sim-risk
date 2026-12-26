@@ -47,6 +47,9 @@
       "$ref": "#/$defs/sudoswapReport"
     },
     {
+      "$ref": "#/$defs/uniswapV2Report"
+    },
+    {
       "$ref": "#/$defs/eip7702Report"
     },
     {
@@ -4812,6 +4815,170 @@
             },
             "payload": {
               "$ref": "#/$defs/sudoswapPayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "uniswapV2Variant": {
+      "type": "string",
+      "enum": [
+        "swapExactTokensForTokens",
+        "swapTokensForExactTokens",
+        "swapExactETHForTokens",
+        "swapTokensForExactETH",
+        "swapExactTokensForETH",
+        "swapETHForExactTokens",
+        "swapExactTokensForTokensSupportingFeeOnTransferTokens",
+        "swapExactETHForTokensSupportingFeeOnTransferTokens",
+        "swapExactTokensForETHSupportingFeeOnTransferTokens"
+      ]
+    },
+    "uniswapV2Side": {
+      "type": "string",
+      "enum": [
+        "exact_in",
+        "exact_out"
+      ]
+    },
+    "uniswapV2Token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "kind",
+        "label"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "kind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "label": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
+    "uniswapV2Payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "signature",
+        "side",
+        "tokenInIsEth",
+        "tokenOutIsEth",
+        "supportsFeeOnTransfer",
+        "amountIn",
+        "amountOutMin",
+        "amountOut",
+        "amountInMax",
+        "path",
+        "to",
+        "toKind",
+        "toLabel",
+        "deadline"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/uniswapV2Variant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "side": {
+          "$ref": "#/$defs/uniswapV2Side"
+        },
+        "tokenInIsEth": {
+          "type": "boolean"
+        },
+        "tokenOutIsEth": {
+          "type": "boolean"
+        },
+        "supportsFeeOnTransfer": {
+          "type": "boolean"
+        },
+        "amountIn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountOutMin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountOut": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountInMax": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/uniswapV2Token"
+          }
+        },
+        "to": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "toKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "toLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "deadline": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "uniswapV2Report": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "uniswap_v2"
+            },
+            "payload": {
+              "$ref": "#/$defs/uniswapV2Payload"
             }
           },
           "required": [

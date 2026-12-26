@@ -55,6 +55,7 @@ const REPORT_TYPES: readonly JsonReport['type'][] = [
   'oneinch',
   'zeroex',
   'seaport',
+  'uniswap_v2',
   'eip7702',
   'native_transfer',
   'erc20_transfer',

@@ -111,6 +111,12 @@ import {
   type SudoswapVariant,
 } from './evm/sudoswap';
 import {
+  decodeUniswapV2,
+  type UniswapV2Decoded,
+  type UniswapV2Side,
+  type UniswapV2Variant,
+} from './evm/uniswapV2';
+import {
   EIP7702_BROAD_DELEGATE_RISK,
   EIP7702_DELEGATION_RISK,
   hasEip7702BroadDelegate,
@@ -387,6 +393,12 @@ export type SudoswapSwapReport = {
   numItems: string | null;
   maxCost: string | null;
   minOutput: string | null;
+};
+
+export type UniswapV2TokenReport = {
+  address: string;
+  kind: AddressKind;
+  label: AddressLabel | null;
 };
 
 export type JsonReport =
@@ -682,6 +694,26 @@ export type JsonReport =
         tokenRecipient: SudoswapAddressReport | null;
         inputAmount: string | null;
         minOutput: string | null;
+        deadline: string;
+      };
+    })
+  | (ReportMeta & {
+      type: 'uniswap_v2';
+      payload: {
+        variant: UniswapV2Variant;
+        signature: string;
+        side: UniswapV2Side;
+        tokenInIsEth: boolean;
+        tokenOutIsEth: boolean;
+        supportsFeeOnTransfer: boolean;
+        amountIn: string | null;
+        amountOutMin: string | null;
+        amountOut: string | null;
+        amountInMax: string | null;
+        path: UniswapV2TokenReport[];
+        to: string;
+        toKind: AddressKind;
+        toLabel: AddressLabel | null;
         deadline: string;
       };
     })
@@ -2095,6 +2127,65 @@ function sudoswapReport(
   };
 }
 
+function uniswapV2TokenReport(
+  address: string,
+  options: ReportOptions | undefined
+): UniswapV2TokenReport {
+  const resolved = labeledKind(address, options);
+  return {
+    address,
+    kind: resolved.kind ?? 'unknown',
+    label: resolved.label,
+  };
+}
+
+function uniswapV2Report(
+  decoded: UniswapV2Decoded,
+  options: ReportOptions | undefined
+): JsonReport {
+  const risks: string[] = [];
+  const simulation = emptySimulation();
+  const hop =
+    decoded.path.length > 0
+      ? `${decoded.path[0]} -> ${decoded.path[decoded.path.length - 1]}`
+      : 'empty path';
+  const paid = decoded.tokenInIsEth
+    ? 'native ETH'
+    : decoded.amountIn != null
+      ? `${decoded.amountIn} tokens`
+      : 'tokens';
+  pushUnique(simulation.notes, [
+    decoded.side === 'exact_in'
+      ? `${decoded.variant} sells ${paid} through the Uniswap V2 router (${hop}).`
+      : `${decoded.variant} buys a fixed output through the Uniswap V2 router (${hop}).`,
+  ]);
+  const to = labeledKind(decoded.to, options);
+  return {
+    type: 'uniswap_v2',
+    payload: {
+      variant: decoded.variant,
+      signature: decoded.signature,
+      side: decoded.side,
+      tokenInIsEth: decoded.tokenInIsEth,
+      tokenOutIsEth: decoded.tokenOutIsEth,
+      supportsFeeOnTransfer: decoded.supportsFeeOnTransfer,
+      amountIn: decoded.amountIn?.toString() ?? null,
+      amountOutMin: decoded.amountOutMin?.toString() ?? null,
+      amountOut: decoded.amountOut?.toString() ?? null,
+      amountInMax: decoded.amountInMax?.toString() ?? null,
+      path: decoded.path.map((address) => uniswapV2TokenReport(address, options)),
+      to: decoded.to,
+      toKind: to.kind ?? 'unknown',
+      toLabel: to.label,
+      deadline: decoded.deadline.toString(),
+    },
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+    simulation,
+  };
+}
+
 function nestedCalldataReport(
   data: string,
   options: ReportOptions | undefined,
@@ -2664,6 +2755,11 @@ function generateJsonReportAt(
     return sudoswapReport(sudoswap, options);
   }
 
+  const uniswapV2 = decodeUniswapV2(data);
+  if (uniswapV2) {
+    return uniswapV2Report(uniswapV2, options);
+  }
+
   // Calls without a dedicated risk rule (transferFrom, safeTransferFrom,
   // batch transfers, ...) still get decoded through the generic ABI path.
   const generic = decodeCommonAbi(data);
@@ -3103,6 +3199,35 @@ export function formatSudoswapLines(
   return lines;
 }
 
+/** Path hops, recipient, and limits for a Uniswap V2 Router swap. */
+export function formatUniswapV2Lines(
+  report: Extract<JsonReport, { type: 'uniswap_v2' }>,
+  indent: string
+): string[] {
+  const p = report.payload;
+  const lines: string[] = [];
+  p.path.forEach((token, index) => {
+    const label = formatAddressLabel(token.label);
+    lines.push(
+      label
+        ? `${indent}Path [${index}] ${token.address} (${label})`
+        : `${indent}Path [${index}] ${token.address}`
+    );
+  });
+  const named = formatAddressLabel(p.toLabel);
+  lines.push(
+    named ? `${indent}Recipient: ${p.to} (${named})` : `${indent}Recipient: ${p.to}`
+  );
+  if (p.amountIn != null) lines.push(`${indent}Amount in: ${p.amountIn}`);
+  if (p.amountOutMin != null) {
+    lines.push(`${indent}Minimum output: ${p.amountOutMin}`);
+  }
+  if (p.amountOut != null) lines.push(`${indent}Amount out: ${p.amountOut}`);
+  if (p.amountInMax != null) lines.push(`${indent}Maximum input: ${p.amountInMax}`);
+  lines.push(`${indent}Deadline: ${p.deadline}`);
+  return lines;
+}
+
 /** One line per Blur sell/buy input, fees, and nested extra bytes. */
 export function formatBlurLines(
   report: Extract<JsonReport, { type: 'blur' }>,
@@ -3254,6 +3379,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       break;
     case 'sudoswap':
       lines.push(...formatSudoswapLines(report, ''));
+      break;
+    case 'uniswap_v2':
+      lines.push(...formatUniswapV2Lines(report, ''));
       break;
     case 'safe_exec': {
       lines.push(`Target kind: ${report.payload.targetKind}`);

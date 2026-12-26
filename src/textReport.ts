@@ -232,6 +232,17 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       lines.push(`Pairs: ${p.swaps.length}`);
       return lines;
     }
+    case 'uniswap_v2': {
+      const p = report.payload;
+      const lines = [`Detected: Uniswap V2 router ${p.signature}`];
+      lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
+      if (p.tokenInIsEth) lines.push('Pays: native ETH');
+      if (p.tokenOutIsEth) lines.push('Receives: native ETH');
+      if (p.supportsFeeOnTransfer) lines.push('Fee-on-transfer: yes');
+      lines.push(`Path: ${p.path.length} tokens`);
+      lines.push(`Recipient: ${p.to}`);
+      return lines;
+    }
     case 'zeroex': {
       const p = report.payload;
       const lines = [`Detected: 0x Exchange Proxy ${p.signature}`];

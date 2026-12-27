@@ -284,6 +284,8 @@ const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const UNISWAP_V2_ABI = parseAbi([
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
   'function swapExactTokensForETH(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
+  'function addLiquidity(address tokenA, address tokenB, uint256 amountADesired, uint256 amountBDesired, uint256 amountAMin, uint256 amountBMin, address to, uint256 deadline)',
+  'function removeLiquidityETH(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline)',
 ]);
 const UNISWAP_V2_DEADLINE = 1_900_000_000n;
 
@@ -308,6 +310,22 @@ function uniswapV2ExactTokensForETH(
     abi: UNISWAP_V2_ABI,
     functionName: 'swapExactTokensForETH',
     args: [amountIn, amountOutMin, [USDC, WETH], `0x${to}`, UNISWAP_V2_DEADLINE],
+  });
+}
+
+function uniswapV2AddLiquidity(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V2_ABI,
+    functionName: 'addLiquidity',
+    args: [USDC, WETH, 10n, 9n, 9n, 8n, `0x${to}`, UNISWAP_V2_DEADLINE],
+  });
+}
+
+function uniswapV2RemoveLiquidityETH(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V2_ABI,
+    functionName: 'removeLiquidityETH',
+    args: [USDC, 10n, 9n, 8n, `0x${to}`, UNISWAP_V2_DEADLINE],
   });
 }
 
@@ -826,6 +844,15 @@ export function buildExampleDataset(): Dataset {
       { type: 'uniswap_v2', risks: ['uniswap_v2_zero_min_output'], severity: 'warn' }),
     evm('uniswap-v2-phishing-recipient', 'Uniswap V2 swapExactTokensForTokens whose recipient is on the phishing seed list.',
       uniswapV2ExactTokensForTokens(10n, 9n, PHISHING_DRAINER),
+      { type: 'uniswap_v2', risks: ['phishing_spender'], severity: 'high' }),
+    evm('uniswap-v2-add-liquidity', 'Uniswap V2 addLiquidity of 10 USDC and 9 WETH to a normal recipient.',
+      uniswapV2AddLiquidity(RECIPIENT),
+      { type: 'uniswap_v2', risks: [], severity: 'info' }),
+    evm('uniswap-v2-remove-liquidity-eth', 'Uniswap V2 removeLiquidityETH of 10 LP tokens to a normal recipient.',
+      uniswapV2RemoveLiquidityETH(RECIPIENT),
+      { type: 'uniswap_v2', risks: [], severity: 'info' }),
+    evm('uniswap-v2-liquidity-phishing-recipient', 'Uniswap V2 addLiquidity whose LP recipient is on the phishing seed list.',
+      uniswapV2AddLiquidity(PHISHING_DRAINER),
       { type: 'uniswap_v2', risks: ['phishing_spender'], severity: 'high' }),
     evm('erc20-plain-transfer', 'transfer() of 255 units from a named sender.',
       transfer(RECIPIENT, 'ff'),

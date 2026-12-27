@@ -27,6 +27,7 @@ Features:
 - Decode Blur Exchange `execute`, recurse into extraParams and extraSignature, and flag hidden grants (`blur_hidden_grant`)
 - Decode Sudoswap router swaps (`swapETHForAnyNFTs`, `swapETHForSpecificNFTs`, `swapNFTsForToken`, `swapERC20ForSpecificNFTs`, and the two robust variants), flag sales that accept any output (`sudoswap_zero_min_output`), and check pairs and recipients against the phishing and block lists
 - Decode Uniswap V2 Router swaps (`swapExactTokensForTokens`, `swapExactETHForTokens`, `swapExactTokensForETH`, the exact-out pair, and the fee-on-transfer variants) into `uniswap_v2` reports, flag exact-in swaps that accept any output (`uniswap_v2_zero_min_output`), and check the recipient against the phishing and block lists
+- Decode Uniswap V2 Router `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) into the same `uniswap_v2` reports, and flag phishing-listed LP recipients
 - Parse EIP-7702 type-4 authorization lists and flag delegate designations, including any-chain (`chain_id = 0`) grants
 - Report raw txs with empty calldata as native ETH transfers, and flag ETH attached to a non-payable token or wallet call (`native_value_nonpayable_call`)
 - Decode ERC-721 / ERC-1155 setApprovalForAll and flag operator grants

@@ -1,3 +1,8 @@
+## 2026-12-27
+
+- Decode Uniswap V2 Router `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) into `uniswap_v2` reports, with pair tokens, LP amounts, and limits in JSON, text, and HTML.
+- Flag liquidity calls whose `to` recipient is on the phishing or block list (`phishing_spender`). Marked Day 92 done.
+
 ## 2026-12-26
 
 - Decode Uniswap V2 Router swaps (`swapExactTokensForTokens`, `swapExactETHForTokens`, `swapExactTokensForETH`, the exact-out pair, and the fee-on-transfer variants) into `uniswap_v2` reports, with path, recipient, and amount limits in JSON, text, and HTML.

@@ -429,4 +429,57 @@ describe('uniswap v2 liquidity reports', () => {
     expect(html).toContain('<th>liquidity</th><td>12</td>');
     expect(html).not.toContain('<script');
   });
+
+  it('flags a phishing-listed addLiquidity recipient', () => {
+    const report = generateJsonReport(
+      encode('addLiquidity', [
+        USDC,
+        DAI,
+        10n,
+        9n,
+        9n,
+        8n,
+        PHISHING,
+        DEADLINE,
+      ])
+    )!;
+    expect(report.type).toBe('uniswap_v2');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed removeLiquidityETH recipient', () => {
+    const report = generateJsonReport(
+      encode('removeLiquidityETH', [USDC, 80n, 10n, 2n, PHISHING, DEADLINE])
+    )!;
+    expect(report.type).toBe('uniswap_v2');
+    expect(report.payload.action).toBe('remove_liquidity');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed permit remove recipient', () => {
+    const report = generateJsonReport(
+      encode('removeLiquidityWithPermit', [
+        USDC,
+        DAI,
+        12n,
+        5n,
+        6n,
+        PHISHING,
+        DEADLINE,
+        true,
+        27,
+        PERMIT_R,
+        PERMIT_S,
+      ])
+    )!;
+    expect(report.type).toBe('uniswap_v2');
+    expect(report.payload.usesPermit).toBe(true);
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
 });

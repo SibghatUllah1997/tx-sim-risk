@@ -115,6 +115,7 @@ import {
   decodeUniswapV2,
   isUniswapV2NamedAddress,
   uniswapV2AcceptsZeroOutput,
+  type UniswapV2Action,
   type UniswapV2Decoded,
   type UniswapV2Side,
   type UniswapV2Variant,
@@ -705,15 +706,25 @@ export type JsonReport =
       payload: {
         variant: UniswapV2Variant;
         signature: string;
-        side: UniswapV2Side;
+        action: UniswapV2Action;
+        side: UniswapV2Side | null;
         tokenInIsEth: boolean;
         tokenOutIsEth: boolean;
         supportsFeeOnTransfer: boolean;
+        usesPermit: boolean;
         amountIn: string | null;
         amountOutMin: string | null;
         amountOut: string | null;
         amountInMax: string | null;
         path: UniswapV2TokenReport[];
+        tokenA: UniswapV2TokenReport | null;
+        tokenB: UniswapV2TokenReport | null;
+        amountADesired: string | null;
+        amountBDesired: string | null;
+        amountAMin: string | null;
+        amountBMin: string | null;
+        liquidity: string | null;
+        approveMax: boolean | null;
         to: string;
         toKind: AddressKind;
         toLabel: AddressLabel | null;
@@ -2142,6 +2153,41 @@ function uniswapV2TokenReport(
   };
 }
 
+function uniswapV2OptionalToken(
+  address: string | null,
+  options: ReportOptions | undefined
+): UniswapV2TokenReport | null {
+  if (!address) return null;
+  return uniswapV2TokenReport(address, options);
+}
+
+function uniswapV2SimulationNote(decoded: UniswapV2Decoded): string {
+  if (decoded.action === 'add_liquidity') {
+    const pair = decoded.tokenB
+      ? `${decoded.tokenA} / ${decoded.tokenB}`
+      : `${decoded.tokenA} / native ETH`;
+    return `${decoded.variant} deposits ${pair} into a Uniswap V2 pair through the router.`;
+  }
+  if (decoded.action === 'remove_liquidity') {
+    const pair = decoded.tokenB
+      ? `${decoded.tokenA} / ${decoded.tokenB}`
+      : `${decoded.tokenA} / native ETH`;
+    return `${decoded.variant} burns LP tokens and withdraws ${pair} through the Uniswap V2 router.`;
+  }
+  const hop =
+    decoded.path.length > 0
+      ? `${decoded.path[0]} -> ${decoded.path[decoded.path.length - 1]}`
+      : 'empty path';
+  const paid = decoded.tokenInIsEth
+    ? 'native ETH'
+    : decoded.amountIn != null
+      ? `${decoded.amountIn} tokens`
+      : 'tokens';
+  return decoded.side === 'exact_in'
+    ? `${decoded.variant} sells ${paid} through the Uniswap V2 router (${hop}).`
+    : `${decoded.variant} buys a fixed output through the Uniswap V2 router (${hop}).`;
+}
+
 function uniswapV2Report(
   decoded: UniswapV2Decoded,
   options: ReportOptions | undefined
@@ -2157,35 +2203,32 @@ function uniswapV2Report(
   if (uniswapV2AcceptsZeroOutput(decoded)) {
     pushUnique(risks, [UNISWAP_V2_ZERO_MIN_OUTPUT_RISK]);
   }
-  const hop =
-    decoded.path.length > 0
-      ? `${decoded.path[0]} -> ${decoded.path[decoded.path.length - 1]}`
-      : 'empty path';
-  const paid = decoded.tokenInIsEth
-    ? 'native ETH'
-    : decoded.amountIn != null
-      ? `${decoded.amountIn} tokens`
-      : 'tokens';
-  pushUnique(simulation.notes, [
-    decoded.side === 'exact_in'
-      ? `${decoded.variant} sells ${paid} through the Uniswap V2 router (${hop}).`
-      : `${decoded.variant} buys a fixed output through the Uniswap V2 router (${hop}).`,
-  ]);
+  pushUnique(simulation.notes, [uniswapV2SimulationNote(decoded)]);
   const to = labeledKind(decoded.to, options);
   return {
     type: 'uniswap_v2',
     payload: {
       variant: decoded.variant,
       signature: decoded.signature,
+      action: decoded.action,
       side: decoded.side,
       tokenInIsEth: decoded.tokenInIsEth,
       tokenOutIsEth: decoded.tokenOutIsEth,
       supportsFeeOnTransfer: decoded.supportsFeeOnTransfer,
+      usesPermit: decoded.usesPermit,
       amountIn: decoded.amountIn?.toString() ?? null,
       amountOutMin: decoded.amountOutMin?.toString() ?? null,
       amountOut: decoded.amountOut?.toString() ?? null,
       amountInMax: decoded.amountInMax?.toString() ?? null,
       path: decoded.path.map((address) => uniswapV2TokenReport(address, options)),
+      tokenA: uniswapV2OptionalToken(decoded.tokenA, options),
+      tokenB: uniswapV2OptionalToken(decoded.tokenB, options),
+      amountADesired: decoded.amountADesired?.toString() ?? null,
+      amountBDesired: decoded.amountBDesired?.toString() ?? null,
+      amountAMin: decoded.amountAMin?.toString() ?? null,
+      amountBMin: decoded.amountBMin?.toString() ?? null,
+      liquidity: decoded.liquidity?.toString() ?? null,
+      approveMax: decoded.approveMax,
       to: decoded.to,
       toKind: to.kind ?? 'unknown',
       toLabel: to.label,
@@ -3211,7 +3254,18 @@ export function formatSudoswapLines(
   return lines;
 }
 
-/** Path hops, recipient, and limits for a Uniswap V2 Router swap. */
+function formatUniswapV2TokenLine(
+  indent: string,
+  label: string,
+  token: UniswapV2TokenReport
+): string {
+  const named = formatAddressLabel(token.label);
+  return named
+    ? `${indent}${label} ${token.address} (${named})`
+    : `${indent}${label} ${token.address}`;
+}
+
+/** Path hops, pair tokens, recipient, and limits for a Uniswap V2 Router call. */
 export function formatUniswapV2Lines(
   report: Extract<JsonReport, { type: 'uniswap_v2' }>,
   indent: string
@@ -3219,13 +3273,14 @@ export function formatUniswapV2Lines(
   const p = report.payload;
   const lines: string[] = [];
   p.path.forEach((token, index) => {
-    const label = formatAddressLabel(token.label);
-    lines.push(
-      label
-        ? `${indent}Path [${index}] ${token.address} (${label})`
-        : `${indent}Path [${index}] ${token.address}`
-    );
+    lines.push(formatUniswapV2TokenLine(indent, `Path [${index}]`, token));
   });
+  if (p.tokenA) {
+    lines.push(formatUniswapV2TokenLine(indent, 'Token A:', p.tokenA));
+  }
+  if (p.tokenB) {
+    lines.push(formatUniswapV2TokenLine(indent, 'Token B:', p.tokenB));
+  }
   const named = formatAddressLabel(p.toLabel);
   lines.push(
     named ? `${indent}Recipient: ${p.to} (${named})` : `${indent}Recipient: ${p.to}`
@@ -3236,6 +3291,18 @@ export function formatUniswapV2Lines(
   }
   if (p.amountOut != null) lines.push(`${indent}Amount out: ${p.amountOut}`);
   if (p.amountInMax != null) lines.push(`${indent}Maximum input: ${p.amountInMax}`);
+  if (p.amountADesired != null) {
+    lines.push(`${indent}Amount A desired: ${p.amountADesired}`);
+  }
+  if (p.amountBDesired != null) {
+    lines.push(`${indent}Amount B desired: ${p.amountBDesired}`);
+  }
+  if (p.amountAMin != null) lines.push(`${indent}Amount A min: ${p.amountAMin}`);
+  if (p.amountBMin != null) lines.push(`${indent}Amount B min: ${p.amountBMin}`);
+  if (p.liquidity != null) lines.push(`${indent}Liquidity: ${p.liquidity}`);
+  if (p.approveMax != null) {
+    lines.push(`${indent}Approve max: ${p.approveMax ? 'yes' : 'no'}`);
+  }
   lines.push(`${indent}Deadline: ${p.deadline}`);
   return lines;
 }

@@ -13,10 +13,12 @@ import {
   decodeUniswapV2,
   isUniswapV2NamedAddress,
   uniswapV2AcceptsZeroOutput,
+  uniswapV2Action,
   uniswapV2Side,
   uniswapV2SupportsFeeOnTransfer,
   uniswapV2TokenInIsEth,
   uniswapV2TokenOutIsEth,
+  uniswapV2UsesPermit,
   type UniswapV2Variant,
 } from '../src/evm/uniswapV2';
 
@@ -28,6 +30,9 @@ const OTHER: Hex = '0x4444444444444444444444444444444444444444';
 const ZERO: Hex = '0x0000000000000000000000000000000000000000';
 const DEADLINE = 1_900_000_000n;
 
+const PERMIT_R: Hex = `0x${'11'.repeat(32)}`;
+const PERMIT_S: Hex = `0x${'22'.repeat(32)}`;
+
 const ABI = parseAbi([
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
   'function swapTokensForExactTokens(uint256 amountOut, uint256 amountInMax, address[] path, address to, uint256 deadline)',
@@ -38,6 +43,14 @@ const ABI = parseAbi([
   'function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
   'function swapExactETHForTokensSupportingFeeOnTransferTokens(uint256 amountOutMin, address[] path, address to, uint256 deadline)',
   'function swapExactTokensForETHSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
+  'function addLiquidity(address tokenA, address tokenB, uint256 amountADesired, uint256 amountBDesired, uint256 amountAMin, uint256 amountBMin, address to, uint256 deadline)',
+  'function addLiquidityETH(address token, uint256 amountTokenDesired, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline)',
+  'function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 amountAMin, uint256 amountBMin, address to, uint256 deadline)',
+  'function removeLiquidityETH(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline)',
+  'function removeLiquidityWithPermit(address tokenA, address tokenB, uint256 liquidity, uint256 amountAMin, uint256 amountBMin, address to, uint256 deadline, bool approveMax, uint8 v, bytes32 r, bytes32 s)',
+  'function removeLiquidityETHWithPermit(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline, bool approveMax, uint8 v, bytes32 r, bytes32 s)',
+  'function removeLiquidityETHSupportingFeeOnTransferTokens(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline)',
+  'function removeLiquidityETHWithPermitSupportingFeeOnTransferTokens(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline, bool approveMax, uint8 v, bytes32 r, bytes32 s)',
 ]);
 
 function encode(functionName: string, args: unknown[]): Hex {
@@ -76,7 +89,9 @@ describe('decodeUniswapV2', () => {
       ])
     )!;
     expect(decoded.variant).toBe('swapExactTokensForTokens');
+    expect(decoded.action).toBe('swap');
     expect(decoded.side).toBe('exact_in');
+    expect(decoded.usesPermit).toBe(false);
     expect(decoded.signature).toBe(UNISWAP_V2_SIGNATURES.swapExactTokensForTokens);
     expect(decoded.tokenInIsEth).toBe(false);
     expect(decoded.tokenOutIsEth).toBe(false);
@@ -214,6 +229,169 @@ describe('decodeUniswapV2', () => {
       )
     ).toThrow(/limit is 16/);
   });
+
+  it('decodes addLiquidity for two ERC-20s', () => {
+    const decoded = decodeUniswapV2(
+      encode('addLiquidity', [
+        USDC,
+        DAI,
+        1_000n,
+        900n,
+        990n,
+        880n,
+        OTHER,
+        DEADLINE,
+      ])
+    )!;
+    expect(decoded.variant).toBe('addLiquidity');
+    expect(decoded.action).toBe('add_liquidity');
+    expect(decoded.side).toBeNull();
+    expect(decoded.signature).toBe(UNISWAP_V2_SIGNATURES.addLiquidity);
+    expect(decoded.tokenInIsEth).toBe(false);
+    expect(decoded.tokenOutIsEth).toBe(false);
+    expect(decoded.supportsFeeOnTransfer).toBe(false);
+    expect(decoded.usesPermit).toBe(false);
+    expect(decoded.path).toEqual([]);
+    expect(decoded.amountIn).toBeNull();
+    expect(decoded.tokenA).toBe(USDC);
+    expect(decoded.tokenB).toBe(DAI);
+    expect(decoded.amountADesired).toBe(1_000n);
+    expect(decoded.amountBDesired).toBe(900n);
+    expect(decoded.amountAMin).toBe(990n);
+    expect(decoded.amountBMin).toBe(880n);
+    expect(decoded.liquidity).toBeNull();
+    expect(decoded.approveMax).toBeNull();
+    expect(decoded.to).toBe(OTHER);
+    expect(decoded.deadline).toBe(DEADLINE);
+  });
+
+  it('decodes addLiquidityETH', () => {
+    const decoded = decodeUniswapV2(
+      encode('addLiquidityETH', [USDC, 50n, 45n, 1n, ME, DEADLINE])
+    )!;
+    expect(decoded.variant).toBe('addLiquidityETH');
+    expect(decoded.action).toBe('add_liquidity');
+    expect(decoded.tokenInIsEth).toBe(true);
+    expect(decoded.tokenOutIsEth).toBe(false);
+    expect(decoded.tokenA).toBe(USDC);
+    expect(decoded.tokenB).toBeNull();
+    expect(decoded.amountADesired).toBe(50n);
+    expect(decoded.amountBDesired).toBeNull();
+    expect(decoded.amountAMin).toBe(45n);
+    expect(decoded.amountBMin).toBe(1n);
+    expect(decoded.to).toBe(ME);
+  });
+
+  it('decodes removeLiquidity for two ERC-20s', () => {
+    const decoded = decodeUniswapV2(
+      encode('removeLiquidity', [DAI, USDC, 100n, 40n, 30n, OTHER, DEADLINE])
+    )!;
+    expect(decoded.variant).toBe('removeLiquidity');
+    expect(decoded.action).toBe('remove_liquidity');
+    expect(decoded.side).toBeNull();
+    expect(decoded.tokenA).toBe(DAI);
+    expect(decoded.tokenB).toBe(USDC);
+    expect(decoded.liquidity).toBe(100n);
+    expect(decoded.amountADesired).toBeNull();
+    expect(decoded.amountAMin).toBe(40n);
+    expect(decoded.amountBMin).toBe(30n);
+    expect(decoded.approveMax).toBeNull();
+    expect(decoded.to).toBe(OTHER);
+  });
+
+  it('decodes removeLiquidityETH', () => {
+    const decoded = decodeUniswapV2(
+      encode('removeLiquidityETH', [USDC, 80n, 10n, 2n, ME, DEADLINE])
+    )!;
+    expect(decoded.variant).toBe('removeLiquidityETH');
+    expect(decoded.tokenOutIsEth).toBe(true);
+    expect(decoded.tokenInIsEth).toBe(false);
+    expect(decoded.tokenA).toBe(USDC);
+    expect(decoded.tokenB).toBeNull();
+    expect(decoded.liquidity).toBe(80n);
+    expect(decoded.amountAMin).toBe(10n);
+    expect(decoded.amountBMin).toBe(2n);
+  });
+
+  it('decodes removeLiquidityWithPermit and the ETH permit variants', () => {
+    const token = decodeUniswapV2(
+      encode('removeLiquidityWithPermit', [
+        USDC,
+        DAI,
+        12n,
+        5n,
+        6n,
+        OTHER,
+        DEADLINE,
+        true,
+        27,
+        PERMIT_R,
+        PERMIT_S,
+      ])
+    )!;
+    const eth = decodeUniswapV2(
+      encode('removeLiquidityETHWithPermit', [
+        USDC,
+        9n,
+        3n,
+        1n,
+        ME,
+        DEADLINE,
+        false,
+        28,
+        PERMIT_R,
+        PERMIT_S,
+      ])
+    )!;
+    const fee = decodeUniswapV2(
+      encode('removeLiquidityETHWithPermitSupportingFeeOnTransferTokens', [
+        DAI,
+        7n,
+        2n,
+        1n,
+        ME,
+        DEADLINE,
+        true,
+        27,
+        PERMIT_R,
+        PERMIT_S,
+      ])
+    )!;
+    expect(token.usesPermit).toBe(true);
+    expect(token.approveMax).toBe(true);
+    expect(token.liquidity).toBe(12n);
+    expect(token.to).toBe(OTHER);
+    expect(eth.usesPermit).toBe(true);
+    expect(eth.approveMax).toBe(false);
+    expect(eth.tokenOutIsEth).toBe(true);
+    expect(fee.usesPermit).toBe(true);
+    expect(fee.supportsFeeOnTransfer).toBe(true);
+    expect(fee.approveMax).toBe(true);
+    expect(fee.tokenOutIsEth).toBe(true);
+  });
+
+  it('marks the fee-on-transfer removeLiquidityETH variant', () => {
+    const decoded = decodeUniswapV2(
+      encode('removeLiquidityETHSupportingFeeOnTransferTokens', [
+        DAI,
+        4n,
+        1n,
+        1n,
+        OTHER,
+        DEADLINE,
+      ])
+    )!;
+    expect(decoded.supportsFeeOnTransfer).toBe(true);
+    expect(decoded.usesPermit).toBe(false);
+    expect(decoded.approveMax).toBeNull();
+    expect(decoded.tokenOutIsEth).toBe(true);
+    expect(decoded.liquidity).toBe(4n);
+  });
+
+  it('rejects truncated liquidity arguments', () => {
+    const data = encode('addLiquidityETH', [USDC, 1n, 1n, 1n, ME, DEADLINE]);
+    expect(() => decodeUniswapV2(data.slice(0, 10))).toThrow(/Malformed arguments/);
+  });
 });
 
 describe('uniswap v2 helpers', () => {
@@ -231,6 +409,22 @@ describe('uniswap v2 helpers', () => {
       )
     ).toBe(true);
     expect(uniswapV2SupportsFeeOnTransfer('swapExactTokensForETH')).toBe(false);
+    expect(uniswapV2Action('addLiquidity')).toBe('add_liquidity');
+    expect(uniswapV2Action('addLiquidityETH')).toBe('add_liquidity');
+    expect(uniswapV2Action('removeLiquidityETHWithPermit')).toBe(
+      'remove_liquidity'
+    );
+    expect(uniswapV2Action('swapExactTokensForTokens')).toBe('swap');
+    expect(uniswapV2Side('addLiquidity')).toBeNull();
+    expect(uniswapV2TokenInIsEth('addLiquidityETH')).toBe(true);
+    expect(uniswapV2TokenOutIsEth('removeLiquidityETH')).toBe(true);
+    expect(
+      uniswapV2SupportsFeeOnTransfer(
+        'removeLiquidityETHSupportingFeeOnTransferTokens'
+      )
+    ).toBe(true);
+    expect(uniswapV2UsesPermit('removeLiquidityWithPermit')).toBe(true);
+    expect(uniswapV2UsesPermit('removeLiquidityETH')).toBe(false);
   });
 
   it('treats the zero address as unnamed', () => {
@@ -256,5 +450,9 @@ describe('uniswap v2 helpers', () => {
     expect(uniswapV2AcceptsZeroOutput(floorIn)).toBe(false);
     expect(uniswapV2AcceptsZeroOutput(ethInZero)).toBe(true);
     expect(uniswapV2AcceptsZeroOutput(exactOut)).toBe(false);
+    const add = decodeUniswapV2(
+      encode('addLiquidity', [USDC, DAI, 1n, 1n, 0n, 0n, ME, DEADLINE])
+    )!;
+    expect(uniswapV2AcceptsZeroOutput(add)).toBe(false);
   });
 });

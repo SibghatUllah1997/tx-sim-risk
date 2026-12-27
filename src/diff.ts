@@ -242,6 +242,11 @@ function collectAmounts(
       set('amountOutMin', report.payload.amountOutMin);
       set('amountOut', report.payload.amountOut);
       set('amountInMax', report.payload.amountInMax);
+      set('amountADesired', report.payload.amountADesired);
+      set('amountBDesired', report.payload.amountBDesired);
+      set('amountAMin', report.payload.amountAMin);
+      set('amountBMin', report.payload.amountBMin);
+      set('liquidity', report.payload.liquidity);
       return;
     case 'oneinch':
       set('amount', report.payload.amount);

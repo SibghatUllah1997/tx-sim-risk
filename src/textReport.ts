@@ -235,11 +235,21 @@ export function formatDetectedHeader(report: JsonReport): string[] {
     case 'uniswap_v2': {
       const p = report.payload;
       const lines = [`Detected: Uniswap V2 router ${p.signature}`];
-      lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
-      if (p.tokenInIsEth) lines.push('Pays: native ETH');
-      if (p.tokenOutIsEth) lines.push('Receives: native ETH');
-      if (p.supportsFeeOnTransfer) lines.push('Fee-on-transfer: yes');
-      lines.push(`Path: ${p.path.length} tokens`);
+      if (p.action === 'swap') {
+        lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
+        if (p.tokenInIsEth) lines.push('Pays: native ETH');
+        if (p.tokenOutIsEth) lines.push('Receives: native ETH');
+        if (p.supportsFeeOnTransfer) lines.push('Fee-on-transfer: yes');
+        lines.push(`Path: ${p.path.length} tokens`);
+      } else {
+        lines.push(
+          `Action: ${p.action === 'add_liquidity' ? 'add liquidity' : 'remove liquidity'}`
+        );
+        if (p.tokenInIsEth) lines.push('Pays: native ETH');
+        if (p.tokenOutIsEth) lines.push('Receives: native ETH');
+        if (p.supportsFeeOnTransfer) lines.push('Fee-on-transfer: yes');
+        if (p.usesPermit) lines.push('Permit: yes');
+      }
       lines.push(`Recipient: ${p.to}`);
       return lines;
     }

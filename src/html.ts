@@ -338,15 +338,36 @@ function payloadRows(report: JsonReport): string[] {
     const rows = [
       row('variant', payload.variant),
       row('signature', payload.signature),
-      row('side', payload.side === 'exact_in' ? 'exact in' : 'exact out'),
+      row(
+        'action',
+        payload.action === 'swap'
+          ? 'swap'
+          : payload.action === 'add_liquidity'
+            ? 'add liquidity'
+            : 'remove liquidity'
+      ),
     ];
+    if (payload.side != null) {
+      rows.push(
+        row('side', payload.side === 'exact_in' ? 'exact in' : 'exact out')
+      );
+    }
     if (payload.tokenInIsEth) rows.push(row('pays', 'native ETH'));
     if (payload.tokenOutIsEth) rows.push(row('receives', 'native ETH'));
     if (payload.supportsFeeOnTransfer) rows.push(row('fee-on-transfer', 'yes'));
+    if (payload.usesPermit) rows.push(row('permit', 'yes'));
     payload.path.forEach((token, index) => {
       const label = token.label ? ` (${token.label.name})` : '';
       rows.push(row(`path ${index}`, `${token.address}${label}`));
     });
+    if (payload.tokenA) {
+      const label = payload.tokenA.label ? ` (${payload.tokenA.label.name})` : '';
+      rows.push(row('token A', `${payload.tokenA.address}${label}`));
+    }
+    if (payload.tokenB) {
+      const label = payload.tokenB.label ? ` (${payload.tokenB.label.name})` : '';
+      rows.push(row('token B', `${payload.tokenB.address}${label}`));
+    }
     rows.push(row('recipient', payload.to));
     if (payload.amountIn != null) rows.push(row('amount in', payload.amountIn));
     if (payload.amountOutMin != null) {
@@ -355,6 +376,22 @@ function payloadRows(report: JsonReport): string[] {
     if (payload.amountOut != null) rows.push(row('amount out', payload.amountOut));
     if (payload.amountInMax != null) {
       rows.push(row('maximum input', payload.amountInMax));
+    }
+    if (payload.amountADesired != null) {
+      rows.push(row('amount A desired', payload.amountADesired));
+    }
+    if (payload.amountBDesired != null) {
+      rows.push(row('amount B desired', payload.amountBDesired));
+    }
+    if (payload.amountAMin != null) {
+      rows.push(row('amount A min', payload.amountAMin));
+    }
+    if (payload.amountBMin != null) {
+      rows.push(row('amount B min', payload.amountBMin));
+    }
+    if (payload.liquidity != null) rows.push(row('liquidity', payload.liquidity));
+    if (payload.approveMax != null) {
+      rows.push(row('approve max', payload.approveMax ? 'yes' : 'no'));
     }
     rows.push(row('deadline', payload.deadline));
     return rows;

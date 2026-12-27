@@ -4835,7 +4835,23 @@
         "swapETHForExactTokens",
         "swapExactTokensForTokensSupportingFeeOnTransferTokens",
         "swapExactETHForTokensSupportingFeeOnTransferTokens",
-        "swapExactTokensForETHSupportingFeeOnTransferTokens"
+        "swapExactTokensForETHSupportingFeeOnTransferTokens",
+        "addLiquidity",
+        "addLiquidityETH",
+        "removeLiquidity",
+        "removeLiquidityETH",
+        "removeLiquidityWithPermit",
+        "removeLiquidityETHWithPermit",
+        "removeLiquidityETHSupportingFeeOnTransferTokens",
+        "removeLiquidityETHWithPermitSupportingFeeOnTransferTokens"
+      ]
+    },
+    "uniswapV2Action": {
+      "type": "string",
+      "enum": [
+        "swap",
+        "add_liquidity",
+        "remove_liquidity"
       ]
     },
     "uniswapV2Side": {
@@ -4871,15 +4887,25 @@
       "required": [
         "variant",
         "signature",
+        "action",
         "side",
         "tokenInIsEth",
         "tokenOutIsEth",
         "supportsFeeOnTransfer",
+        "usesPermit",
         "amountIn",
         "amountOutMin",
         "amountOut",
         "amountInMax",
         "path",
+        "tokenA",
+        "tokenB",
+        "amountADesired",
+        "amountBDesired",
+        "amountAMin",
+        "amountBMin",
+        "liquidity",
+        "approveMax",
         "to",
         "toKind",
         "toLabel",
@@ -4892,8 +4918,18 @@
         "signature": {
           "$ref": "#/$defs/nonEmptyString"
         },
+        "action": {
+          "$ref": "#/$defs/uniswapV2Action"
+        },
         "side": {
-          "$ref": "#/$defs/uniswapV2Side"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV2Side"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tokenInIsEth": {
           "type": "boolean"
@@ -4902,6 +4938,9 @@
           "type": "boolean"
         },
         "supportsFeeOnTransfer": {
+          "type": "boolean"
+        },
+        "usesPermit": {
           "type": "boolean"
         },
         "amountIn": {
@@ -4946,10 +4985,89 @@
         },
         "path": {
           "type": "array",
-          "minItems": 2,
           "items": {
             "$ref": "#/$defs/uniswapV2Token"
           }
+        },
+        "tokenA": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV2Token"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokenB": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV2Token"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountADesired": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountBDesired": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountAMin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountBMin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "liquidity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approveMax": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "to": {
           "$ref": "#/$defs/evmAddress"

@@ -138,23 +138,34 @@ async function readStdin(): Promise<string> {
   });
 }
 
-/** Exit status when a report meets the `--fail-on` level, so CI can gate on it. */
+/**
+ * Exit status when a report meets the `--fail-on` level, or when there is no
+ * report to judge, so CI can gate on it.
+ */
 const FAIL_ON_EXIT_CODE = 2;
 
 function exitCodeForReport(
   report: JsonReport | null | undefined,
   failOn: RiskSeverity | undefined
 ): number {
-  if (failOn === undefined || !report) return 0;
+  if (failOn === undefined) return 0;
+  // Nothing was checked, so this is not a pass.
+  if (!report) return FAIL_ON_EXIT_CODE;
   return severityAtLeast(report.severity, failOn) ? FAIL_ON_EXIT_CODE : 0;
 }
 
-/** For `--diff`: fail only when the candidate adds a risk at or above the level. */
+/**
+ * For `--diff`: fail when the candidate adds a risk at or above the level, or
+ * when the candidate could not be decoded at all.
+ */
 function exitCodeForDiff(
+  candidate: JsonReport | null,
   addedRisks: readonly string[],
   failOn: RiskSeverity | undefined
 ): number {
-  if (failOn === undefined || addedRisks.length === 0) return 0;
+  if (failOn === undefined) return 0;
+  if (!candidate) return FAIL_ON_EXIT_CODE;
+  if (addedRisks.length === 0) return 0;
   return severityAtLeast(highestSeverity(addedRisks), failOn)
     ? FAIL_ON_EXIT_CODE
     : 0;
@@ -460,7 +471,7 @@ async function main() {
       emitGithub(formatGithubDiffAnnotations(candidate, diff.addedRisks));
       if (wantHtml) {
         emit(renderHtmlTxDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantSarif) {
@@ -475,91 +486,91 @@ async function main() {
             onlyRiskIds: diff.addedRisks,
           })
         );
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantBitbucket) {
         emit(formatBitbucketDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantSast) {
         emit(formatSastDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantMsbuild) {
         emit(formatMsbuildDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantSonar) {
         emit(formatSonarDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantRdjson) {
         emit(formatRdjsonDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantAzure) {
         emit(formatAzureDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantTap) {
         emit(formatTapDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantTeamcity) {
         emit(formatTeamcityDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantGcc) {
         emit(formatGccDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantCodeQuality) {
         emit(formatCodeQualityDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantCheckstyle) {
         emit(formatCheckstyleDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantJunit) {
         emit(formatJunitDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantCsv) {
         emit(formatCsvDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantMarkdown) {
         emit(formatMarkdownDiff(diff));
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantJson) {
         printJson(diff);
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       if (wantSummary) {
         printLines([formatDiffSummaryLine(diff.addedRisks)]);
-        finish(exitCodeForDiff(diff.addedRisks, failOn));
+        finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
         return;
       }
       printLines(formatTxDiff(diff));
-      finish(exitCodeForDiff(diff.addedRisks, failOn));
+      finish(exitCodeForDiff(candidate, diff.addedRisks, failOn));
       return;
     } catch (err) {
       const message =

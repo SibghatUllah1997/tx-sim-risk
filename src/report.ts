@@ -18,7 +18,6 @@ import {
   decodeMulticall,
   MAX_MULTICALL_DEPTH,
   MULTICALL_BATCHED_GRANT_RISK,
-  MULTICALL_DEPTH_LIMIT_RISK,
   type MulticallDecoded,
   type MulticallVariant,
 } from './evm/multicall';
@@ -207,6 +206,12 @@ import {
   type SolanaCpiHit,
 } from './solana/cpi';
 import type { SuspiciousProgramEntry } from './solana/programs';
+import {
+  formatUncheckedLine,
+  nestedParts,
+  withCoverage,
+  type UncheckedCall,
+} from './coverage';
 import { formatLiveCallLine, type LiveCallResult } from './evm/liveCall';
 import {
   createDecoderRegistry,
@@ -289,6 +294,8 @@ type ReportMeta = {
   riskDetails: RiskDetail[];
   /** Highest severity among `risks`, or `info` when the list is empty. */
   severity: RiskSeverity;
+  /** Nested calls no rule looked at. Empty when everything was decoded. */
+  unchecked: UncheckedCall[];
   simulation: SimulationSnapshot;
   /** Present only when a live `eth_call` was requested with `--rpc`. */
   liveCall?: LiveCallResult;
@@ -877,6 +884,8 @@ export type UserOpCallReport = {
   value: string;
   data: string;
   report: JsonReport | null;
+  /** True when the call is nested past the depth limit. */
+  depthLimited: boolean;
 };
 
 /** One UserOperation inside an EntryPoint `handleOps` report. */
@@ -1023,27 +1032,36 @@ export type MulticallCallReport = {
   value: string | null;
   /** First four bytes of the inner calldata, or null when shorter. */
   selector: string | null;
+  data: string;
   /** Report for the inner calldata, or null when nothing decodes it. */
   report: JsonReport | null;
   /** True when the inner call is a batch nested past the depth limit. */
   depthLimited: boolean;
 };
 
+/** The fields every report shares. Wrappers fill `unchecked` in afterwards. */
+function metaFrom(risks: string[], simulation: SimulationSnapshot): ReportMeta {
+  return {
+    risks,
+    riskDetails: describeRisks(risks),
+    severity: highestSeverity(risks),
+    unchecked: [],
+    simulation,
+  };
+}
+
 function reportMeta(
   risks: string[],
   data: string,
   options?: ReportOptions
 ): ReportMeta {
-  return {
+  return metaFrom(
     risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation:
-      simulateCalldata(data, {
-        from: options?.from,
-        currentAllowance: options?.currentAllowance,
-      }) ?? emptySimulation(),
-  };
+    simulateCalldata(data, {
+      from: options?.from,
+      currentAllowance: options?.currentAllowance,
+    }) ?? emptySimulation()
+  );
 }
 
 function stringifyNullable(value: bigint | null): string | null {
@@ -1132,66 +1150,10 @@ function grantsAccess(report: JsonReport): boolean {
       return report.payload.amountDelta !== '0';
     case 'nft_setApprovalForAll':
       return report.payload.approved;
-    case 'multicall':
-      return report.payload.calls.some(
-        (call) => call.report != null && grantsAccess(call.report)
-      );
-    case 'erc4337_userop':
-      return report.payload.ops.some((op) =>
-        op.calls.some((call) => call.report != null && grantsAccess(call.report))
-      );
-    case 'eip7702':
-      return report.payload.innerReport != null && grantsAccess(report.payload.innerReport);
-    case 'safe_exec':
-      return (
-        report.payload.innerReport != null && grantsAccess(report.payload.innerReport)
-      );
-    case 'universal_router':
-      return report.payload.commands.some(
-        (command) => command.innerReport != null && grantsAccess(command.innerReport)
-      );
-    case 'cowswap':
-      return report.payload.interactions.some(
-        (item) => item.innerReport != null && grantsAccess(item.innerReport)
-      );
-    case 'oneinch':
-      return (
-        (report.payload.permitReport != null &&
-          grantsAccess(report.payload.permitReport)) ||
-        (report.payload.executorReport != null &&
-          grantsAccess(report.payload.executorReport))
-      );
-    case 'zeroex':
-      return (
-        (report.payload.callReport != null &&
-          grantsAccess(report.payload.callReport)) ||
-        report.payload.transformations.some(
-          (item) => item.innerReport != null && grantsAccess(item.innerReport)
-        )
-      );
-    case 'seaport':
-      return (
-        report.payload.extraReport != null &&
-        grantsAccess(report.payload.extraReport)
-      );
-    case 'looksrare':
-      return report.payload.fills.some(
-        (fill) =>
-          (fill.taker.additionalReport != null &&
-            grantsAccess(fill.taker.additionalReport)) ||
-          (fill.maker.additionalReport != null &&
-            grantsAccess(fill.maker.additionalReport))
-      );
-    case 'blur':
-      return [report.payload.sell, report.payload.buy].some(
-        (side) =>
-          (side.order.extraParamsReport != null &&
-            grantsAccess(side.order.extraParamsReport)) ||
-          (side.extraSignatureReport != null &&
-            grantsAccess(side.extraSignatureReport))
-      );
     default:
-      return false;
+      return nestedParts(report).some(
+        (part) => part.report != null && grantsAccess(part.report)
+      );
   }
 }
 
@@ -1226,15 +1188,12 @@ function multicallReport(
   const risks: string[] = [];
   const simulation = emptySimulation();
   let batchedGrant = false;
-  let depthLimited = false;
   const calls = decoded.calls.map((call, index): MulticallCallReport => {
     const hexBody = call.data.slice(2);
     const selector = hexBody.length >= 8 ? `0x${hexBody.slice(0, 8)}` : null;
     const tooDeep = depth + 1 >= MAX_MULTICALL_DEPTH && isBatch(call.data);
     let report: JsonReport | null = null;
-    if (tooDeep) {
-      depthLimited = true;
-    } else {
+    if (!tooDeep) {
       try {
         report = generateJsonReportAt(call.data, innerOptions, depth + 1);
       } catch {
@@ -1255,12 +1214,12 @@ function multicallReport(
       allowFailure: call.allowFailure,
       value: call.value != null ? call.value.toString() : null,
       selector,
+      data: call.data,
       report,
       depthLimited: tooDeep,
     };
   });
   if (batchedGrant) pushUnique(risks, [MULTICALL_BATCHED_GRANT_RISK]);
-  if (depthLimited) pushUnique(risks, [MULTICALL_DEPTH_LIMIT_RISK]);
   if (decoded.forwardsAsContract) {
     pushUnique(simulation.notes, [
       'Multicall3 makes each inner call as itself, so approvals and transfers act on the Multicall3 contract unless a smart account executes the batch on your behalf.',
@@ -1277,10 +1236,7 @@ function multicallReport(
       totalValue: decoded.totalValue.toString(),
       calls,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1356,10 +1312,7 @@ function safeExecReport(
       innerReport,
       depthLimited: tooDeep,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1385,10 +1338,7 @@ function permit2ReportFromDecoded(
   return {
     type: 'permit2',
     payload: permit2Payload(decoded, options),
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1399,16 +1349,16 @@ function universalRouterReport(
 ): JsonReport {
   const risks: string[] = [];
   const simulation = emptySimulation();
-  let depthLimited = false;
   const commands = decoded.commands.map((command): UniversalRouterCommandReport => {
     const tooDeep =
       command.nested != null && depth + 1 >= MAX_MULTICALL_DEPTH;
-    if (tooDeep) depthLimited = true;
     let innerReport: JsonReport | null = null;
     if (command.permit2) {
       innerReport = permit2ReportFromDecoded(command.permit2, options);
     } else if (command.nested && !tooDeep) {
-      innerReport = universalRouterReport(command.nested, options, depth + 1);
+      innerReport = withCoverage(
+        universalRouterReport(command.nested, options, depth + 1)
+      );
     }
     if (innerReport) {
       pushUnique(risks, innerReport.risks);
@@ -1447,7 +1397,6 @@ function universalRouterReport(
       depthLimited: tooDeep,
     };
   });
-  if (depthLimited) pushUnique(risks, [MULTICALL_DEPTH_LIMIT_RISK]);
   pushUnique(simulation.notes, [
     'Universal Router runs each command in order as the router contract. Token pulls use Permit2 when payerIsUser is set.',
   ]);
@@ -1459,10 +1408,7 @@ function universalRouterReport(
       deadline: stringifyNullable(decoded.deadline),
       commands,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1579,10 +1525,7 @@ function cowswapReport(
       orderUid: decoded.orderUid,
       signed: decoded.signed,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1735,10 +1678,7 @@ function zeroExReport(
       callReport: callNested.report,
       callDepthLimited: callNested.depthLimited,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1875,10 +1815,7 @@ function seaportReport(
       extraReport: extraNested.report,
       extraDepthLimited: extraNested.depthLimited,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -1993,10 +1930,7 @@ function looksrareReport(
       affiliateLabel: affiliate.label,
       isAtomic: decoded.isAtomic,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2098,10 +2032,7 @@ function blurReport(
       sell,
       buy,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2171,10 +2102,7 @@ function sudoswapReport(
       minOutput: decoded.minOutput?.toString() ?? null,
       deadline: decoded.deadline.toString(),
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2271,10 +2199,7 @@ function uniswapV2Report(
       toLabel: to.label,
       deadline: decoded.deadline.toString(),
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2342,10 +2267,7 @@ function uniswapV3Report(
       recipientLabel: recipient.label,
       deadline: decoded.deadline?.toString() ?? null,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2485,10 +2407,7 @@ function oneInchReport(
       permitDepthLimited: permitNested.depthLimited,
       executorDepthLimited: executorNested.depthLimited,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2520,7 +2439,8 @@ function userOpReport(
     };
     const calls: UserOpCallReport[] = op.innerCalls.map((call) => {
       let report: JsonReport | null = null;
-      if (depth + 1 < MAX_MULTICALL_DEPTH) {
+      const tooDeep = call.data !== '0x' && depth + 1 >= MAX_MULTICALL_DEPTH;
+      if (!tooDeep) {
         try {
           report = generateJsonReportAt(call.data, innerOptions, depth + 1);
         } catch {
@@ -2537,6 +2457,7 @@ function userOpReport(
         value: call.value.toString(),
         data: call.data,
         report,
+        depthLimited: tooDeep,
       };
     });
     return {
@@ -2567,10 +2488,7 @@ function userOpReport(
       beneficiary: decoded.beneficiary,
       ops,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2612,10 +2530,7 @@ function nativeTransferReport(
       recipientLabel: labelFor(tx.to, options),
       isToZeroAddress: toZero,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2704,10 +2619,7 @@ function eip7702Report(
       })),
       innerReport,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation,
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -2727,6 +2639,15 @@ export function generateJsonReport(
 }
 
 function generateJsonReportAt(
+  data: string,
+  options: ReportOptions | undefined,
+  depth: number
+): JsonReport | null {
+  const report = decodeCalldataAt(data, options, depth);
+  return report && withCoverage(report);
+}
+
+function decodeCalldataAt(
   data: string,
   options: ReportOptions | undefined,
   depth: number
@@ -2971,10 +2892,7 @@ function solanaReport(
       splTokenInstructions,
       suspiciousCpi,
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation: emptySimulation(),
+    ...metaFrom(risks, emptySimulation()),
   };
 }
 
@@ -3717,6 +3635,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       );
     }
   }
+  for (const item of report.unchecked) {
+    lines.push(`Not checked: ${formatUncheckedLine(item)}`);
+  }
   for (const balance of report.simulation.balances) {
     lines.push(
       `Balance delta (${balance.account}): ${formatSignedDelta(balance.delta)}`
@@ -3760,10 +3681,7 @@ export function pluginDecodeReport(
       summary: spec.summary,
       fields: spec.fields ?? {},
     },
-    risks,
-    riskDetails: describeRisks(risks),
-    severity: highestSeverity(risks),
-    simulation: emptySimulation(),
+    ...metaFrom(risks, emptySimulation()),
   };
 }
 
@@ -3779,7 +3697,7 @@ export const EVM_DECODER: ChainDecoderPlugin<JsonReport> = defineChainDecoder({
     try {
       const type4 = parseEip7702(input);
       if (type4) {
-        return eip7702Report(type4, reportOptions, 0);
+        return withCoverage(eip7702Report(type4, reportOptions, 0));
       }
     } catch {
       // Malformed type-4 bytes fall through like other typed prefixes.

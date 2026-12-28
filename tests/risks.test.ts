@@ -36,6 +36,7 @@ import {
   SOLANA_ATA_MISMATCH_RISK,
   SOLANA_SUSPICIOUS_CPI_RISK,
   SOLANA_AUTHORITY_CHANGE_RISK,
+  UNCHECKED_CALL_RISK,
   UNLIMITED_APPROVAL_RISK,
   describeRisks,
   highestSeverity,
@@ -80,6 +81,7 @@ describe('risk reason catalog', () => {
         EIP7702_BROAD_DELEGATE_RISK,
         NATIVE_VALUE_NONPAYABLE_CALL_RISK,
         LIVE_CALL_REVERTED_RISK,
+        UNCHECKED_CALL_RISK,
       ].sort()
     );
     expect(new Set(KNOWN_RISK_IDS).size).toBe(KNOWN_RISK_IDS.length);

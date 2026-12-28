@@ -6,6 +6,7 @@ import {
   MULTICALL_BATCHED_GRANT_RISK,
   MULTICALL_DEPTH_LIMIT_RISK,
   PHISHING_SPENDER_RISK,
+  UNCHECKED_CALL_RISK,
   UNLIMITED_APPROVAL_RISK,
   createAddressKindMap,
   formatDetectedHeader,
@@ -119,7 +120,7 @@ describe('multicall reports', () => {
       ['0xdeadbeef', null],
       [null, null],
     ]);
-    expect(report.risks).toEqual([]);
+    expect(report.risks).toEqual([UNCHECKED_CALL_RISK]);
     expect(isValidReport(report)).toBe(true);
   });
 

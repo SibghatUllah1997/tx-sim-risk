@@ -40,6 +40,12 @@ describe('CLI e2e: --fail-on', () => {
     expect(runCli([CLEAN, '--fail-on', 'info']).status).toBe(2);
   });
 
+  it('fails on a payload it could not decode', () => {
+    expect(runCli(['0xdeadbeef', '--fail-on', 'high']).status).toBe(2);
+    expect(runCli(['--diff', CLEAN, '0xdeadbeef', '--fail-on', 'high']).status).toBe(2);
+    expect(runCli(['0xdeadbeef']).status).toBe(0);
+  });
+
   it('exits 1 with a clear message for a bad level', () => {
     const res = runCli([HIGH, '--fail-on', 'severe']);
     expect(res.status).toBe(1);

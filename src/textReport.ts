@@ -416,10 +416,10 @@ export function formatPlainTextReport(report: JsonReport): string[] {
 /**
  * One greppable line for CI logs: the report severity, the number of risks,
  * then their ids. A clean report is `info 0 risks`. A payload no decoder
- * claims is `unknown 0 risks`.
+ * claims is `unknown, not checked`.
  */
 export function formatSummaryLine(report: JsonReport | null): string {
-  if (!report) return 'unknown 0 risks';
+  if (!report) return 'unknown, not checked';
   const count = report.risks.length;
   const noun = count === 1 ? 'risk' : 'risks';
   const head = `${report.severity} ${count} ${noun}`;
@@ -441,8 +441,10 @@ export function formatBatchSummaryLines(
   const reportNoun = n === 1 ? 'report' : 'reports';
   const riskCount = allRisks.length;
   const riskNoun = riskCount === 1 ? 'risk' : 'risks';
+  const missed = reports.filter((report) => report == null).length;
+  const tail = missed > 0 ? `, ${missed} not checked` : '';
   lines.push(
-    `batch ${n} ${reportNoun}, worst ${highestSeverity(allRisks)}, ${riskCount} ${riskNoun}`
+    `batch ${n} ${reportNoun}, worst ${highestSeverity(allRisks)}, ${riskCount} ${riskNoun}${tail}`
   );
   return lines;
 }

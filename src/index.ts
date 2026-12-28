@@ -48,6 +48,12 @@ export * from './sonar';
 export * from './msbuild';
 export * from './sast';
 export * from './bitbucket';
+export {
+  findUncheckedCalls,
+  formatUncheckedLine,
+  type UncheckedCall,
+  type UncheckedReason,
+} from './coverage';
 export * from './diff';
 export * from './risks';
 export * from './config';

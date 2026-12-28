@@ -31,7 +31,7 @@ describe('formatSummaryLine', () => {
   });
 
   it('reports a payload no decoder claims as unknown', () => {
-    expect(formatSummaryLine(null)).toBe('unknown 0 risks');
+    expect(formatSummaryLine(null)).toBe('unknown, not checked');
   });
 });
 
@@ -42,8 +42,8 @@ describe('formatBatchSummaryLines', () => {
     const lines = formatBatchSummaryLines([high, warn, null]);
     expect(lines[0]).toBe('1 high 1 risk: unlimited_approval');
     expect(lines[1]).toBe('2 warn 1 risk: burn_to_zero_address');
-    expect(lines[2]).toBe('3 unknown 0 risks');
-    expect(lines[3]).toBe('batch 3 reports, worst high, 2 risks');
+    expect(lines[2]).toBe('3 unknown, not checked');
+    expect(lines[3]).toBe('batch 3 reports, worst high, 2 risks, 1 not checked');
   });
 });
 

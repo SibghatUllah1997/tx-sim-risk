@@ -35,9 +35,10 @@ Features:
 - Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs
 - Classify spenders/operators as EOA, contract, or unknown (bytecode or known-contract map)
 - Label well-known routers, bridges, and tokens in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, common L1 bridges)
+- Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone, and Solana instructions are not covered yet
 - Human-readable reason strings for each risk id (JSON `riskDetails` and CLI footer)
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
-- info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level
+- info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level or the payload could not be decoded
 - `--summary` prints one greppable line (`high 1 risk: unlimited_approval`); with `--diff` it lists only the risks the candidate adds
 - `--ignore <ids>` leaves known, accepted risk ids (comma-separated) out of the report, so `--summary` and `--fail-on` only see what is left; an unknown id is an error
 - `--ignore-file <path>` reads the same ids from a file, one per line with `#` comments, so a team can keep its accepted risks in version control (it adds to `--ignore`; a missing file, a typo, or a file with no ids is an error)
@@ -48,7 +49,7 @@ Features:
 - `--input-file <path>` reads hex calldata, a raw EVM tx, or a Solana tx from a file (a missing, empty, or invalid file is an error); two files work with `--diff`
 - `--batch-file <path>` analyzes many payloads from one file (one per line, `#` comments). Several `--input-file` / `--data` values without `--diff` are also a batch. JSON is an array, `--summary` numbers each line, and `--fail-on` uses the worst report
 - `--quiet` prints nothing to stdout, so a CI log stays clean; `--fail-on` still sets the exit code, errors still go to stderr, and `--output` still writes the report
-- `--strict` exits 1 when a payload is not a supported call (instead of a soft unknown report); in a batch, any unknown item fails the run
+- `--strict` exits 1 when a payload is not a supported call (with or without `--fail-on`); in a batch, any unknown item fails the run
 - `--jsonl` prints compact JSON, one object per line; a batch is NDJSON instead of a wrapping array, so a pipe or CI log can process each payload on its own
 - `--github` prints GitHub Actions workflow commands on stderr for each finding (`::error` / `::warning` / `::notice`); `--quiet` still keeps stdout empty, and `--diff` annotates only new risks
 - `--markdown` prints a Markdown findings table (severity, id, reason) for a job summary or a PR comment; a batch is numbered sections, and `--diff` tables only new risks
@@ -277,6 +278,7 @@ Example output:
     }
   ],
   "severity": "high",
+  "unchecked": [],
   "simulation": {
     "balances": [],
     "allowances": [

@@ -170,3 +170,14 @@ Uniswap V3 SwapRouter after the V2 router. Default analysis stays offline. Use e
 - [x] Day 93: Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, including packed multi-hop paths
 - [ ] Day 94: Flag exact-in swaps whose `amountOutMinimum` is zero, and recipients targeting phishing-listed addresses
 - [ ] Day 95: Decode SwapRouter02 `multicall` wrapping of those swaps, plus `unwrapWETH9` / `sweepToken` / `refundETH`, and flag phishing-listed recipients
+
+### Phase 17
+
+Finish v1. The decoder list is long enough; the gaps are in what a report promises. No new output formats and no new protocol envelopes until these are done.
+
+- [x] Never report a wrapper as clean when it carries a call nobody decoded or opened (`unchecked_call`, the depth limit for every wrapper, `--fail-on` on an unknown payload)
+- [ ] Treat a near-max allowance as unlimited, and check the target and recipient of every call, not only spenders
+- [ ] Read EIP-712 typed data: ERC-20 permits, Permit2, and Seaport orders are signed off-chain and never reach a calldata decoder
+- [ ] Solana: SPL approvals, account closes, System transfers and assigns, and accounts that only resolve through a lookup table
+- [ ] Real mainnet transactions as fixtures, with their hashes
+- [ ] Keep the text, JSON, SARIF, Markdown, and GitHub outputs and drop the near-duplicates; rewrite the README around what the tool checks and what it cannot

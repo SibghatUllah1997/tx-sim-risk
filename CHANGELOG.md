@@ -1,3 +1,9 @@
+## 2026-12-29
+
+- Raise `unchecked_call` when a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction carries a call no decoder recognizes. These used to come out as `info 0 risks`, for example a Safe calling `enableModule`. Reports list each one in `unchecked`, with its path, target, and selector.
+- Raise `multicall_depth_limit` for every wrapper that hits the nesting limit, not only nested multicalls. Four Safes around an unlimited approval no longer look clean.
+- `--fail-on` now exits 2 for a payload that could not be decoded, and `--summary` prints `unknown, not checked` for it.
+
 ## 2026-12-28
 
 - Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, with packed multi-hop paths, pool fees, and amount limits in JSON, text, and HTML.

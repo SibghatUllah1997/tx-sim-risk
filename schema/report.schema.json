@@ -193,6 +193,48 @@
         }
       }
     },
+    "uncheckedCall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason",
+        "target",
+        "selector"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "not_decoded",
+            "too_deep"
+          ]
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/selector"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "balanceDelta": {
       "type": "object",
       "additionalProperties": false,
@@ -395,6 +437,7 @@
         "risks",
         "riskDetails",
         "severity",
+        "unchecked",
         "simulation"
       ],
       "properties": {
@@ -409,6 +452,12 @@
         },
         "severity": {
           "$ref": "#/$defs/severity"
+        },
+        "unchecked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/uncheckedCall"
+          }
         },
         "simulation": {
           "$ref": "#/$defs/simulation"
@@ -689,6 +738,7 @@
         "allowFailure",
         "value",
         "selector",
+        "data",
         "report",
         "depthLimited"
       ],
@@ -731,6 +781,9 @@
               "type": "null"
             }
           ]
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
         },
         "report": {
           "anyOf": [
@@ -819,7 +872,8 @@
         "target",
         "value",
         "data",
-        "report"
+        "report",
+        "depthLimited"
       ],
       "properties": {
         "target": {
@@ -847,6 +901,9 @@
               "type": "null"
             }
           ]
+        },
+        "depthLimited": {
+          "type": "boolean"
         }
       }
     },

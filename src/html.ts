@@ -7,6 +7,7 @@ import {
 } from './report';
 import type { SimulationSnapshot } from './sim';
 import { formatLiveCallLine } from './evm/liveCall';
+import { formatUncheckedLine } from './coverage';
 import { highestSeverity } from './risks';
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
@@ -628,6 +629,15 @@ export type HtmlReportExtras = {
   preambleHtml?: string;
 };
 
+/** The calls nobody decoded, or an empty string when there are none. */
+function uncheckedHtml(report: JsonReport, heading: 'h2' | 'h3'): string {
+  if (report.unchecked.length === 0) return '';
+  const items = report.unchecked
+    .map((item) => `<li>${escapeHtml(formatUncheckedLine(item))}</li>`)
+    .join('');
+  return `<${heading}>Not checked</${heading}>\n<ul>${items}</ul>`;
+}
+
 /**
  * Render a JSON report as one self-contained HTML page: no scripts, no
  * external assets, and every dynamic value HTML-escaped.
@@ -670,6 +680,7 @@ export function renderHtmlReport(
     `<table>${payloadRows(report).join('')}</table>`,
     '<h2>Risks</h2>',
     risks,
+    uncheckedHtml(report, 'h2'),
     '<h2>Simulation</h2>',
     simHtml,
     report.liveCall
@@ -702,6 +713,7 @@ function reportArticleInner(report: JsonReport): string[] {
     `<table>${payloadRows(report).join('')}</table>`,
     '<h3>Risks</h3>',
     risks,
+    uncheckedHtml(report, 'h3'),
     '<h3>Simulation</h3>',
     simHtml,
     report.liveCall

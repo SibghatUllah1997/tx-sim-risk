@@ -43,6 +43,9 @@ export const UNLIMITED_APPROVAL_RISK = 'unlimited_approval';
 /** Risk id emitted when an ERC-20 transfer sends tokens to the zero address. */
 export const BURN_TO_ZERO_ADDRESS_RISK = 'burn_to_zero_address';
 
+/** Risk id emitted when a wrapper carries a call that no decoder claims. */
+export const UNCHECKED_CALL_RISK = 'unchecked_call';
+
 export const KNOWN_RISK_IDS = [
   UNLIMITED_APPROVAL_RISK,
   BURN_TO_ZERO_ADDRESS_RISK,
@@ -76,6 +79,7 @@ export const KNOWN_RISK_IDS = [
   EIP7702_BROAD_DELEGATE_RISK,
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
   LIVE_CALL_REVERTED_RISK,
+  UNCHECKED_CALL_RISK,
 ] as const;
 
 export type KnownRiskId = (typeof KNOWN_RISK_IDS)[number];
@@ -140,6 +144,7 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [EIP7702_BROAD_DELEGATE_RISK]: 'high',
     [NATIVE_VALUE_NONPAYABLE_CALL_RISK]: 'warn',
     [LIVE_CALL_REVERTED_RISK]: 'warn',
+    [UNCHECKED_CALL_RISK]: 'warn',
   });
 
 /**
@@ -211,7 +216,7 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
   [MULTICALL_BATCHED_GRANT_RISK]:
     'An approval, permit, or operator grant is bundled inside a multicall batch, where wallets that only show the outer call can hide it.',
   [MULTICALL_DEPTH_LIMIT_RISK]:
-    'The batch nests further multicalls deeper than the analyzer follows, so some inner calls were not checked.',
+    'The transaction nests calls deeper than the analyzer follows, so some inner calls were not checked.',
   [ERC4337_PAYMASTER_RISK]:
     'The UserOperation names a paymaster, so a third party sponsors gas and can apply its own policy to whether the operation is included.',
   [ERC4337_CALLDATA_APPROVAL_RISK]:
@@ -248,6 +253,8 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'The transaction sends native ETH with a call that the token or wallet standard defines as non-payable, so a genuine contract would revert and the value is either a mistake or the target is not what it claims.',
   [LIVE_CALL_REVERTED_RISK]:
     'A live eth_call of this transaction against the configured RPC reverted, so sending it as-is would fail and still cost gas.',
+  [UNCHECKED_CALL_RISK]:
+    'The transaction makes at least one inner call that no decoder recognizes, so nothing here says whether that call is safe.',
 });
 
 export function isKnownRiskId(id: string): id is KnownRiskId {

@@ -162,3 +162,11 @@ Classic Uniswap V2 Router swaps after the marketplace and aggregator envelopes. 
 - [x] Day 90: Decode Uniswap V2 Router `swapExactTokensForTokens` / `swapExactETHForTokens` / `swapExactTokensForETH` (and the exact-out and fee-on-transfer variants) into `uniswap_v2` reports
 - [x] Day 91: Flag swaps whose `amountOutMin` is zero, and recipients targeting phishing-listed addresses
 - [x] Day 92: Decode `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) and flag phishing-listed `to` recipients
+
+### Phase 16
+
+Uniswap V3 SwapRouter after the V2 router. Default analysis stays offline. Use existing audited libraries (`viem`, `@solana/web3.js`) and do not hand-roll cryptography.
+
+- [ ] Day 93: Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, including packed multi-hop paths
+- [ ] Day 94: Flag exact-in swaps whose `amountOutMinimum` is zero, and recipients targeting phishing-listed addresses
+- [ ] Day 95: Decode SwapRouter02 `multicall` wrapping of those swaps, plus `unwrapWETH9` / `sweepToken` / `refundETH`, and flag phishing-listed recipients

@@ -25,6 +25,7 @@ export * from './evm/looksrare';
 export * from './evm/blur';
 export * from './evm/sudoswap';
 export * from './evm/uniswapV2';
+export * from './evm/uniswapV3';
 export * from './evm/eip7702';
 export * from './evm/nativeValue';
 export * from './evm/liveCall';

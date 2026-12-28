@@ -119,6 +119,9 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
     case 'uniswap_v2':
       pushAddress(out, report.payload.to, 'recipient');
       return;
+    case 'uniswap_v3':
+      pushAddress(out, report.payload.recipient, 'recipient');
+      return;
     case 'seaport':
       pushAddress(out, report.payload.recipient, 'recipient');
       for (const item of report.payload.consideration) {
@@ -247,6 +250,13 @@ function collectAmounts(
       set('amountAMin', report.payload.amountAMin);
       set('amountBMin', report.payload.amountBMin);
       set('liquidity', report.payload.liquidity);
+      return;
+    case 'uniswap_v3':
+      set('amountIn', report.payload.amountIn);
+      set('amountOutMin', report.payload.amountOutMin);
+      set('amountOut', report.payload.amountOut);
+      set('amountInMax', report.payload.amountInMax);
+      set('sqrtPriceLimitX96', report.payload.sqrtPriceLimitX96);
       return;
     case 'oneinch':
       set('amount', report.payload.amount);

@@ -50,6 +50,9 @@
       "$ref": "#/$defs/uniswapV2Report"
     },
     {
+      "$ref": "#/$defs/uniswapV3Report"
+    },
+    {
       "$ref": "#/$defs/eip7702Report"
     },
     {
@@ -5097,6 +5100,200 @@
             },
             "payload": {
               "$ref": "#/$defs/uniswapV2Payload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "uniswapV3Variant": {
+      "type": "string",
+      "enum": [
+        "exactInputSingle",
+        "exactInput",
+        "exactOutputSingle",
+        "exactOutput"
+      ]
+    },
+    "uniswapV3AbiFamily": {
+      "type": "string",
+      "enum": [
+        "swap_router",
+        "swap_router_02"
+      ]
+    },
+    "uniswapV3Side": {
+      "type": "string",
+      "enum": [
+        "exact_in",
+        "exact_out"
+      ]
+    },
+    "uniswapV3Token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "kind",
+        "label"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "kind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "label": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
+    "uniswapV3Payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "signature",
+        "abiFamily",
+        "side",
+        "isSingle",
+        "tokenIn",
+        "tokenOut",
+        "path",
+        "fees",
+        "amountIn",
+        "amountOutMin",
+        "amountOut",
+        "amountInMax",
+        "sqrtPriceLimitX96",
+        "recipient",
+        "recipientKind",
+        "recipientLabel",
+        "deadline"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/uniswapV3Variant"
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "abiFamily": {
+          "$ref": "#/$defs/uniswapV3AbiFamily"
+        },
+        "side": {
+          "$ref": "#/$defs/uniswapV3Side"
+        },
+        "isSingle": {
+          "type": "boolean"
+        },
+        "tokenIn": {
+          "$ref": "#/$defs/uniswapV3Token"
+        },
+        "tokenOut": {
+          "$ref": "#/$defs/uniswapV3Token"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/uniswapV3Token"
+          }
+        },
+        "fees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "amountIn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountOutMin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountOut": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amountInMax": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sqrtPriceLimitX96": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "recipientKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "recipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "uniswapV3Report": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "uniswap_v3"
+            },
+            "payload": {
+              "$ref": "#/$defs/uniswapV3Payload"
             }
           },
           "required": [

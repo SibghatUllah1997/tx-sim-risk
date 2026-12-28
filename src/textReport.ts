@@ -253,6 +253,16 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       lines.push(`Recipient: ${p.to}`);
       return lines;
     }
+    case 'uniswap_v3': {
+      const p = report.payload;
+      const router =
+        p.abiFamily === 'swap_router' ? 'SwapRouter' : 'SwapRouter02';
+      const lines = [`Detected: Uniswap V3 ${router} ${p.signature}`];
+      lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
+      lines.push(`Pool: ${p.isSingle ? 'single' : `${p.path.length} tokens`}`);
+      lines.push(`Recipient: ${p.recipient}`);
+      return lines;
+    }
     case 'zeroex': {
       const p = report.payload;
       const lines = [`Detected: 0x Exchange Proxy ${p.signature}`];

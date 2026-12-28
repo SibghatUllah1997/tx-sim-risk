@@ -396,6 +396,42 @@ function payloadRows(report: JsonReport): string[] {
     rows.push(row('deadline', payload.deadline));
     return rows;
   }
+  if (report.type === 'uniswap_v3') {
+    const payload = report.payload;
+    const rows = [
+      row('variant', payload.variant),
+      row('signature', payload.signature),
+      row(
+        'router',
+        payload.abiFamily === 'swap_router' ? 'SwapRouter' : 'SwapRouter02'
+      ),
+      row('side', payload.side === 'exact_in' ? 'exact in' : 'exact out'),
+      row('pool', payload.isSingle ? 'single' : 'multi-hop'),
+    ];
+    const named = (token: { address: string; label: { name: string } | null }) =>
+      token.label ? `${token.address} (${token.label.name})` : token.address;
+    rows.push(row('token in', named(payload.tokenIn)));
+    rows.push(row('token out', named(payload.tokenOut)));
+    payload.path.forEach((token, index) => {
+      const fee = payload.fees[index];
+      const label = fee != null ? `path ${index} fee=${fee}` : `path ${index}`;
+      rows.push(row(label, named(token)));
+    });
+    rows.push(row('recipient', payload.recipient));
+    if (payload.amountIn != null) rows.push(row('amount in', payload.amountIn));
+    if (payload.amountOutMin != null) {
+      rows.push(row('minimum output', payload.amountOutMin));
+    }
+    if (payload.amountOut != null) rows.push(row('amount out', payload.amountOut));
+    if (payload.amountInMax != null) {
+      rows.push(row('maximum input', payload.amountInMax));
+    }
+    if (payload.sqrtPriceLimitX96 != null) {
+      rows.push(row('sqrt price limit', payload.sqrtPriceLimitX96));
+    }
+    if (payload.deadline != null) rows.push(row('deadline', payload.deadline));
+    return rows;
+  }
   if (report.type === 'cowswap') {
     const payload = report.payload;
     const rows = [

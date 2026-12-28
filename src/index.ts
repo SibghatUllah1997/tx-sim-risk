@@ -76,6 +76,7 @@ export {
   formatBlurLines,
   formatSudoswapLines,
   formatUniswapV2Lines,
+  formatUniswapV3Lines,
   MULTICALL3_ADDRESS,
 } from './report';
 export type {
@@ -97,6 +98,7 @@ export type {
   SudoswapAddressReport,
   SudoswapSwapReport,
   UniswapV2TokenReport,
+  UniswapV3TokenReport,
   UniversalRouterCommandReport,
   ZeroExFeeReport,
   ZeroExTransformationReport,

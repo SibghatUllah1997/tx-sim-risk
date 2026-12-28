@@ -71,6 +71,9 @@ const ZEROEX_TRANSFORM_ABI = parseAbi([
 const UNISWAP_V2_SWAP_ABI = parseAbi([
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
 ]);
+const UNISWAP_V3_SWAP_ABI = parseAbi([
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
+]);
 const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as const;
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as const;
 const SEAPORT_FULFILL_SIG: string =
@@ -331,6 +334,28 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = Object.freeze([
         [USDC, WETH],
         `0x${RECIPIENT}` as `0x${string}`,
         1_900_000_000n,
+      ],
+    }),
+  }),
+  Object.freeze({
+    id: 'uniswap-v3-exact-input-single',
+    title: 'Uniswap V3 exact-in single-pool swap',
+    summary:
+      'SwapRouter exactInputSingle of 10 USDC for at least 9 WETH to a regular recipient.',
+    input: encodeFunctionData({
+      abi: UNISWAP_V3_SWAP_ABI,
+      functionName: 'exactInputSingle',
+      args: [
+        {
+          tokenIn: USDC,
+          tokenOut: WETH,
+          fee: 3000,
+          recipient: `0x${RECIPIENT}` as `0x${string}`,
+          deadline: 1_900_000_000n,
+          amountIn: 10n,
+          amountOutMinimum: 9n,
+          sqrtPriceLimitX96: 0n,
+        },
       ],
     }),
   }),

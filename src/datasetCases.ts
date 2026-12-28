@@ -281,6 +281,7 @@ function zeroExTransform(callData: Hex = '0x'): Hex {
 
 const WETH: Hex = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+const DAI: Hex = '0x6b175474e89094c44da98b954eedeac495271d0f';
 const UNISWAP_V2_ABI = parseAbi([
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
   'function swapExactTokensForETH(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
@@ -326,6 +327,58 @@ function uniswapV2RemoveLiquidityETH(to: string): Hex {
     abi: UNISWAP_V2_ABI,
     functionName: 'removeLiquidityETH',
     args: [USDC, 10n, 9n, 8n, `0x${to}`, UNISWAP_V2_DEADLINE],
+  });
+}
+
+const UNISWAP_V3_ABI = parseAbi([
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
+  'function exactInput((bytes path, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum) params)',
+]);
+
+function uniswapV3PackedPath(
+  tokens: readonly Hex[],
+  fees: readonly number[]
+): Hex {
+  let hex = tokens[0]!.slice(2);
+  for (let i = 0; i < fees.length; i++) {
+    hex += fees[i]!.toString(16).padStart(6, '0');
+    hex += tokens[i + 1]!.slice(2);
+  }
+  return `0x${hex.toLowerCase()}`;
+}
+
+function uniswapV3ExactInputSingle(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V3_ABI,
+    functionName: 'exactInputSingle',
+    args: [
+      {
+        tokenIn: USDC,
+        tokenOut: WETH,
+        fee: 3000,
+        recipient: `0x${to}`,
+        deadline: UNISWAP_V2_DEADLINE,
+        amountIn: 10n,
+        amountOutMinimum: 9n,
+        sqrtPriceLimitX96: 0n,
+      },
+    ],
+  });
+}
+
+function uniswapV3ExactInput(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V3_ABI,
+    functionName: 'exactInput',
+    args: [
+      {
+        path: uniswapV3PackedPath([USDC, WETH, DAI], [3000, 500]),
+        recipient: `0x${to}`,
+        deadline: UNISWAP_V2_DEADLINE,
+        amountIn: 10n,
+        amountOutMinimum: 9n,
+      },
+    ],
   });
 }
 
@@ -854,6 +907,15 @@ export function buildExampleDataset(): Dataset {
     evm('uniswap-v2-liquidity-phishing-recipient', 'Uniswap V2 addLiquidity whose LP recipient is on the phishing seed list.',
       uniswapV2AddLiquidity(PHISHING_DRAINER),
       { type: 'uniswap_v2', risks: ['phishing_spender'], severity: 'high' }),
+    evm('uniswap-v3-exact-input-single', 'Uniswap V3 SwapRouter exactInputSingle of 10 USDC for at least 9 WETH to a normal recipient.',
+      uniswapV3ExactInputSingle(RECIPIENT),
+      { type: 'uniswap_v3', risks: [], severity: 'info' }),
+    evm('uniswap-v3-exact-input-multihop', 'Uniswap V3 SwapRouter exactInput of 10 USDC through WETH to DAI for a normal recipient.',
+      uniswapV3ExactInput(RECIPIENT),
+      { type: 'uniswap_v3', risks: [], severity: 'info' }),
+    evm('uniswap-v3-phishing-recipient', 'Uniswap V3 SwapRouter exactInputSingle whose recipient is on the phishing seed list.',
+      uniswapV3ExactInputSingle(PHISHING_DRAINER),
+      { type: 'uniswap_v3', risks: ['phishing_spender'], severity: 'high' }),
     evm('erc20-plain-transfer', 'transfer() of 255 units from a named sender.',
       transfer(RECIPIENT, 'ff'),
       { type: 'erc20_transfer', risks: [], severity: 'info' },

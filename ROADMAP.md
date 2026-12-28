@@ -167,6 +167,6 @@ Classic Uniswap V2 Router swaps after the marketplace and aggregator envelopes. 
 
 Uniswap V3 SwapRouter after the V2 router. Default analysis stays offline. Use existing audited libraries (`viem`, `@solana/web3.js`) and do not hand-roll cryptography.
 
-- [ ] Day 93: Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, including packed multi-hop paths
+- [x] Day 93: Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, including packed multi-hop paths
 - [ ] Day 94: Flag exact-in swaps whose `amountOutMinimum` is zero, and recipients targeting phishing-listed addresses
 - [ ] Day 95: Decode SwapRouter02 `multicall` wrapping of those swaps, plus `unwrapWETH9` / `sweepToken` / `refundETH`, and flag phishing-listed recipients

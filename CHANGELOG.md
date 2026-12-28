@@ -1,3 +1,8 @@
+## 2026-12-28
+
+- Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, with packed multi-hop paths, pool fees, and amount limits in JSON, text, and HTML.
+- SwapRouter calls keep the deadline on the swap; SwapRouter02 leaves it null. Recipients on the phishing or block list still raise `phishing_spender`. Marked Day 93 done.
+
 ## 2026-12-27
 
 - Decode Uniswap V2 Router `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) into `uniswap_v2` reports, with pair tokens, LP amounts, and limits in JSON, text, and HTML.

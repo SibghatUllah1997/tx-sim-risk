@@ -349,6 +349,19 @@ export function formatDetectedHeader(report: JsonReport): string[] {
         `Recipient kind: ${p.recipientKind ?? 'n/a'}`,
       ];
     }
+    case 'unknown_call': {
+      const p = report.payload;
+      return [
+        p.to
+          ? `Detected: contract call with unknown calldata (${p.txType} tx)`
+          : `Detected: contract creation (${p.txType} tx)`,
+        `Chain ID: ${p.chainId ?? 'unknown'}`,
+        `To: ${p.to ?? 'contract creation'}`,
+        `Selector: ${p.selector ?? 'none'}`,
+        `Value (wei): ${p.value}`,
+        `Target kind: ${p.targetKind ?? 'n/a'}`,
+      ];
+    }
     case 'erc20_transfer':
       return [
         'Detected: ERC-20 transfer(address,uint256)',

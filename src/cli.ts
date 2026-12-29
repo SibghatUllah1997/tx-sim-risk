@@ -144,13 +144,18 @@ async function readStdin(): Promise<string> {
  */
 const FAIL_ON_EXIT_CODE = 2;
 
+/** True for a raw tx whose one call nobody could decode. */
+function nothingChecked(report: JsonReport): boolean {
+  return report.type === 'unknown_call';
+}
+
 function exitCodeForReport(
   report: JsonReport | null | undefined,
   failOn: RiskSeverity | undefined
 ): number {
   if (failOn === undefined) return 0;
   // Nothing was checked, so this is not a pass.
-  if (!report) return FAIL_ON_EXIT_CODE;
+  if (!report || nothingChecked(report)) return FAIL_ON_EXIT_CODE;
   return severityAtLeast(report.severity, failOn) ? FAIL_ON_EXIT_CODE : 0;
 }
 
@@ -164,7 +169,7 @@ function exitCodeForDiff(
   failOn: RiskSeverity | undefined
 ): number {
   if (failOn === undefined) return 0;
-  if (!candidate) return FAIL_ON_EXIT_CODE;
+  if (!candidate || nothingChecked(candidate)) return FAIL_ON_EXIT_CODE;
   if (addedRisks.length === 0) return 0;
   return severityAtLeast(highestSeverity(addedRisks), failOn)
     ? FAIL_ON_EXIT_CODE

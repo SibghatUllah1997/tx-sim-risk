@@ -105,7 +105,7 @@ export function isKnownPhishingAddress(
   return lookupPhishingEntry(address, index) !== undefined;
 }
 
-/** Risk id emitted when an approval grant targets a known phishing address. */
+/** Risk id emitted when the transaction involves a known phishing address. */
 export const PHISHING_SPENDER_RISK = 'phishing_spender';
 
 /**

@@ -59,6 +59,7 @@ const REPORT_TYPES: readonly JsonReport['type'][] = [
   'uniswap_v3',
   'eip7702',
   'native_transfer',
+  'unknown_call',
   'erc20_transfer',
   'erc20_increaseAllowance',
   'erc20_decreaseAllowance',

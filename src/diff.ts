@@ -65,6 +65,7 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
     case 'erc20_transfer':
       pushAddress(out, report.payload.to, 'recipient');
       return;
+    case 'unknown_call':
     case 'native_transfer':
       pushAddress(out, report.payload.to, 'recipient');
       return;
@@ -205,6 +206,7 @@ function collectAmounts(
     case 'erc20_decreaseAllowance':
       set('amountDelta', report.payload.amountDelta);
       return;
+    case 'unknown_call':
     case 'native_transfer':
       set('value', report.payload.value);
       return;

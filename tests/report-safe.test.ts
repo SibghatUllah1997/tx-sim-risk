@@ -184,12 +184,12 @@ describe('safe_exec reports', () => {
     expect(report.severity).toBe('warn');
   });
 
-  it('does not treat a Call into a token as a phishing spender hit', () => {
+  it('flags a Call into a phishing contract even when its calldata looks ordinary', () => {
     const report = generateJsonReport(
       execTransaction({ to: PHISHING, data: approve(ROUTER, 8n) })
     )!;
-    expect(report.risks).toEqual([SAFE_HIDDEN_GRANT_RISK]);
-    expect(report.risks).not.toContain(PHISHING_SPENDER_RISK);
+    expect(report.risks).toEqual([SAFE_HIDDEN_GRANT_RISK, PHISHING_SPENDER_RISK]);
+    expect(report.listedAddresses.map((item) => item.path)).toEqual(['to']);
   });
 
   it('flags a phishing recipient on a native ETH transfer out of the Safe', () => {

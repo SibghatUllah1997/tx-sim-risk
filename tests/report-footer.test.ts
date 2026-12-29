@@ -58,6 +58,7 @@ describe('plain-text report footer', () => {
       `Risks: ${PHISHING_SPENDER_RISK}, ${APPROVAL_TO_EOA_RISK}`,
       `Reason: ${PHISHING_SPENDER_RISK} [high]: ${RISK_REASONS[PHISHING_SPENDER_RISK]}`,
       `Reason: ${APPROVAL_TO_EOA_RISK} [warn]: ${RISK_REASONS[APPROVAL_TO_EOA_RISK]}`,
+      `Listed address: spender 0x${PHISH}: phishing list (seed_drainer_primary)`,
       `Allowance (0x${PHISH}): set to 100`,
     ]);
   });

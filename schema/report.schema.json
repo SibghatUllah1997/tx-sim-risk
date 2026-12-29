@@ -59,6 +59,9 @@
       "$ref": "#/$defs/nativeTransferReport"
     },
     {
+      "$ref": "#/$defs/unknownCallReport"
+    },
+    {
       "$ref": "#/$defs/erc20TransferReport"
     },
     {
@@ -232,6 +235,34 @@
               "type": "null"
             }
           ]
+        }
+      }
+    },
+    "listedAddress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "address",
+        "list",
+        "label"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "address": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "list": {
+          "type": "string",
+          "enum": [
+            "block",
+            "phishing"
+          ]
+        },
+        "label": {
+          "$ref": "#/$defs/nonEmptyString"
         }
       }
     },
@@ -438,6 +469,7 @@
         "riskDetails",
         "severity",
         "unchecked",
+        "listedAddresses",
         "simulation"
       ],
       "properties": {
@@ -457,6 +489,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/uncheckedCall"
+          }
+        },
+        "listedAddresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/listedAddress"
           }
         },
         "simulation": {
@@ -3253,6 +3291,79 @@
         }
       }
     },
+    "unknownCallPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "txType",
+        "chainId",
+        "to",
+        "value",
+        "selector",
+        "data",
+        "targetKind",
+        "targetLabel"
+      ],
+      "properties": {
+        "txType": {
+          "type": "string",
+          "enum": [
+            "legacy",
+            "eip1559",
+            "eip7702"
+          ]
+        },
+        "chainId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/selector"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "$ref": "#/$defs/hexBytes"
+        },
+        "targetKind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "targetLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
     "erc20TransferPayload": {
       "type": "object",
       "additionalProperties": false,
@@ -4222,6 +4333,30 @@
             },
             "payload": {
               "$ref": "#/$defs/nativeTransferPayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "unknownCallReport": {
+      "description": "A raw EVM transaction whose calldata no decoder recognizes, or one that creates a contract.",
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "unknown_call"
+            },
+            "payload": {
+              "$ref": "#/$defs/unknownCallPayload"
             }
           },
           "required": [

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { serializeTransaction } from 'viem';
 import { runCli } from './runCli';
 import { MAX_UINT, ROUTER, approveCalldata, transferCalldata } from './fixtures';
 
@@ -53,6 +54,23 @@ describe('CLI e2e: --fail-on', () => {
     const bare = runCli([HIGH, '--fail-on']);
     expect(bare.status).toBe(1);
     expect(bare.stderr).toContain('--fail-on needs a level');
+  });
+});
+
+describe('CLI e2e: --fail-on with a raw tx nobody can decode', () => {
+  const tx = serializeTransaction({
+    type: 'eip1559',
+    chainId: 1,
+    to: `0x${ROUTER}`,
+    data: '0x12345678',
+  });
+
+  it('is never a pass, whatever the level', () => {
+    for (const extra of [[], ['--min-severity', 'high'], ['--ignore', 'unchecked_call']]) {
+      const res = runCli([tx, '--fail-on', 'high', ...extra]);
+      expect(res.status).toBe(2);
+    }
+    expect(runCli(['--diff', CLEAN, tx, '--fail-on', 'high']).status).toBe(2);
   });
 });
 

@@ -35,6 +35,8 @@ Features:
 - Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs. "Unlimited" starts at 2^159, far above any real token supply, so `max - 1` or `2^255` does not slip past. An NFT `approve` shares the selector, so a token id that is a hash (ENS names, for example) also reads as unlimited
 - Classify spenders/operators as EOA, contract, or unknown (bytecode or known-contract map)
 - Label well-known routers, bridges, and tokens in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, common L1 bridges)
+- Check every address in the transaction against the phishing list and your block list: the contract a raw transaction calls, each target inside a batch, and every recipient, not only spenders. JSON `listedAddresses` says where each hit sits. Revoking a listed spender stays clean. The built-in phishing list is a few sample entries, so bring your own with `--config` or `phishingIndex`
+- A raw transaction with calldata nobody can decode becomes an `unknown_call` report with its target, value, and selector, and `--fail-on` never passes it
 - Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone, and Solana instructions are not covered yet
 - Human-readable reason strings for each risk id (JSON `riskDetails` and CLI footer)
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
@@ -279,6 +281,7 @@ Example output:
   ],
   "severity": "high",
   "unchecked": [],
+  "listedAddresses": [],
   "simulation": {
     "balances": [],
     "allowances": [

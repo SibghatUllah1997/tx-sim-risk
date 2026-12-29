@@ -54,6 +54,12 @@ export {
   type UncheckedCall,
   type UncheckedReason,
 } from './coverage';
+export {
+  findListedAddresses,
+  formatListedAddressLine,
+  type AddressListName,
+  type ListedAddress,
+} from './listedAddresses';
 export * from './diff';
 export * from './risks';
 export * from './config';

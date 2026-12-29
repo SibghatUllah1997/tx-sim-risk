@@ -43,7 +43,7 @@ export const UNLIMITED_APPROVAL_RISK = 'unlimited_approval';
 /** Risk id emitted when an ERC-20 transfer sends tokens to the zero address. */
 export const BURN_TO_ZERO_ADDRESS_RISK = 'burn_to_zero_address';
 
-/** Risk id emitted when a wrapper carries a call that no decoder claims. */
+/** Risk id emitted when the transaction makes a call that no decoder claims. */
 export const UNCHECKED_CALL_RISK = 'unchecked_call';
 
 export const KNOWN_RISK_IDS = [
@@ -198,11 +198,11 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
   [ERC1155_APPROVE_ALL_RISK]:
     'The operator is approved for every ERC-1155 token id the holder owns in this collection.',
   [PHISHING_SPENDER_RISK]:
-    'The spender or operator is on the built-in list of known phishing addresses.',
+    'The transaction calls, pays, or gives access to an address on the list of known phishing addresses.',
   [APPROVAL_TO_EOA_RISK]:
     'The spender or operator is an externally owned account rather than a contract, which is a common pattern in approval-phishing scams.',
   [BLOCKLISTED_SPENDER_RISK]:
-    'The spender or operator is on your configured block list.',
+    'The transaction calls, pays, or gives access to an address on your configured block list.',
   [SOLANA_ATA_MISMATCH_RISK]:
     'An associated token account instruction names an account that is not the address derived from its wallet, mint, and token program.',
   [SOLANA_SUSPICIOUS_CPI_RISK]:
@@ -254,7 +254,7 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
   [LIVE_CALL_REVERTED_RISK]:
     'A live eth_call of this transaction against the configured RPC reverted, so sending it as-is would fail and still cost gas.',
   [UNCHECKED_CALL_RISK]:
-    'The transaction makes at least one inner call that no decoder recognizes, so nothing here says whether that call is safe.',
+    'The transaction makes at least one call that no decoder recognizes, so nothing here says whether that call is safe.',
 });
 
 export function isKnownRiskId(id: string): id is KnownRiskId {

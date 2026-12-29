@@ -212,6 +212,11 @@ import {
   withCoverage,
   type UncheckedCall,
 } from './coverage';
+import {
+  formatListedAddressLine,
+  withListedAddresses,
+  type ListedAddress,
+} from './listedAddresses';
 import { formatLiveCallLine, type LiveCallResult } from './evm/liveCall';
 import {
   createDecoderRegistry,
@@ -296,6 +301,8 @@ type ReportMeta = {
   severity: RiskSeverity;
   /** Nested calls no rule looked at. Empty when everything was decoded. */
   unchecked: UncheckedCall[];
+  /** Addresses on the block or phishing list, wherever they sit in the tx. */
+  listedAddresses: ListedAddress[];
   simulation: SimulationSnapshot;
   /** Present only when a live `eth_call` was requested with `--rpc`. */
   liveCall?: LiveCallResult;
@@ -813,6 +820,22 @@ export type JsonReport =
       };
     })
   | (ReportMeta & {
+      type: 'unknown_call';
+      payload: {
+        txType: ParsedRawTx['txType'];
+        chainId: string | null;
+        /** Contract being called, or null when the tx creates one. */
+        to: string | null;
+        /** Native value in wei. */
+        value: string;
+        /** First four bytes of the calldata; null for a contract creation. */
+        selector: string | null;
+        data: string;
+        targetKind: AddressKind | null;
+        targetLabel: AddressLabel | null;
+      };
+    })
+  | (ReportMeta & {
       type: 'erc20_transfer';
       payload: {
         to: string;
@@ -1039,13 +1062,14 @@ export type MulticallCallReport = {
   depthLimited: boolean;
 };
 
-/** The fields every report shares. Wrappers fill `unchecked` in afterwards. */
+/** The fields every report shares. The two lists are filled in afterwards. */
 function metaFrom(risks: string[], simulation: SimulationSnapshot): ReportMeta {
   return {
     risks,
     riskDetails: describeRisks(risks),
     severity: highestSeverity(risks),
     unchecked: [],
+    listedAddresses: [],
     simulation,
   };
 }
@@ -2535,16 +2559,57 @@ function nativeTransferReport(
 }
 
 /**
+ * Report for a raw tx whose calldata no decoder recognizes, or one that
+ * creates a contract. The call itself stays unchecked, but the target, the
+ * chain, and the value are known and still worth showing.
+ */
+function unknownCallReport(
+  tx: ParsedRawTx,
+  options?: ReportOptions
+): JsonReport {
+  const simulation = emptySimulation();
+  if (tx.value > 0n) simulation.notes.push(nativeValueNote(tx.value, tx.to));
+  return {
+    type: 'unknown_call',
+    payload: {
+      txType: tx.txType,
+      chainId: tx.chainId != null ? tx.chainId.toString() : null,
+      to: tx.to,
+      value: tx.value.toString(),
+      selector: tx.to && tx.data.length >= 10 ? tx.data.slice(0, 10) : null,
+      data: tx.data,
+      targetKind: tx.to ? spenderKindFor(tx.to, options) : null,
+      targetLabel: labelFor(tx.to, options),
+    },
+    ...metaFrom([], simulation),
+  };
+}
+
+/** Decode a raw tx and check the address it is sent to. */
+function rawTxReport(tx: ParsedRawTx, options?: ReportOptions): JsonReport {
+  const report = withCoverage(rawTxCallReport(tx, options));
+  // These two already carry the target in their own payload.
+  const inPayload =
+    report.type === 'native_transfer' || report.type === 'unknown_call';
+  return withListedAddresses(report, options, inPayload ? null : tx.to);
+}
+
+/**
  * Decode a raw tx's calldata and attach its native value: a note in the
  * simulation, plus a warning when the call is non-payable by standard.
  */
-function rawTxReport(
-  tx: ParsedRawTx,
-  options?: ReportOptions
-): JsonReport | null {
+function rawTxCallReport(tx: ParsedRawTx, options?: ReportOptions): JsonReport {
   if (tx.data === '0x') return nativeTransferReport(tx, options);
-  const report = generateJsonReport(tx.data, options);
-  if (!report || tx.value === 0n) return report;
+  // Without a target the data is init code, not a call to a known function.
+  if (tx.to == null) return unknownCallReport(tx, options);
+  let report: JsonReport | null = null;
+  try {
+    report = generateJsonReport(tx.data, options);
+  } catch {
+    // A known selector with broken arguments is as unknown as a new one.
+  }
+  if (!report) return unknownCallReport(tx, options);
+  if (tx.value === 0n) return report;
   const risks = [...report.risks];
   pushUnique(risks, nativeValueCallRisks(report.type, tx.value));
   const notes = [...report.simulation.notes];
@@ -2644,7 +2709,7 @@ function generateJsonReportAt(
   depth: number
 ): JsonReport | null {
   const report = decodeCalldataAt(data, options, depth);
-  return report && withCoverage(report);
+  return report && withListedAddresses(withCoverage(report), options);
 }
 
 function decodeCalldataAt(
@@ -3517,6 +3582,11 @@ export function formatReportFooter(report: JsonReport): string[] {
       if (named) lines.push(`Recipient label: ${named}`);
       break;
     }
+    case 'unknown_call': {
+      const target = formatAddressLabel(report.payload.targetLabel);
+      if (target) lines.push(`Target label: ${target}`);
+      break;
+    }
     case 'multicall':
       lines.push(...formatMulticallCallLines(report.payload.calls, ''));
       break;
@@ -3638,6 +3708,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       );
     }
   }
+  for (const item of report.listedAddresses) {
+    lines.push(`Listed address: ${formatListedAddressLine(item)}`);
+  }
   for (const item of report.unchecked) {
     lines.push(`Not checked: ${formatUncheckedLine(item)}`);
   }
@@ -3700,7 +3773,10 @@ export const EVM_DECODER: ChainDecoderPlugin<JsonReport> = defineChainDecoder({
     try {
       const type4 = parseEip7702(input);
       if (type4) {
-        return withCoverage(eip7702Report(type4, reportOptions, 0));
+        return withListedAddresses(
+          withCoverage(eip7702Report(type4, reportOptions, 0)),
+          reportOptions
+        );
       }
     } catch {
       // Malformed type-4 bytes fall through like other typed prefixes.

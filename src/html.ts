@@ -8,6 +8,7 @@ import {
 import type { SimulationSnapshot } from './sim';
 import { formatLiveCallLine } from './evm/liveCall';
 import { formatUncheckedLine } from './coverage';
+import { formatListedAddressLine } from './listedAddresses';
 import { highestSeverity } from './risks';
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
@@ -62,6 +63,23 @@ function payloadRows(report: JsonReport): string[] {
         'recipientLabel',
         payload.recipientLabel
           ? `${payload.recipientLabel.name} (${payload.recipientLabel.kind})`
+          : ''
+      ),
+    ];
+  }
+  if (report.type === 'unknown_call') {
+    const payload = report.payload;
+    return [
+      row('txType', payload.txType),
+      row('chainId', payload.chainId ?? 'unknown'),
+      row('to', payload.to ?? 'contract creation'),
+      row('selector', payload.selector ?? 'none'),
+      row('value (wei)', payload.value),
+      row('targetKind', payload.targetKind ?? 'n/a'),
+      row(
+        'targetLabel',
+        payload.targetLabel
+          ? `${payload.targetLabel.name} (${payload.targetLabel.kind})`
           : ''
       ),
     ];
@@ -629,6 +647,15 @@ export type HtmlReportExtras = {
   preambleHtml?: string;
 };
 
+/** Block-list and phishing-list hits, or an empty string when there are none. */
+function listedHtml(report: JsonReport, heading: 'h2' | 'h3'): string {
+  if (report.listedAddresses.length === 0) return '';
+  const items = report.listedAddresses
+    .map((item) => `<li>${escapeHtml(formatListedAddressLine(item))}</li>`)
+    .join('');
+  return `<${heading}>Listed addresses</${heading}>\n<ul>${items}</ul>`;
+}
+
 /** The calls nobody decoded, or an empty string when there are none. */
 function uncheckedHtml(report: JsonReport, heading: 'h2' | 'h3'): string {
   if (report.unchecked.length === 0) return '';
@@ -680,6 +707,7 @@ export function renderHtmlReport(
     `<table>${payloadRows(report).join('')}</table>`,
     '<h2>Risks</h2>',
     risks,
+    listedHtml(report, 'h2'),
     uncheckedHtml(report, 'h2'),
     '<h2>Simulation</h2>',
     simHtml,
@@ -713,6 +741,7 @@ function reportArticleInner(report: JsonReport): string[] {
     `<table>${payloadRows(report).join('')}</table>`,
     '<h3>Risks</h3>',
     risks,
+    listedHtml(report, 'h3'),
     uncheckedHtml(report, 'h3'),
     '<h3>Simulation</h3>',
     simHtml,

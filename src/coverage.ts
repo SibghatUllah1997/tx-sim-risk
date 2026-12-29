@@ -197,6 +197,10 @@ function opaquePart(
 
 /** Calls anywhere below `report` that no risk rule looked at. */
 export function findUncheckedCalls(report: JsonReport): UncheckedCall[] {
+  if (report.type === 'unknown_call') {
+    const { to, selector } = report.payload;
+    return [{ path: 'transaction', reason: 'not_decoded', target: to, selector }];
+  }
   return nestedParts(report).flatMap((part): UncheckedCall[] => {
     if (part.report) {
       return part.report.unchecked.map((item) => ({

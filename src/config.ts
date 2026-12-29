@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { normalizeAddressKey } from './evm/phishing';
 
 /**
- * User-supplied address lists that tune spender/operator risk rules.
+ * User-supplied address lists that tune the address risk rules.
  *
- * - `block`: addresses the caller never wants to grant approvals to.
- *   A grant to one of them emits {@link BLOCKLISTED_SPENDER_RISK}.
+ * - `block`: addresses the caller never wants to deal with. Calling, paying,
+ *   or granting access to one emits {@link BLOCKLISTED_SPENDER_RISK}.
  * - `allow`: addresses the caller trusts. A grant to one of them skips
  *   the `approval_to_eoa` heuristic only. It never hides a block-list
  *   or phishing-list hit, and never hides amount-based risks such as
@@ -184,7 +184,7 @@ export function lookupBlockLabel(
   return lists.block.get(key);
 }
 
-/** Risk id emitted when an approval grant targets a block-listed address. */
+/** Risk id emitted when the transaction involves a block-listed address. */
 export const BLOCKLISTED_SPENDER_RISK = 'blocklisted_spender';
 
 /** Risk ids for a grant to `address` under the configured block list. */

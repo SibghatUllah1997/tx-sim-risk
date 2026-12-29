@@ -715,6 +715,20 @@
       }
     },
     {
+      "id": "rawtx-unknown-call-phishing",
+      "chain": "evm",
+      "description": "EIP-1559 tx sending 1 ETH with an unknown call to a phishing-listed contract.",
+      "input": "0x02f4010784773594008506fc23ac0082ea6094bad0000000000000000000000000000000000001880de0b6b3a7640000844e71d92dc0",
+      "expect": {
+        "type": "unknown_call",
+        "risks": [
+          "unchecked_call",
+          "phishing_spender"
+        ],
+        "severity": "high"
+      }
+    },
+    {
       "id": "rawtx-value-on-approve",
       "chain": "evm",
       "description": "EIP-1559 tx attaching 1 ETH to a non-payable approve.",

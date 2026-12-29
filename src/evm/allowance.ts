@@ -1,4 +1,5 @@
 import {
+  isEffectivelyUnlimited,
   matchSelectorWords,
   parseAddressFromWord,
   parseUint256FromWord,
@@ -8,6 +9,8 @@ export type Erc20IncreaseAllowanceDecoded = {
   method: 'erc20_increaseAllowance';
   spender: string;
   amountDelta: bigint;
+  /** The increase alone is at or near the maximum. */
+  isUnlimitedIncrease: boolean;
 };
 
 export type Erc20DecreaseAllowanceDecoded = {
@@ -44,7 +47,11 @@ export function decodeErc20IncreaseAllowance(
     INCREASE_SIGNATURE
   );
   if (!decoded) return null;
-  return { method: 'erc20_increaseAllowance', ...decoded };
+  return {
+    method: 'erc20_increaseAllowance',
+    ...decoded,
+    isUnlimitedIncrease: isEffectivelyUnlimited(decoded.amountDelta),
+  };
 }
 
 /** Decode ERC-20 `decreaseAllowance(address,uint256)`, or null. */

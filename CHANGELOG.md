@@ -1,5 +1,8 @@
 ## 2026-12-29
 
+- Treat an allowance of 2^159 or more as unlimited, instead of only the exact maximum. `approve(max - 1)` and `approve(2^255)` used to come out with no amount risk. The same rule now covers EIP-2612 permits, Permit2, and Universal Router permits.
+- `increaseAllowance` with an unlimited amount raises `unlimited_approval`. It had no amount check at all.
+- A deadline or expiration past the year 2286 counts as never expiring, which also catches one given in milliseconds.
 - Raise `unchecked_call` when a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction carries a call no decoder recognizes. These used to come out as `info 0 risks`, for example a Safe calling `enableModule`. Reports list each one in `unchecked`, with its path, target, and selector.
 - Raise `multicall_depth_limit` for every wrapper that hits the nesting limit, not only nested multicalls. Four Safes around an unlimited approval no longer look clean.
 - `--fail-on` now exits 2 for a payload that could not be decoded, and `--summary` prints `unknown, not checked` for it.

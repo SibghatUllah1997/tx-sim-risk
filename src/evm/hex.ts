@@ -4,6 +4,31 @@ export const ABI_WORD_HEX_LENGTH = 64;
 /** Maximum uint256 value. Used for unlimited-approval checks. */
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
+/**
+ * Amounts from here up are treated as unlimited. It is half of the uint160
+ * range Permit2 uses, about 7.3e47 base units. The largest token supplies are
+ * many orders of magnitude below that, so an allowance this big never runs
+ * out, whether it is `max`, `max - 1`, or `2 ** 255`. uint96 maximums are left
+ * out on purpose: some real tokens have supplies in that range.
+ */
+export const UNLIMITED_AMOUNT_FLOOR = 1n << 159n;
+
+/** True when no holder could ever use up an allowance of `amount`. */
+export function isEffectivelyUnlimited(amount: bigint): boolean {
+  return amount >= UNLIMITED_AMOUNT_FLOOR;
+}
+
+/**
+ * Unix times from here up are treated as "never expires": 10,000,000,000
+ * seconds is the year 2286. It also catches a deadline given in milliseconds.
+ */
+export const NO_EXPIRY_FLOOR = 10_000_000_000n;
+
+/** True when a deadline or expiration is too far away to protect anyone. */
+export function isEffectivelyForever(unixSeconds: bigint): boolean {
+  return unixSeconds >= NO_EXPIRY_FLOOR;
+}
+
 /** 20-byte zero address, lowercase and 0x-prefixed. */
 export const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;
 

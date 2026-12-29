@@ -2734,6 +2734,13 @@ function decodeCalldataAt(
 
   const inc = decodeErc20IncreaseAllowance(data);
   if (inc) {
+    // Same reach as approve(max), and drainers use it because wallets that
+    // warn about approve() often skip this one.
+    const risks: string[] = [];
+    if (inc.isUnlimitedIncrease) risks.push(UNLIMITED_APPROVAL_RISK);
+    risks.push(
+      ...approvalGrantRisks(inc.spender, inc.amountDelta > 0n, options)
+    );
     return {
       type: 'erc20_increaseAllowance',
       payload: {
@@ -2742,11 +2749,7 @@ function decodeCalldataAt(
         spenderKind: spenderKindFor(inc.spender, options),
         spenderLabel: labelFor(inc.spender, options),
       },
-      ...reportMeta(
-        approvalGrantRisks(inc.spender, inc.amountDelta > 0n, options),
-        data,
-        options
-      ),
+      ...reportMeta(risks, data, options),
     };
   }
 

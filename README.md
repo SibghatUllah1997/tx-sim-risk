@@ -32,7 +32,7 @@ Features:
 - Parse EIP-7702 type-4 authorization lists and flag delegate designations, including any-chain (`chain_id = 0`) grants
 - Report raw txs with empty calldata as native ETH transfers, and flag ETH attached to a non-payable token or wallet call (`native_value_nonpayable_call`)
 - Decode ERC-721 / ERC-1155 setApprovalForAll and flag operator grants
-- Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs
+- Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs. "Unlimited" starts at 2^159, far above any real token supply, so `max - 1` or `2^255` does not slip past. An NFT `approve` shares the selector, so a token id that is a hash (ENS names, for example) also reads as unlimited
 - Classify spenders/operators as EOA, contract, or unknown (bytecode or known-contract map)
 - Label well-known routers, bridges, and tokens in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, common L1 bridges)
 - Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone, and Solana instructions are not covered yet
@@ -273,7 +273,7 @@ Example output:
   "riskDetails": [
     {
       "id": "unlimited_approval",
-      "reason": "The spender is approved for the maximum uint256 amount, so it can move the holder's entire token balance until the allowance is revoked.",
+      "reason": "The spender is approved for more than any holder could own, so it can move the holder's entire token balance until the allowance is revoked.",
       "severity": "high"
     }
   ],

@@ -1,5 +1,7 @@
 import {
   MAX_UINT256,
+  isEffectivelyForever,
+  isEffectivelyUnlimited,
   matchSelectorWords,
   parseAddressFromWord,
   parseBoolFromWord,
@@ -33,7 +35,7 @@ export type Erc20PermitDecoded = {
   isUnlimitedPermit: boolean;
   /**
    * True when the signature never expires: DAI treats `expiry == 0` as
-   * "no expiry", and an EIP-2612 deadline of MAX_UINT256 is never reached.
+   * "no expiry", and a deadline centuries away is never reached.
    */
   hasNoExpiry: boolean;
 };
@@ -88,8 +90,8 @@ export function decodeEip2612Permit(data: string): Erc20PermitDecoded | null {
     deadline,
     nonce: null,
     allowed: null,
-    isUnlimitedPermit: value === MAX_UINT256,
-    hasNoExpiry: deadline === MAX_UINT256,
+    isUnlimitedPermit: isEffectivelyUnlimited(value),
+    hasNoExpiry: isEffectivelyForever(deadline),
   };
 }
 
@@ -120,7 +122,8 @@ export function decodeDaiPermit(data: string): Erc20PermitDecoded | null {
     nonce: parseUint256FromWord(words[2]!),
     allowed,
     isUnlimitedPermit: allowed,
-    hasNoExpiry: expiry === 0n,
+    // DAI reads an expiry of zero as "no deadline".
+    hasNoExpiry: expiry === 0n || isEffectivelyForever(expiry),
   };
 }
 
@@ -129,7 +132,7 @@ export function decodeErc20Permit(data: string): Erc20PermitDecoded | null {
   return decodeEip2612Permit(data) ?? decodeDaiPermit(data);
 }
 
-/** Risk id for a permit that grants the maximum allowance. */
+/** Risk id for a permit that grants an unlimited allowance. */
 export const UNLIMITED_PERMIT_RISK = 'unlimited_permit';
 
 /** `[UNLIMITED_PERMIT_RISK]` for an unlimited permit, otherwise empty. */

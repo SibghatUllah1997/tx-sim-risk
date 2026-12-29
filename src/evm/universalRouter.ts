@@ -5,13 +5,13 @@ import {
   parseAbiParameters,
   type Hex,
 } from 'viem';
-import { isHexString, MAX_UINT256, stripHexPrefix } from './hex';
 import {
-  MAX_UINT48,
-  MAX_UINT160,
-  type Permit2Allowance,
-  type Permit2Decoded,
-} from './permit2';
+  isEffectivelyForever,
+  isEffectivelyUnlimited,
+  isHexString,
+  stripHexPrefix,
+} from './hex';
+import type { Permit2Allowance, Permit2Decoded } from './permit2';
 
 /**
  * Uniswap Universal Router `execute` packs a byte per command. Bit 7 means
@@ -197,11 +197,11 @@ function emptyCommand(
 }
 
 function hasOpenDeadline(deadline: bigint | null): boolean {
-  return deadline != null && deadline === MAX_UINT256;
+  return deadline != null && isEffectivelyForever(deadline);
 }
 
 function hasOpenExpiration(expiration: bigint | null): boolean {
-  return expiration != null && expiration === MAX_UINT48;
+  return expiration != null && isEffectivelyForever(expiration);
 }
 
 function finishPermit2(
@@ -212,8 +212,8 @@ function finishPermit2(
     ...partial,
     method: 'permit2',
     isUnlimited:
-      partial.amount === MAX_UINT160 ||
-      allowances.some((item) => item.amount === MAX_UINT160),
+      isEffectivelyUnlimited(partial.amount) ||
+      allowances.some((item) => isEffectivelyUnlimited(item.amount)),
     hasNoExpiry:
       hasOpenDeadline(partial.deadline) ||
       allowances.some((item) => hasOpenExpiration(item.expiration)),

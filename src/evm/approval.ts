@@ -1,5 +1,5 @@
 import {
-  MAX_UINT256,
+  isEffectivelyUnlimited,
   matchSelectorWords,
   parseAddressFromWord,
   parseUint256FromWord,
@@ -9,6 +9,7 @@ export type Erc20ApproveDecoded = {
   method: 'erc20_approve';
   spender: string;
   amount: bigint;
+  /** At or near the maximum (see `isEffectivelyUnlimited`). */
   isUnlimitedApproval: boolean;
 };
 
@@ -28,7 +29,7 @@ export function decodeErc20Approve(data: string): Erc20ApproveDecoded | null {
     method: 'erc20_approve',
     spender,
     amount,
-    isUnlimitedApproval: amount === MAX_UINT256,
+    isUnlimitedApproval: isEffectivelyUnlimited(amount),
   };
 }
 

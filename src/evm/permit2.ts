@@ -1,5 +1,6 @@
 import {
-  MAX_UINT256,
+  isEffectivelyForever,
+  isEffectivelyUnlimited,
   matchSelectorWords,
   normalizeCalldataHex,
   parseAddressFromWord,
@@ -53,13 +54,13 @@ export type Permit2Decoded = {
   requestedAmount: bigint | null;
   allowances: Permit2Allowance[];
   /**
-   * True when an allowance is `type(uint160).max`, or a transfer amount
-   * is `type(uint256).max`.
+   * True when an allowance or a transfer amount is at or near the maximum
+   * (see `isEffectivelyUnlimited`).
    */
   isUnlimited: boolean;
   /**
-   * True when an allowance expiration is `type(uint48).max` or a
-   * signature deadline is `type(uint256).max`. Expiration `0` means the
+   * True when an allowance expiration or a signature deadline is too far
+   * away to matter (see `isEffectivelyForever`). Expiration `0` means the
    * allowance expires at the current block, so it is not treated as open-ended.
    */
   hasNoExpiry: boolean;
@@ -126,21 +127,18 @@ function byteOffsetToIndex(offset: bigint, signature: string): number {
 }
 
 function hasOpenDeadline(deadline: bigint | null): boolean {
-  return deadline != null && deadline === MAX_UINT256;
+  return deadline != null && isEffectivelyForever(deadline);
 }
 
 function hasOpenExpiration(expiration: bigint | null): boolean {
-  return expiration != null && expiration === MAX_UINT48;
-}
-
-function isUnlimitedAllowance(amount: bigint): boolean {
-  return amount === MAX_UINT160;
+  return expiration != null && isEffectivelyForever(expiration);
 }
 
 /**
  * Decode Permit2 `approve(token, spender, amount, expiration)`, or null
- * when the selector does not match. `amount == type(uint160).max` is an
- * unlimited allowance. `expiration == type(uint48).max` never expires;
+ * when the selector does not match. An `amount` at or near
+ * `type(uint160).max` is an unlimited allowance. An `expiration` centuries
+ * away counts as never;
  * `expiration == 0` expires at the current block.
  */
 export function decodePermit2Approve(data: string): Permit2Decoded | null {
@@ -163,7 +161,7 @@ export function decodePermit2Approve(data: string): Permit2Decoded | null {
     to: null,
     requestedAmount: null,
     allowances: [{ token, amount, expiration, nonce: null }],
-    isUnlimited: isUnlimitedAllowance(amount),
+    isUnlimited: isEffectivelyUnlimited(amount),
     hasNoExpiry: hasOpenExpiration(expiration),
   };
 }
@@ -196,7 +194,7 @@ export function decodePermit2Permit(data: string): Permit2Decoded | null {
     to: null,
     requestedAmount: null,
     allowances: [{ token, amount, expiration, nonce }],
-    isUnlimited: isUnlimitedAllowance(amount),
+    isUnlimited: isEffectivelyUnlimited(amount),
     hasNoExpiry: hasOpenExpiration(expiration) || hasOpenDeadline(deadline),
   };
 }
@@ -249,7 +247,7 @@ export function decodePermit2PermitBatch(data: string): Permit2Decoded | null {
     to: null,
     requestedAmount: null,
     allowances,
-    isUnlimited: allowances.some((item) => isUnlimitedAllowance(item.amount)),
+    isUnlimited: allowances.some((item) => isEffectivelyUnlimited(item.amount)),
     hasNoExpiry:
       hasOpenDeadline(deadline) ||
       allowances.some((item) => hasOpenExpiration(item.expiration)),
@@ -291,7 +289,8 @@ export function decodePermit2PermitTransferFrom(
     to,
     requestedAmount,
     allowances: [],
-    isUnlimited: amount === MAX_UINT256 || requestedAmount === MAX_UINT256,
+    isUnlimited:
+      isEffectivelyUnlimited(amount) || isEffectivelyUnlimited(requestedAmount),
     hasNoExpiry: hasOpenDeadline(deadline),
   };
 }
@@ -314,7 +313,7 @@ export function permit2ExpiryRisks(decoded: Permit2Decoded): string[] {
   return decoded.hasNoExpiry ? [PERMIT2_NO_EXPIRY_RISK] : [];
 }
 
-/** True when an on-chain Permit2 `approve` grants `type(uint160).max`. */
+/** True when an on-chain Permit2 `approve` grants an unlimited amount. */
 export function permit2UnlimitedApproval(decoded: Permit2Decoded): boolean {
   return decoded.variant === 'approve' && decoded.isUnlimited;
 }

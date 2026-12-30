@@ -125,6 +125,7 @@ import {
   isUniswapV3NamedAddress,
   uniswapV3AcceptsZeroOutput,
   type UniswapV3AbiFamily,
+  type UniswapV3Action,
   type UniswapV3Decoded,
   type UniswapV3Side,
   type UniswapV3Variant,
@@ -767,10 +768,11 @@ export type JsonReport =
         variant: UniswapV3Variant;
         signature: string;
         abiFamily: UniswapV3AbiFamily;
-        side: UniswapV3Side;
+        action: UniswapV3Action;
+        side: UniswapV3Side | null;
         isSingle: boolean;
-        tokenIn: UniswapV3TokenReport;
-        tokenOut: UniswapV3TokenReport;
+        tokenIn: UniswapV3TokenReport | null;
+        tokenOut: UniswapV3TokenReport | null;
         path: UniswapV3TokenReport[];
         fees: string[];
         amountIn: string | null;
@@ -782,6 +784,11 @@ export type JsonReport =
         recipientKind: AddressKind;
         recipientLabel: AddressLabel | null;
         deadline: string | null;
+        token: UniswapV3TokenReport | null;
+        feeBips: string | null;
+        feeRecipient: string | null;
+        feeRecipientKind: AddressKind | null;
+        feeRecipientLabel: AddressLabel | null;
       };
     })
   | (ReportMeta & {
@@ -2241,18 +2248,46 @@ function uniswapV3TokenReport(
   };
 }
 
+function uniswapV3OptionalToken(
+  address: string | null,
+  options: ReportOptions | undefined
+): UniswapV3TokenReport | null {
+  return address ? uniswapV3TokenReport(address, options) : null;
+}
+
 function uniswapV3FamilyName(family: UniswapV3AbiFamily): string {
   return family === 'swap_router' ? 'SwapRouter' : 'SwapRouter02';
 }
 
 function uniswapV3SimulationNote(decoded: UniswapV3Decoded): string {
-  const hop = `${decoded.tokenIn} -> ${decoded.tokenOut}`;
   const router = uniswapV3FamilyName(decoded.abiFamily);
+  if (decoded.action === 'unwrap_weth') {
+    return `${decoded.variant} unwraps WETH to native ETH through the Uniswap V3 ${router}.`;
+  }
+  if (decoded.action === 'sweep_token') {
+    const token = decoded.token ?? 'tokens';
+    return `${decoded.variant} sweeps leftover ${token} through the Uniswap V3 ${router}.`;
+  }
+  if (decoded.action === 'refund_eth') {
+    return `${decoded.variant} refunds leftover native ETH to the caller through the Uniswap V3 ${router}.`;
+  }
+  const hop = `${decoded.tokenIn} -> ${decoded.tokenOut}`;
   const paid =
     decoded.amountIn != null ? `${decoded.amountIn} tokens` : 'tokens';
   return decoded.side === 'exact_in'
     ? `${decoded.variant} sells ${paid} through the Uniswap V3 ${router} (${hop}).`
     : `${decoded.variant} buys a fixed output through the Uniswap V3 ${router} (${hop}).`;
+}
+
+function uniswapV3ListedRisks(
+  address: string | null | undefined,
+  options: ReportOptions | undefined
+): string[] {
+  if (!isUniswapV3NamedAddress(address)) return [];
+  return [
+    ...blocklistedSpenderRisks(address, options?.lists),
+    ...phishingSpenderRisks(address, options?.phishingIndex),
+  ];
 }
 
 function uniswapV3Report(
@@ -2261,27 +2296,25 @@ function uniswapV3Report(
 ): JsonReport {
   const risks: string[] = [];
   const simulation = emptySimulation();
-  if (isUniswapV3NamedAddress(decoded.recipient)) {
-    pushUnique(risks, [
-      ...blocklistedSpenderRisks(decoded.recipient, options?.lists),
-      ...phishingSpenderRisks(decoded.recipient, options?.phishingIndex),
-    ]);
-  }
+  pushUnique(risks, uniswapV3ListedRisks(decoded.recipient, options));
+  pushUnique(risks, uniswapV3ListedRisks(decoded.feeRecipient, options));
   if (uniswapV3AcceptsZeroOutput(decoded)) {
     pushUnique(risks, [UNISWAP_V3_ZERO_MIN_OUTPUT_RISK]);
   }
   pushUnique(simulation.notes, [uniswapV3SimulationNote(decoded)]);
   const recipient = labeledKind(decoded.recipient, options);
+  const feeRecipient = labeledKind(decoded.feeRecipient, options);
   return {
     type: 'uniswap_v3',
     payload: {
       variant: decoded.variant,
       signature: decoded.signature,
       abiFamily: decoded.abiFamily,
+      action: decoded.action,
       side: decoded.side,
       isSingle: decoded.isSingle,
-      tokenIn: uniswapV3TokenReport(decoded.tokenIn, options),
-      tokenOut: uniswapV3TokenReport(decoded.tokenOut, options),
+      tokenIn: uniswapV3OptionalToken(decoded.tokenIn, options),
+      tokenOut: uniswapV3OptionalToken(decoded.tokenOut, options),
       path: decoded.path.map((address) =>
         uniswapV3TokenReport(address, options)
       ),
@@ -2295,6 +2328,13 @@ function uniswapV3Report(
       recipientKind: recipient.kind ?? 'unknown',
       recipientLabel: recipient.label,
       deadline: decoded.deadline?.toString() ?? null,
+      token: uniswapV3OptionalToken(decoded.token, options),
+      feeBips: decoded.feeBips?.toString() ?? null,
+      feeRecipient: decoded.feeRecipient,
+      feeRecipientKind: decoded.feeRecipient
+        ? (feeRecipient.kind ?? 'unknown')
+        : null,
+      feeRecipientLabel: decoded.feeRecipient ? feeRecipient.label : null,
     },
     ...metaFrom(risks, simulation),
   };
@@ -3429,24 +3469,29 @@ export function formatUniswapV3Lines(
 ): string[] {
   const p = report.payload;
   const lines: string[] = [];
-  lines.push(
-    formatUniswapV3TokenLine(indent, 'Token in:', p.tokenIn)
-  );
-  lines.push(
-    formatUniswapV3TokenLine(indent, 'Token out:', p.tokenOut)
-  );
+  if (p.tokenIn) {
+    lines.push(formatUniswapV3TokenLine(indent, 'Token in:', p.tokenIn));
+  }
+  if (p.tokenOut) {
+    lines.push(formatUniswapV3TokenLine(indent, 'Token out:', p.tokenOut));
+  }
+  if (p.token) {
+    lines.push(formatUniswapV3TokenLine(indent, 'Token:', p.token));
+  }
   p.path.forEach((token, index) => {
     const fee = p.fees[index];
     const hop =
       fee != null ? `Path [${index}] fee=${fee}` : `Path [${index}]`;
     lines.push(formatUniswapV3TokenLine(indent, hop, token));
   });
-  const named = formatAddressLabel(p.recipientLabel);
-  lines.push(
-    named
-      ? `${indent}Recipient: ${p.recipient} (${named})`
-      : `${indent}Recipient: ${p.recipient}`
-  );
+  if (p.action !== 'refund_eth') {
+    const named = formatAddressLabel(p.recipientLabel);
+    lines.push(
+      named
+        ? `${indent}Recipient: ${p.recipient} (${named})`
+        : `${indent}Recipient: ${p.recipient}`
+    );
+  }
   if (p.amountIn != null) lines.push(`${indent}Amount in: ${p.amountIn}`);
   if (p.amountOutMin != null) {
     lines.push(`${indent}Minimum output: ${p.amountOutMin}`);
@@ -3457,6 +3502,15 @@ export function formatUniswapV3Lines(
   }
   if (p.sqrtPriceLimitX96 != null) {
     lines.push(`${indent}Sqrt price limit: ${p.sqrtPriceLimitX96}`);
+  }
+  if (p.feeBips != null) lines.push(`${indent}Fee bips: ${p.feeBips}`);
+  if (p.feeRecipient) {
+    const feeName = formatAddressLabel(p.feeRecipientLabel);
+    lines.push(
+      feeName
+        ? `${indent}Fee recipient: ${p.feeRecipient} (${feeName})`
+        : `${indent}Fee recipient: ${p.feeRecipient}`
+    );
   }
   if (p.deadline != null) lines.push(`${indent}Deadline: ${p.deadline}`);
   return lines;

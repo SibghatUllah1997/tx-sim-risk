@@ -29,6 +29,7 @@ Features:
 - Decode Uniswap V2 Router swaps (`swapExactTokensForTokens`, `swapExactETHForTokens`, `swapExactTokensForETH`, the exact-out pair, and the fee-on-transfer variants) into `uniswap_v2` reports, flag exact-in swaps that accept any output (`uniswap_v2_zero_min_output`), and check the recipient against the phishing and block lists
 - Decode Uniswap V2 Router `addLiquidity` / `addLiquidityETH` / `removeLiquidity` / `removeLiquidityETH` (and the permit / fee-on-transfer variants) into the same `uniswap_v2` reports, and flag phishing-listed LP recipients
 - Decode Uniswap V3 SwapRouter and SwapRouter02 `exactInput` / `exactInputSingle` / `exactOutput` / `exactOutputSingle` into `uniswap_v3` reports, including packed multi-hop paths, flag exact-in swaps that accept any output (`uniswap_v3_zero_min_output`), and check the recipient against the phishing and block lists
+- Decode SwapRouter02 `unwrapWETH9` / `sweepToken` / `refundETH` (and the WithFee variants), including when they sit inside `multicall`, and flag phishing-listed recipients
 - Parse EIP-7702 type-4 authorization lists and flag delegate designations, including any-chain (`chain_id = 0`) grants
 - Report raw txs with empty calldata as native ETH transfers, and flag ETH attached to a non-payable token or wallet call (`native_value_nonpayable_call`)
 - Decode ERC-721 / ERC-1155 setApprovalForAll and flag operator grants
@@ -255,7 +256,7 @@ Sample HTML gallery
 - Pushes to `main` deploy that gallery with GitHub Pages (see `.github/workflows/pages.yml`)
 
 Example dataset
-- `examples/dataset/cases.json` holds 66 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
+- `examples/dataset/cases.json` holds 69 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
 - Every case maps to CLI flags, e.g. `node dist/cli.js <input> --config examples/risk-lists.json --json`
 - `npm run dataset` rebuilds the file from `src/datasetCases.ts` and checks every case; tests fail if the file and the builder drift
 - Use it as a regression corpus or to compare another decoder: `checkDatasetFile('examples/dataset/cases.json')`

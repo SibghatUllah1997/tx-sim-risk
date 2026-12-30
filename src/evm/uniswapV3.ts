@@ -30,12 +30,43 @@ export const UNISWAP_V3_SWAP_ROUTER =
 export const UNISWAP_V3_SWAP_ROUTER_02 =
   '0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45';
 
-/** Which swap entry point the calldata used. */
+/** Canonical WETH9 on Ethereum mainnet, used when unwrapping. */
+export const WETH9 = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
+
+/** SwapRouter02 fee-on-unwrap/sweep is a uint256 bips value, max 100%. */
+export const MAX_UNISWAP_V3_FEE_BIPS = 10_000;
+
+/** Which swap or periphery-payment entry point the calldata used. */
 export type UniswapV3Variant =
   | 'exactInputSingle'
   | 'exactInput'
   | 'exactOutputSingle'
+  | 'exactOutput'
+  | 'unwrapWETH9'
+  | 'unwrapWETH9WithFee'
+  | 'sweepToken'
+  | 'sweepTokenWithFee'
+  | 'refundETH';
+
+export type UniswapV3SwapVariant =
+  | 'exactInputSingle'
+  | 'exactInput'
+  | 'exactOutputSingle'
   | 'exactOutput';
+
+export type UniswapV3PaymentVariant =
+  | 'unwrapWETH9'
+  | 'unwrapWETH9WithFee'
+  | 'sweepToken'
+  | 'sweepTokenWithFee'
+  | 'refundETH';
+
+/** Swap vs a leftover unwrap, token sweep, or ETH refund. */
+export type UniswapV3Action =
+  | 'swap'
+  | 'unwrap_weth'
+  | 'sweep_token'
+  | 'refund_eth';
 
 /** SwapRouter (with deadline) vs SwapRouter02 (without). */
 export type UniswapV3AbiFamily = 'swap_router' | 'swap_router_02';
@@ -48,35 +79,45 @@ export type UniswapV3Decoded = {
   variant: UniswapV3Variant;
   signature: string;
   abiFamily: UniswapV3AbiFamily;
-  side: UniswapV3Side;
-  /** True for the single-pool variants; false for packed multi-hop paths. */
+  action: UniswapV3Action;
+  /** Null on unwrap / sweep / refund; those calls are not priced as a swap. */
+  side: UniswapV3Side | null;
+  /** True for the single-pool variants; false for packed multi-hop paths and payments. */
   isSingle: boolean;
-  /** Token the caller pays. For exact-out packed paths this is the last hop. */
-  tokenIn: string;
-  /** Token the recipient receives. For exact-out packed paths this is the first hop. */
-  tokenOut: string;
+  /** Token the caller pays. For exact-out packed paths this is the last hop. Null on refundETH. */
+  tokenIn: string | null;
+  /** Token the recipient receives. For exact-out packed paths this is the first hop. Null on refundETH. */
+  tokenOut: string | null;
   /** Tokens in packed-path order (tokenIn first on exact-in, tokenOut first on exact-out). */
   path: string[];
   /** Pool fee (uint24) between consecutive path tokens. */
   fees: number[];
-  /** Exact-in ERC-20 input. Null on exact-out. */
+  /** Exact-in ERC-20 input. Null on exact-out and payments. */
   amountIn: bigint | null;
-  /** Exact-in minimum tokens out. Null on exact-out. */
+  /** Exact-in / unwrap / sweep minimum out. Null on exact-out and refundETH. */
   amountOutMin: bigint | null;
-  /** Exact-out tokens the caller wants. Null on exact-in. */
+  /** Exact-out tokens the caller wants. Null on exact-in and payments. */
   amountOut: bigint | null;
-  /** Exact-out maximum tokens in. Null on exact-in. */
+  /** Exact-out maximum tokens in. Null on exact-in and payments. */
   amountInMax: bigint | null;
-  /** Single-pool price limit. Null on packed multi-hop calls. Zero means unused. */
+  /** Single-pool price limit. Null on packed multi-hop calls and payments. Zero means unused. */
   sqrtPriceLimitX96: bigint | null;
   recipient: string;
   /** SwapRouter only. SwapRouter02 leaves this null (deadline sits on multicall). */
   deadline: bigint | null;
+  /** Swept ERC-20. Null on swaps, unwrap, and refundETH. */
+  token: string | null;
+  /** WithFee variants only. Null otherwise. */
+  feeBips: bigint | null;
+  /** WithFee variants only. Null otherwise. */
+  feeRecipient: string | null;
 };
 
-type CatalogKey = `${UniswapV3Variant}:${UniswapV3AbiFamily}`;
+type SwapCatalogKey = `${UniswapV3SwapVariant}:${UniswapV3AbiFamily}`;
+type PaymentCatalogKey = `${UniswapV3PaymentVariant}:swap_router_02`;
+type CatalogKey = SwapCatalogKey | PaymentCatalogKey;
 
-const ABI_TEXT: Readonly<Record<CatalogKey, string>> = Object.freeze({
+const ABI_TEXT: Readonly<Record<SwapCatalogKey, string>> = Object.freeze({
   'exactInputSingle:swap_router':
     'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
   'exactInput:swap_router':
@@ -114,6 +155,26 @@ export const UNISWAP_V3_SIGNATURES: Readonly<Record<CatalogKey, string>> =
       'exactOutputSingle((address,address,uint24,address,uint256,uint256,uint160))',
     'exactOutput:swap_router_02':
       'exactOutput((bytes,address,uint256,uint256))',
+    'unwrapWETH9:swap_router_02': 'unwrapWETH9(uint256,address)',
+    'unwrapWETH9WithFee:swap_router_02':
+      'unwrapWETH9WithFee(uint256,address,uint256,address)',
+    'sweepToken:swap_router_02': 'sweepToken(address,uint256,address)',
+    'sweepTokenWithFee:swap_router_02':
+      'sweepTokenWithFee(address,uint256,address,uint256,address)',
+    'refundETH:swap_router_02': 'refundETH()',
+  });
+
+const PAYMENT_ABI_TEXT: Readonly<Record<UniswapV3PaymentVariant, string>> =
+  Object.freeze({
+    unwrapWETH9:
+      'function unwrapWETH9(uint256 amountMinimum, address recipient)',
+    unwrapWETH9WithFee:
+      'function unwrapWETH9WithFee(uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+    sweepToken:
+      'function sweepToken(address token, uint256 amountMinimum, address recipient)',
+    sweepTokenWithFee:
+      'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+    refundETH: 'function refundETH()',
   });
 
 type CatalogEntry = {
@@ -124,13 +185,21 @@ type CatalogEntry = {
 
 function buildCatalog(): Map<string, CatalogEntry> {
   const bySelector = new Map<string, CatalogEntry>();
-  for (const key of Object.keys(ABI_TEXT) as CatalogKey[]) {
+  for (const key of Object.keys(ABI_TEXT) as SwapCatalogKey[]) {
     const [variant, abiFamily] = key.split(':') as [
-      UniswapV3Variant,
+      UniswapV3SwapVariant,
       UniswapV3AbiFamily,
     ];
     const item = parseAbi([ABI_TEXT[key]])[0] as AbiFunction;
     bySelector.set(toFunctionSelector(item), { variant, abiFamily, item });
+  }
+  for (const variant of Object.keys(PAYMENT_ABI_TEXT) as UniswapV3PaymentVariant[]) {
+    const item = parseAbi([PAYMENT_ABI_TEXT[variant]])[0] as AbiFunction;
+    bySelector.set(toFunctionSelector(item), {
+      variant,
+      abiFamily: 'swap_router_02',
+      item,
+    });
   }
   return bySelector;
 }
@@ -197,15 +266,35 @@ export function parseUniswapV3Path(path: string): PackedPath {
 }
 
 /** Whether the caller names the input amount or the output amount. */
-export function uniswapV3Side(variant: UniswapV3Variant): UniswapV3Side {
-  return variant === 'exactOutputSingle' || variant === 'exactOutput'
-    ? 'exact_out'
-    : 'exact_in';
+export function uniswapV3Side(variant: UniswapV3Variant): UniswapV3Side | null {
+  if (variant === 'exactOutputSingle' || variant === 'exactOutput') {
+    return 'exact_out';
+  }
+  if (variant === 'exactInputSingle' || variant === 'exactInput') {
+    return 'exact_in';
+  }
+  return null;
 }
 
 /** True when the entry point is a single-pool swap. */
 export function uniswapV3IsSingle(variant: UniswapV3Variant): boolean {
   return variant === 'exactInputSingle' || variant === 'exactOutputSingle';
+}
+
+/** Swap vs leftover unwrap, token sweep, or ETH refund. */
+export function uniswapV3Action(variant: UniswapV3Variant): UniswapV3Action {
+  switch (variant) {
+    case 'unwrapWETH9':
+    case 'unwrapWETH9WithFee':
+      return 'unwrap_weth';
+    case 'sweepToken':
+    case 'sweepTokenWithFee':
+      return 'sweep_token';
+    case 'refundETH':
+      return 'refund_eth';
+    default:
+      return 'swap';
+  }
 }
 
 /**
@@ -259,11 +348,7 @@ function paramPath(params: ParamBag): PackedPath {
   return parseUniswapV3Path(value);
 }
 
-function fieldsFor(
-  variant: UniswapV3Variant,
-  abiFamily: UniswapV3AbiFamily,
-  params: ParamBag
-): Pick<
+type SwapFields = Pick<
   UniswapV3Decoded,
   | 'tokenIn'
   | 'tokenOut'
@@ -276,7 +361,32 @@ function fieldsFor(
   | 'sqrtPriceLimitX96'
   | 'recipient'
   | 'deadline'
-> {
+  | 'token'
+  | 'feeBips'
+  | 'feeRecipient'
+>;
+
+const EMPTY_PAYMENT: Pick<SwapFields, 'token' | 'feeBips' | 'feeRecipient'> = {
+  token: null,
+  feeBips: null,
+  feeRecipient: null,
+};
+
+function asFeeBips(value: bigint | number): bigint {
+  const n = asBigint(value);
+  if (n < 0n || n > BigInt(MAX_UNISWAP_V3_FEE_BIPS)) {
+    throw new Error(
+      `feeBips ${n} is not a Uniswap periphery fee (0–${MAX_UNISWAP_V3_FEE_BIPS})`
+    );
+  }
+  return n;
+}
+
+function fieldsFor(
+  variant: UniswapV3SwapVariant,
+  abiFamily: UniswapV3AbiFamily,
+  params: ParamBag
+): SwapFields {
   const deadline =
     abiFamily === 'swap_router' ? paramBigint(params, 'deadline') : null;
   const recipient = paramAddress(params, 'recipient');
@@ -299,6 +409,7 @@ function fieldsFor(
       sqrtPriceLimitX96: paramBigint(params, 'sqrtPriceLimitX96'),
       recipient,
       deadline,
+      ...EMPTY_PAYMENT,
     };
   }
 
@@ -317,13 +428,109 @@ function fieldsFor(
     sqrtPriceLimitX96: null,
     recipient,
     deadline,
+    ...EMPTY_PAYMENT,
   };
 }
 
+function paymentFields(
+  variant: UniswapV3PaymentVariant,
+  args: readonly unknown[]
+): SwapFields {
+  const emptySwap = {
+    path: [] as string[],
+    fees: [] as number[],
+    amountIn: null,
+    amountOut: null,
+    amountInMax: null,
+    sqrtPriceLimitX96: null,
+    deadline: null,
+  };
+  switch (variant) {
+    case 'unwrapWETH9': {
+      if (args.length < 2) throw new Error('Missing unwrapWETH9 arguments');
+      const amountOutMin = asBigint(args[0] as bigint | number);
+      const recipient = asAddress(String(args[1]));
+      return {
+        ...emptySwap,
+        tokenIn: WETH9,
+        tokenOut: null,
+        amountOutMin,
+        recipient,
+        ...EMPTY_PAYMENT,
+      };
+    }
+    case 'unwrapWETH9WithFee': {
+      if (args.length < 4) {
+        throw new Error('Missing unwrapWETH9WithFee arguments');
+      }
+      const amountOutMin = asBigint(args[0] as bigint | number);
+      const recipient = asAddress(String(args[1]));
+      const feeBips = asFeeBips(args[2] as bigint | number);
+      const feeRecipient = asAddress(String(args[3]));
+      return {
+        ...emptySwap,
+        tokenIn: WETH9,
+        tokenOut: null,
+        amountOutMin,
+        recipient,
+        token: null,
+        feeBips,
+        feeRecipient,
+      };
+    }
+    case 'sweepToken': {
+      if (args.length < 3) throw new Error('Missing sweepToken arguments');
+      const token = asAddress(String(args[0]));
+      const amountOutMin = asBigint(args[1] as bigint | number);
+      const recipient = asAddress(String(args[2]));
+      return {
+        ...emptySwap,
+        tokenIn: token,
+        tokenOut: token,
+        amountOutMin,
+        recipient,
+        token,
+        feeBips: null,
+        feeRecipient: null,
+      };
+    }
+    case 'sweepTokenWithFee': {
+      if (args.length < 5) {
+        throw new Error('Missing sweepTokenWithFee arguments');
+      }
+      const token = asAddress(String(args[0]));
+      const amountOutMin = asBigint(args[1] as bigint | number);
+      const recipient = asAddress(String(args[2]));
+      const feeBips = asFeeBips(args[3] as bigint | number);
+      const feeRecipient = asAddress(String(args[4]));
+      return {
+        ...emptySwap,
+        tokenIn: token,
+        tokenOut: token,
+        amountOutMin,
+        recipient,
+        token,
+        feeBips,
+        feeRecipient,
+      };
+    }
+    case 'refundETH':
+      return {
+        ...emptySwap,
+        tokenIn: null,
+        tokenOut: null,
+        amountOutMin: null,
+        recipient: '0x0000000000000000000000000000000000000000',
+        ...EMPTY_PAYMENT,
+      };
+  }
+}
+
 /**
- * Decode a Uniswap V3 SwapRouter / SwapRouter02 swap, or null when the
- * selector is not a known swap ABI. Throws when the selector matches but
- * the arguments are malformed or a packed path is too short or too long.
+ * Decode a Uniswap V3 SwapRouter / SwapRouter02 swap or periphery payment,
+ * or null when the selector is not a known ABI. Throws when the selector
+ * matches but the arguments are malformed or a packed path is too short
+ * or too long.
  */
 export function decodeUniswapV3(data: string): UniswapV3Decoded | null {
   if (!isHexString(data)) {
@@ -336,38 +543,44 @@ export function decodeUniswapV3(data: string): UniswapV3Decoded | null {
   if (!entry) return null;
 
   const { variant, abiFamily } = entry;
-  const signature = UNISWAP_V3_SIGNATURES[`${variant}:${abiFamily}`];
-  let params: ParamBag;
+  const signature = UNISWAP_V3_SIGNATURES[`${variant}:${abiFamily}` as CatalogKey];
+  const action = uniswapV3Action(variant);
   try {
     const decoded = decodeFunctionData({
       abi: CATALOG_ABI,
       data: `0x${hex}` as Hex,
     });
     const args = (decoded.args ?? []) as readonly unknown[];
-    params = asParams(args[0]);
+    const fields =
+      action === 'swap'
+        ? fieldsFor(variant as UniswapV3SwapVariant, abiFamily, asParams(args[0]))
+        : paymentFields(variant as UniswapV3PaymentVariant, args);
+    return {
+      method: 'uniswap_v3',
+      variant,
+      signature,
+      abiFamily,
+      action,
+      side: uniswapV3Side(variant),
+      isSingle: uniswapV3IsSingle(variant),
+      ...fields,
+    };
   } catch (err) {
-    if (err instanceof Error && /Packed path|uint24|Missing /.test(err.message)) {
+    if (
+      err instanceof Error &&
+      /Packed path|uint24|Missing |feeBips /.test(err.message)
+    ) {
       throw err;
     }
     throw new Error(`Malformed arguments for ${signature}`);
   }
-
-  return {
-    method: 'uniswap_v3',
-    variant,
-    signature,
-    abiFamily,
-    side: uniswapV3Side(variant),
-    isSingle: uniswapV3IsSingle(variant),
-    ...fieldsFor(variant, abiFamily, params),
-  };
 }
 
 /**
  * True when an exact-in swap would go through at any price:
- * `amountOutMinimum` is zero. Exact-out swaps name other amounts, so they
- * are never this.
+ * `amountOutMinimum` is zero. Exact-out swaps and leftover unwrap / sweep
+ * / refund calls name other amounts, so they are never this.
  */
 export function uniswapV3AcceptsZeroOutput(decoded: UniswapV3Decoded): boolean {
-  return decoded.amountOutMin === 0n;
+  return decoded.action === 'swap' && decoded.amountOutMin === 0n;
 }

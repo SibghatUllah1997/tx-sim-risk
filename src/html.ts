@@ -424,19 +424,38 @@ function payloadRows(report: JsonReport): string[] {
         'router',
         payload.abiFamily === 'swap_router' ? 'SwapRouter' : 'SwapRouter02'
       ),
-      row('side', payload.side === 'exact_in' ? 'exact in' : 'exact out'),
-      row('pool', payload.isSingle ? 'single' : 'multi-hop'),
+      row(
+        'action',
+        payload.action === 'swap'
+          ? 'swap'
+          : payload.action === 'unwrap_weth'
+            ? 'unwrap WETH'
+            : payload.action === 'sweep_token'
+              ? 'sweep token'
+              : 'refund ETH'
+      ),
     ];
+    if (payload.side != null) {
+      rows.push(
+        row('side', payload.side === 'exact_in' ? 'exact in' : 'exact out')
+      );
+    }
+    if (payload.action === 'swap') {
+      rows.push(row('pool', payload.isSingle ? 'single' : 'multi-hop'));
+    }
     const named = (token: { address: string; label: { name: string } | null }) =>
       token.label ? `${token.address} (${token.label.name})` : token.address;
-    rows.push(row('token in', named(payload.tokenIn)));
-    rows.push(row('token out', named(payload.tokenOut)));
+    if (payload.tokenIn) rows.push(row('token in', named(payload.tokenIn)));
+    if (payload.tokenOut) rows.push(row('token out', named(payload.tokenOut)));
+    if (payload.token) rows.push(row('token', named(payload.token)));
     payload.path.forEach((token, index) => {
       const fee = payload.fees[index];
       const label = fee != null ? `path ${index} fee=${fee}` : `path ${index}`;
       rows.push(row(label, named(token)));
     });
-    rows.push(row('recipient', payload.recipient));
+    if (payload.action !== 'refund_eth') {
+      rows.push(row('recipient', payload.recipient));
+    }
     if (payload.amountIn != null) rows.push(row('amount in', payload.amountIn));
     if (payload.amountOutMin != null) {
       rows.push(row('minimum output', payload.amountOutMin));
@@ -447,6 +466,10 @@ function payloadRows(report: JsonReport): string[] {
     }
     if (payload.sqrtPriceLimitX96 != null) {
       rows.push(row('sqrt price limit', payload.sqrtPriceLimitX96));
+    }
+    if (payload.feeBips != null) rows.push(row('fee bips', payload.feeBips));
+    if (payload.feeRecipient) {
+      rows.push(row('fee recipient', payload.feeRecipient));
     }
     if (payload.deadline != null) rows.push(row('deadline', payload.deadline));
     return rows;

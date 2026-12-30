@@ -1,3 +1,8 @@
+## 2026-12-30
+
+- Flag Uniswap V3 exact-in swaps whose `amountOutMinimum` is zero (`uniswap_v3_zero_min_output`). Recipients on the phishing or block list still raise `phishing_spender`.
+- Decode SwapRouter02 `unwrapWETH9` / `sweepToken` / `refundETH` (and the WithFee variants) into the same `uniswap_v3` reports, including when a `multicall` wraps them around a swap, and flag phishing-listed recipients. Marked Days 94–95 done.
+
 ## 2026-12-29
 
 - Treat an allowance of 2^159 or more as unlimited, instead of only the exact maximum. `approve(max - 1)` and `approve(2^255)` used to come out with no amount risk. The same rule now covers EIP-2612 permits, Permit2, and Universal Router permits.

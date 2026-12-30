@@ -7,15 +7,18 @@ import {
   type Hex,
 } from 'viem';
 import {
+  MAX_UNISWAP_V3_FEE_BIPS,
   MAX_UNISWAP_V3_HOPS,
   MIN_UNISWAP_V3_PATH_BYTES,
   UNISWAP_V3_SIGNATURES,
   UNISWAP_V3_SWAP_ROUTER,
   UNISWAP_V3_SWAP_ROUTER_02,
+  WETH9,
   decodeUniswapV3,
   isUniswapV3NamedAddress,
   parseUniswapV3Path,
   uniswapV3AcceptsZeroOutput,
+  uniswapV3Action,
   uniswapV3IsSingle,
   uniswapV3Side,
   type UniswapV3AbiFamily,
@@ -46,6 +49,22 @@ const SWAP_ROUTER_02_ABI = parseAbi([
   'function exactOutputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountOut, uint256 amountInMaximum, uint160 sqrtPriceLimitX96) params)',
   'function exactOutput((bytes path, address recipient, uint256 amountOut, uint256 amountInMaximum) params)',
 ]);
+
+const PAYMENT_ABI = parseAbi([
+  'function unwrapWETH9(uint256 amountMinimum, address recipient)',
+  'function unwrapWETH9WithFee(uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+  'function sweepToken(address token, uint256 amountMinimum, address recipient)',
+  'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+  'function refundETH()',
+]);
+
+function encodePayment(functionName: string, args: unknown[] = []): Hex {
+  return encodeFunctionData({
+    abi: PAYMENT_ABI,
+    functionName,
+    args,
+  } as Parameters<typeof encodeFunctionData>[0]);
+}
 
 function encodePath(tokens: readonly Hex[], fees: readonly number[]): Hex {
   if (tokens.length !== fees.length + 1) {
@@ -383,10 +402,16 @@ describe('uniswap v3 helpers', () => {
     expect(uniswapV3Side('exactInput')).toBe('exact_in');
     expect(uniswapV3Side('exactOutputSingle')).toBe('exact_out');
     expect(uniswapV3Side('exactOutput')).toBe('exact_out');
+    expect(uniswapV3Side('unwrapWETH9')).toBeNull();
     expect(uniswapV3IsSingle('exactInputSingle')).toBe(true);
     expect(uniswapV3IsSingle('exactOutputSingle')).toBe(true);
     expect(uniswapV3IsSingle('exactInput')).toBe(false);
     expect(uniswapV3IsSingle('exactOutput')).toBe(false);
+    expect(uniswapV3IsSingle('unwrapWETH9')).toBe(false);
+    expect(uniswapV3Action('exactInput')).toBe('swap');
+    expect(uniswapV3Action('unwrapWETH9WithFee')).toBe('unwrap_weth');
+    expect(uniswapV3Action('sweepToken')).toBe('sweep_token');
+    expect(uniswapV3Action('refundETH')).toBe('refund_eth');
   });
 
   it('treats the zero address as unnamed', () => {
@@ -415,6 +440,89 @@ describe('uniswap v3 helpers', () => {
     expect(uniswapV3AcceptsZeroOutput(zeroIn)).toBe(true);
     expect(uniswapV3AcceptsZeroOutput(floorIn)).toBe(false);
     expect(uniswapV3AcceptsZeroOutput(exactOut)).toBe(false);
+    const unwrapZero = decodeUniswapV3(encodePayment('unwrapWETH9', [0n, ME]))!;
+    expect(uniswapV3AcceptsZeroOutput(unwrapZero)).toBe(false);
     expect(MIN_UNISWAP_V3_PATH_BYTES).toBe(43);
+  });
+});
+
+describe('decodeUniswapV3 periphery payments', () => {
+  it('gives the same selector as the ABI text for every payment', () => {
+    for (const item of PAYMENT_ABI as readonly AbiFunction[]) {
+      const variant = item.name as UniswapV3Variant;
+      const fromSignature = parseAbi([
+        `function ${UNISWAP_V3_SIGNATURES[`${variant}:swap_router_02`]}`,
+      ])[0] as AbiFunction;
+      expect(toFunctionSelector(fromSignature)).toBe(toFunctionSelector(item));
+    }
+  });
+
+  it('decodes unwrapWETH9 with the canonical WETH token', () => {
+    const decoded = decodeUniswapV3(encodePayment('unwrapWETH9', [7n, OTHER]))!;
+    expect(decoded.variant).toBe('unwrapWETH9');
+    expect(decoded.action).toBe('unwrap_weth');
+    expect(decoded.abiFamily).toBe('swap_router_02');
+    expect(decoded.side).toBeNull();
+    expect(decoded.tokenIn).toBe(WETH9);
+    expect(decoded.tokenOut).toBeNull();
+    expect(decoded.amountOutMin).toBe(7n);
+    expect(decoded.recipient).toBe(OTHER);
+    expect(decoded.path).toEqual([]);
+    expect(decoded.feeBips).toBeNull();
+    expect(decoded.deadline).toBeNull();
+  });
+
+  it('decodes unwrapWETH9WithFee including the fee recipient', () => {
+    const decoded = decodeUniswapV3(
+      encodePayment('unwrapWETH9WithFee', [3n, ME, 25n, OTHER])
+    )!;
+    expect(decoded.variant).toBe('unwrapWETH9WithFee');
+    expect(decoded.feeBips).toBe(25n);
+    expect(decoded.feeRecipient).toBe(OTHER);
+    expect(decoded.recipient).toBe(ME);
+  });
+
+  it('decodes sweepToken and sweepTokenWithFee', () => {
+    const sweep = decodeUniswapV3(
+      encodePayment('sweepToken', [USDC, 4n, ME])
+    )!;
+    expect(sweep.variant).toBe('sweepToken');
+    expect(sweep.action).toBe('sweep_token');
+    expect(sweep.token).toBe(USDC);
+    expect(sweep.tokenIn).toBe(USDC);
+    expect(sweep.amountOutMin).toBe(4n);
+    expect(sweep.recipient).toBe(ME);
+    const withFee = decodeUniswapV3(
+      encodePayment('sweepTokenWithFee', [DAI, 1n, OTHER, 10n, ME])
+    )!;
+    expect(withFee.variant).toBe('sweepTokenWithFee');
+    expect(withFee.token).toBe(DAI);
+    expect(withFee.feeBips).toBe(10n);
+    expect(withFee.feeRecipient).toBe(ME);
+  });
+
+  it('decodes refundETH as an unnamed recipient', () => {
+    const decoded = decodeUniswapV3(encodePayment('refundETH'))!;
+    expect(decoded.variant).toBe('refundETH');
+    expect(decoded.action).toBe('refund_eth');
+    expect(decoded.recipient).toBe(ZERO);
+    expect(decoded.amountOutMin).toBeNull();
+    expect(decoded.tokenIn).toBeNull();
+  });
+
+  it('rejects a fee above 100% and truncated payment arguments', () => {
+    expect(() =>
+      decodeUniswapV3(
+        encodePayment('unwrapWETH9WithFee', [
+          1n,
+          ME,
+          BigInt(MAX_UNISWAP_V3_FEE_BIPS) + 1n,
+          OTHER,
+        ])
+      )
+    ).toThrow(/feeBips/);
+    expect(() => decodeUniswapV3(encodePayment('unwrapWETH9', [1n, ME]).slice(0, 10))).toThrow(
+      /Malformed arguments/
+    );
   });
 });

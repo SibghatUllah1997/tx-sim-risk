@@ -370,6 +370,46 @@ function uniswapV3ExactInputSingleZeroMin(to: string): Hex {
   return uniswapV3ExactInputSingle(to, 0n);
 }
 
+const UNISWAP_V3_PAYMENT_ABI = parseAbi([
+  'function unwrapWETH9(uint256 amountMinimum, address recipient)',
+  'function sweepToken(address token, uint256 amountMinimum, address recipient)',
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
+]);
+
+function uniswapV3UnwrapWeth(to: string, amountMinimum = 9n): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V3_PAYMENT_ABI,
+    functionName: 'unwrapWETH9',
+    args: [amountMinimum, `0x${to}`],
+  });
+}
+
+function uniswapV3SweepToken(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V3_PAYMENT_ABI,
+    functionName: 'sweepToken',
+    args: [USDC, 4n, `0x${to}`],
+  });
+}
+
+function uniswapV3Router02ExactInputSingle(to: string): Hex {
+  return encodeFunctionData({
+    abi: UNISWAP_V3_PAYMENT_ABI,
+    functionName: 'exactInputSingle',
+    args: [
+      {
+        tokenIn: USDC,
+        tokenOut: WETH,
+        fee: 3000,
+        recipient: `0x${to}`,
+        amountIn: 10n,
+        amountOutMinimum: 9n,
+        sqrtPriceLimitX96: 0n,
+      },
+    ],
+  });
+}
+
 function uniswapV3ExactInput(to: string): Hex {
   return encodeFunctionData({
     abi: UNISWAP_V3_ABI,
@@ -923,6 +963,18 @@ export function buildExampleDataset(): Dataset {
     evm('uniswap-v3-phishing-recipient', 'Uniswap V3 SwapRouter exactInputSingle whose recipient is on the phishing seed list.',
       uniswapV3ExactInputSingle(PHISHING_DRAINER),
       { type: 'uniswap_v3', risks: ['phishing_spender'], severity: 'high' }),
+    evm('uniswap-v3-unwrap-weth', 'Uniswap SwapRouter02 unwrapWETH9 of leftover WETH to a normal recipient.',
+      uniswapV3UnwrapWeth(RECIPIENT),
+      { type: 'uniswap_v3', risks: [], severity: 'info' }),
+    evm('uniswap-v3-sweep-phishing', 'Uniswap SwapRouter02 sweepToken whose recipient is on the phishing seed list.',
+      uniswapV3SweepToken(PHISHING_DRAINER),
+      { type: 'uniswap_v3', risks: ['phishing_spender'], severity: 'high' }),
+    evm('uniswap-v3-multicall-unwrap-phishing', 'SwapRouter02 multicall of exactInputSingle plus unwrapWETH9 to a phishing-listed recipient.',
+      routerMulticall([
+        uniswapV3Router02ExactInputSingle(RECIPIENT),
+        uniswapV3UnwrapWeth(PHISHING_DRAINER),
+      ]),
+      { type: 'multicall', risks: ['phishing_spender'], severity: 'high' }),
     evm('erc20-plain-transfer', 'transfer() of 255 units from a named sender.',
       transfer(RECIPIENT, 'ff'),
       { type: 'erc20_transfer', risks: [], severity: 'info' },

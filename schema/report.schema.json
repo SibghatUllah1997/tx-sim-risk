@@ -4299,6 +4299,18 @@
           "$ref": "#/$defs/looksrareReport"
         },
         {
+          "$ref": "#/$defs/blurReport"
+        },
+        {
+          "$ref": "#/$defs/sudoswapReport"
+        },
+        {
+          "$ref": "#/$defs/uniswapV2Report"
+        },
+        {
+          "$ref": "#/$defs/uniswapV3Report"
+        },
+        {
           "$ref": "#/$defs/eip7702Report"
         },
         {
@@ -5307,7 +5319,21 @@
         "exactInputSingle",
         "exactInput",
         "exactOutputSingle",
-        "exactOutput"
+        "exactOutput",
+        "unwrapWETH9",
+        "unwrapWETH9WithFee",
+        "sweepToken",
+        "sweepTokenWithFee",
+        "refundETH"
+      ]
+    },
+    "uniswapV3Action": {
+      "type": "string",
+      "enum": [
+        "swap",
+        "unwrap_weth",
+        "sweep_token",
+        "refund_eth"
       ]
     },
     "uniswapV3AbiFamily": {
@@ -5318,10 +5344,17 @@
       ]
     },
     "uniswapV3Side": {
-      "type": "string",
-      "enum": [
-        "exact_in",
-        "exact_out"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "exact_in",
+            "exact_out"
+          ]
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "uniswapV3Token": {
@@ -5351,6 +5384,7 @@
         "variant",
         "signature",
         "abiFamily",
+        "action",
         "side",
         "isSingle",
         "tokenIn",
@@ -5365,7 +5399,12 @@
         "recipient",
         "recipientKind",
         "recipientLabel",
-        "deadline"
+        "deadline",
+        "token",
+        "feeBips",
+        "feeRecipient",
+        "feeRecipientKind",
+        "feeRecipientLabel"
       ],
       "properties": {
         "variant": {
@@ -5377,6 +5416,9 @@
         "abiFamily": {
           "$ref": "#/$defs/uniswapV3AbiFamily"
         },
+        "action": {
+          "$ref": "#/$defs/uniswapV3Action"
+        },
         "side": {
           "$ref": "#/$defs/uniswapV3Side"
         },
@@ -5384,10 +5426,24 @@
           "type": "boolean"
         },
         "tokenIn": {
-          "$ref": "#/$defs/uniswapV3Token"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV3Token"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tokenOut": {
-          "$ref": "#/$defs/uniswapV3Token"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV3Token"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "path": {
           "type": "array",
@@ -5469,6 +5525,35 @@
               "type": "null"
             }
           ]
+        },
+        "token": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uniswapV3Token"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feeBips": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feeRecipient": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "feeRecipientKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "feeRecipientLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
         }
       }
     },

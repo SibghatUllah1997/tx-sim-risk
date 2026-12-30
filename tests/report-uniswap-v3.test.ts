@@ -4,6 +4,7 @@ import {
   PHISHING_SPENDER_RISK,
   UNISWAP_V3_SIGNATURES,
   UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
+  WETH9,
   formatDetectedHeader,
   formatReportFooter,
   renderHtmlReport,
@@ -32,6 +33,24 @@ const SWAP_ROUTER_02_ABI = parseAbi([
   'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
   'function exactOutput((bytes path, address recipient, uint256 amountOut, uint256 amountInMaximum) params)',
 ]);
+
+const PAYMENT_ABI = parseAbi([
+  'function unwrapWETH9(uint256 amountMinimum, address recipient)',
+  'function unwrapWETH9WithFee(uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+  'function sweepToken(address token, uint256 amountMinimum, address recipient)',
+  'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient)',
+  'function refundETH()',
+  'function multicall(bytes[] data)',
+  'function multicall(uint256 deadline, bytes[] data)',
+]);
+
+function encodePayment(functionName: string, args: unknown[] = []): Hex {
+  return encodeFunctionData({
+    abi: PAYMENT_ABI,
+    functionName,
+    args,
+  } as Parameters<typeof encodeFunctionData>[0]);
+}
 
 function encodePath(tokens: readonly Hex[], fees: readonly number[]): Hex {
   let hex = tokens[0]!.slice(2);
@@ -81,6 +100,7 @@ describe('uniswap v3 reports', () => {
     expect(report.payload.signature).toBe(
       UNISWAP_V3_SIGNATURES['exactInputSingle:swap_router']
     );
+    expect(report.payload.action).toBe('swap');
     expect(report.payload.side).toBe('exact_in');
     expect(report.payload.isSingle).toBe(true);
     expect(report.payload.tokenIn.address).toBe(USDC);
@@ -323,9 +343,189 @@ describe('uniswap v3 reports', () => {
     expect(report.type).toBe('uniswap_v3');
     if (report.type !== 'uniswap_v3') return;
     expect(report.payload.abiFamily).toBe('swap_router_02');
-    expect(report.payload.tokenOut.address).toBe(WETH);
+    expect(report.payload.tokenOut?.address).toBe(WETH);
     expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
     expect(report.severity).toBe('high');
     expect(isValidReport(report)).toBe(true);
+  });
+});
+
+describe('uniswap v3 periphery payment reports', () => {
+  it('reports unwrapWETH9 with the WETH label', () => {
+    const report = generateJsonReport(encodePayment('unwrapWETH9', [7n, OTHER]))!;
+    expect(report.type).toBe('uniswap_v3');
+    if (report.type !== 'uniswap_v3') return;
+    expect(report.payload.variant).toBe('unwrapWETH9');
+    expect(report.payload.action).toBe('unwrap_weth');
+    expect(report.payload.signature).toBe(
+      UNISWAP_V3_SIGNATURES['unwrapWETH9:swap_router_02']
+    );
+    expect(report.payload.side).toBeNull();
+    expect(report.payload.tokenIn?.address).toBe(WETH9);
+    expect(report.payload.tokenIn?.label?.name).toBe('Wrapped Ether');
+    expect(report.payload.tokenOut).toBeNull();
+    expect(report.payload.amountOutMin).toBe('7');
+    expect(report.payload.recipient).toBe(OTHER);
+    expect(report.payload.feeBips).toBeNull();
+    expect(report.risks).toEqual([]);
+    expect(
+      report.simulation.notes.some((n) => /unwraps WETH/.test(n))
+    ).toBe(true);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('reports sweepToken and refundETH', () => {
+    const sweep = generateJsonReport(
+      encodePayment('sweepToken', [USDC, 4n, ME])
+    )!;
+    expect(sweep.type).toBe('uniswap_v3');
+    if (sweep.type !== 'uniswap_v3') return;
+    expect(sweep.payload.action).toBe('sweep_token');
+    expect(sweep.payload.token?.address).toBe(USDC);
+    expect(sweep.payload.token?.label?.name).toBe('USD Coin');
+    expect(sweep.simulation.notes.some((n) => /sweeps leftover/.test(n))).toBe(
+      true
+    );
+    expect(isValidReport(sweep)).toBe(true);
+
+    const refund = generateJsonReport(encodePayment('refundETH'))!;
+    expect(refund.type).toBe('uniswap_v3');
+    if (refund.type !== 'uniswap_v3') return;
+    expect(refund.payload.action).toBe('refund_eth');
+    expect(refund.payload.tokenIn).toBeNull();
+    expect(refund.risks).toEqual([]);
+    expect(refund.simulation.notes.some((n) => /refunds leftover/.test(n))).toBe(
+      true
+    );
+    expect(isValidReport(refund)).toBe(true);
+  });
+
+  it('lists unwrap fields in the text header and footer', () => {
+    const report = generateJsonReport(encodePayment('unwrapWETH9', [7n, OTHER]))!;
+    expect(report.type).toBe('uniswap_v3');
+    if (report.type !== 'uniswap_v3') return;
+    expect(formatDetectedHeader(report)).toEqual([
+      `Detected: Uniswap V3 SwapRouter02 ${UNISWAP_V3_SIGNATURES['unwrapWETH9:swap_router_02']}`,
+      'Action: unwrap WETH',
+      `Recipient: ${OTHER}`,
+    ]);
+    expect(formatReportFooter(report)).toEqual(
+      expect.arrayContaining([
+        `Token in: ${WETH9} (Wrapped Ether (token))`,
+        `Recipient: ${OTHER}`,
+        'Minimum output: 7',
+      ])
+    );
+  });
+
+  it('renders unwrap and sweep in HTML without raw markup', () => {
+    const html = renderHtmlReport(
+      generateJsonReport(encodePayment('unwrapWETH9', [7n, OTHER]))!
+    );
+    expect(html).toContain('<th>action</th><td>unwrap WETH</td>');
+    expect(html).toContain(`<th>recipient</th><td>${OTHER}</td>`);
+    expect(html).not.toContain('<th>side</th>');
+    expect(html).not.toContain('<script');
+  });
+
+  it('flags a phishing-listed unwrap recipient', () => {
+    const report = generateJsonReport(
+      encodePayment('unwrapWETH9', [1n, PHISHING])
+    )!;
+    expect(report.type).toBe('uniswap_v3');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed sweep recipient', () => {
+    const report = generateJsonReport(
+      encodePayment('sweepToken', [USDC, 2n, PHISHING])
+    )!;
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+  });
+
+  it('flags a phishing-listed WithFee fee recipient', () => {
+    const report = generateJsonReport(
+      encodePayment('unwrapWETH9WithFee', [1n, ME, 25n, PHISHING])
+    )!;
+    expect(report.type).toBe('uniswap_v3');
+    if (report.type !== 'uniswap_v3') return;
+    expect(report.payload.feeBips).toBe('25');
+    expect(report.payload.feeRecipient).toBe(PHISHING);
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('decodes a SwapRouter02 multicall that wraps a swap and unwrap', () => {
+    const swap = encodeRouter02('exactInputSingle', {
+      tokenIn: USDC,
+      tokenOut: WETH,
+      fee: FEE_MID,
+      recipient: ME,
+      amountIn: 10n,
+      amountOutMinimum: 9n,
+      sqrtPriceLimitX96: 0n,
+    });
+    const unwrap = encodePayment('unwrapWETH9', [9n, OTHER]);
+    const report = generateJsonReport(
+      encodePayment('multicall', [[swap, unwrap]])
+    )!;
+    expect(report.type).toBe('multicall');
+    if (report.type !== 'multicall') return;
+    expect(report.payload.calls).toHaveLength(2);
+    expect(report.payload.calls[0]!.report?.type).toBe('uniswap_v3');
+    expect(report.payload.calls[1]!.report?.type).toBe('uniswap_v3');
+    const innerSwap = report.payload.calls[0]!.report;
+    const innerUnwrap = report.payload.calls[1]!.report;
+    if (innerSwap?.type !== 'uniswap_v3' || innerUnwrap?.type !== 'uniswap_v3') {
+      return;
+    }
+    expect(innerSwap.payload.action).toBe('swap');
+    expect(innerUnwrap.payload.action).toBe('unwrap_weth');
+    expect(innerUnwrap.payload.recipient).toBe(OTHER);
+    expect(report.risks).toEqual([]);
+    expect(report.unchecked).toEqual([]);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing unwrap hidden in a deadline multicall', () => {
+    const swap = encodeRouter02('exactInputSingle', {
+      tokenIn: USDC,
+      tokenOut: WETH,
+      fee: FEE_MID,
+      recipient: ME,
+      amountIn: 10n,
+      amountOutMinimum: 9n,
+      sqrtPriceLimitX96: 0n,
+    });
+    const unwrap = encodePayment('unwrapWETH9', [9n, PHISHING]);
+    const report = generateJsonReport(
+      encodePayment('multicall', [DEADLINE, [swap, unwrap]])
+    )!;
+    expect(report.type).toBe('multicall');
+    if (report.type !== 'multicall') return;
+    expect(report.payload.variant).toBe('multicall_deadline');
+    expect(report.payload.calls[1]!.report?.type).toBe('uniswap_v3');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.severity).toBe('high');
+    expect(report.unchecked).toEqual([]);
+    expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing sweep inside a SwapRouter02 multicall with refundETH', () => {
+    const sweep = encodePayment('sweepToken', [DAI, 1n, PHISHING]);
+    const refund = encodePayment('refundETH');
+    const report = generateJsonReport(
+      encodePayment('multicall', [[sweep, refund]])
+    )!;
+    expect(report.type).toBe('multicall');
+    if (report.type !== 'multicall') return;
+    expect(report.payload.calls[0]!.report?.type).toBe('uniswap_v3');
+    expect(report.payload.calls[1]!.report?.type).toBe('uniswap_v3');
+    expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
+    expect(report.unchecked).toEqual([]);
   });
 });

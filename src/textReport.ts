@@ -258,9 +258,19 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       const router =
         p.abiFamily === 'swap_router' ? 'SwapRouter' : 'SwapRouter02';
       const lines = [`Detected: Uniswap V3 ${router} ${p.signature}`];
-      lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
-      lines.push(`Pool: ${p.isSingle ? 'single' : `${p.path.length} tokens`}`);
-      lines.push(`Recipient: ${p.recipient}`);
+      if (p.action === 'swap') {
+        lines.push(`Side: ${p.side === 'exact_in' ? 'exact in' : 'exact out'}`);
+        lines.push(`Pool: ${p.isSingle ? 'single' : `${p.path.length} tokens`}`);
+      } else if (p.action === 'unwrap_weth') {
+        lines.push('Action: unwrap WETH');
+      } else if (p.action === 'sweep_token') {
+        lines.push('Action: sweep token');
+      } else {
+        lines.push('Action: refund ETH');
+      }
+      if (p.action !== 'refund_eth') {
+        lines.push(`Recipient: ${p.recipient}`);
+      }
       return lines;
     }
     case 'zeroex': {

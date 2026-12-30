@@ -19,6 +19,12 @@ const ABI = parseAbi([
   'function exactInput((bytes path, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum) params)',
 ]);
 
+const PAYMENT_ABI = parseAbi([
+  'function unwrapWETH9(uint256 amountMinimum, address recipient)',
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)',
+  'function multicall(bytes[] data)',
+]);
+
 function packedPath(tokens: readonly Hex[], fees: readonly number[]): Hex {
   let hex = tokens[0]!.slice(2);
   for (let i = 0; i < fees.length; i++) {
@@ -121,5 +127,58 @@ describe('CLI e2e: Uniswap V3 swaps', () => {
     expect(stdout).toContain('<th>side</th><td>exact in</td>');
     expect(stdout).toContain(PHISHING_SPENDER_RISK);
     expect(stdout).not.toMatch(/<script/i);
+  });
+
+  it('prints unwrapWETH9 and flags a phishing recipient', () => {
+    const unwrap = encodeFunctionData({
+      abi: PAYMENT_ABI,
+      functionName: 'unwrapWETH9',
+      args: [9n, PHISHING],
+    });
+    const { status, stdout, stderr } = runCli([unwrap]);
+    expect(status).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout).toContain(
+      `Detected: Uniswap V3 SwapRouter02 ${UNISWAP_V3_SIGNATURES['unwrapWETH9:swap_router_02']}`
+    );
+    expect(stdout).toContain('Action: unwrap WETH');
+    expect(stdout).toMatch(new RegExp(`^Risks: ${PHISHING_SPENDER_RISK}$`, 'm'));
+  });
+
+  it('decodes a SwapRouter02 multicall wrapping a swap and unwrap', () => {
+    const swap = encodeFunctionData({
+      abi: PAYMENT_ABI,
+      functionName: 'exactInputSingle',
+      args: [
+        {
+          tokenIn: USDC,
+          tokenOut: WETH,
+          fee: 3000,
+          recipient: OTHER,
+          amountIn: 10n,
+          amountOutMinimum: 9n,
+          sqrtPriceLimitX96: 0n,
+        },
+      ],
+    });
+    const unwrap = encodeFunctionData({
+      abi: PAYMENT_ABI,
+      functionName: 'unwrapWETH9',
+      args: [9n, OTHER],
+    });
+    const batch = encodeFunctionData({
+      abi: PAYMENT_ABI,
+      functionName: 'multicall',
+      args: [[swap, unwrap]],
+    });
+    const report = runCliJson([batch]);
+    expect(report.type).toBe('multicall');
+    expect(report.payload.calls).toHaveLength(2);
+    expect(report.payload.calls[0].report.type).toBe('uniswap_v3');
+    expect(report.payload.calls[0].report.payload.action).toBe('swap');
+    expect(report.payload.calls[1].report.type).toBe('uniswap_v3');
+    expect(report.payload.calls[1].report.payload.action).toBe('unwrap_weth');
+    expect(report.risks).toEqual([]);
+    expect(report.unchecked).toEqual([]);
   });
 });

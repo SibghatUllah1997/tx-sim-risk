@@ -10,6 +10,9 @@ import { isHexString, isZeroAddress, stripHexPrefix } from './hex';
 /** Packed path hops longer than this are rejected. */
 export const MAX_UNISWAP_V3_HOPS = 16;
 
+/** Risk id when an exact-in swap accepts any output amount. */
+export const UNISWAP_V3_ZERO_MIN_OUTPUT_RISK = 'uniswap_v3_zero_min_output';
+
 /** Token address size in a packed Uniswap V3 path. */
 const PATH_ADDR_SIZE = 20;
 /** Pool fee size in a packed Uniswap V3 path. */

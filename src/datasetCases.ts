@@ -347,7 +347,7 @@ function uniswapV3PackedPath(
   return `0x${hex.toLowerCase()}`;
 }
 
-function uniswapV3ExactInputSingle(to: string): Hex {
+function uniswapV3ExactInputSingle(to: string, amountOutMinimum = 9n): Hex {
   return encodeFunctionData({
     abi: UNISWAP_V3_ABI,
     functionName: 'exactInputSingle',
@@ -359,11 +359,15 @@ function uniswapV3ExactInputSingle(to: string): Hex {
         recipient: `0x${to}`,
         deadline: UNISWAP_V2_DEADLINE,
         amountIn: 10n,
-        amountOutMinimum: 9n,
+        amountOutMinimum,
         sqrtPriceLimitX96: 0n,
       },
     ],
   });
+}
+
+function uniswapV3ExactInputSingleZeroMin(to: string): Hex {
+  return uniswapV3ExactInputSingle(to, 0n);
 }
 
 function uniswapV3ExactInput(to: string): Hex {
@@ -910,6 +914,9 @@ export function buildExampleDataset(): Dataset {
     evm('uniswap-v3-exact-input-single', 'Uniswap V3 SwapRouter exactInputSingle of 10 USDC for at least 9 WETH to a normal recipient.',
       uniswapV3ExactInputSingle(RECIPIENT),
       { type: 'uniswap_v3', risks: [], severity: 'info' }),
+    evm('uniswap-v3-zero-min-output', 'Uniswap V3 SwapRouter exactInputSingle of 10 USDC with amountOutMinimum zero.',
+      uniswapV3ExactInputSingleZeroMin(RECIPIENT),
+      { type: 'uniswap_v3', risks: ['uniswap_v3_zero_min_output'], severity: 'warn' }),
     evm('uniswap-v3-exact-input-multihop', 'Uniswap V3 SwapRouter exactInput of 10 USDC through WETH to DAI for a normal recipient.',
       uniswapV3ExactInput(RECIPIENT),
       { type: 'uniswap_v3', risks: [], severity: 'info' }),

@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { encodeFunctionData, parseAbi, type Hex } from 'viem';
 import { runCli, runCliJson } from './runCli';
-import { PHISHING_SPENDER_RISK, UNISWAP_V3_SIGNATURES } from '../../src';
+import {
+  PHISHING_SPENDER_RISK,
+  UNISWAP_V3_SIGNATURES,
+  UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
+} from '../../src';
 
 const USDC: Hex = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const WETH: Hex = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
@@ -24,7 +28,7 @@ function packedPath(tokens: readonly Hex[], fees: readonly number[]): Hex {
   return `0x${hex.toLowerCase()}`;
 }
 
-function exactInputSingle(recipient: Hex): Hex {
+function exactInputSingle(recipient: Hex, amountOutMinimum = 9n): Hex {
   return encodeFunctionData({
     abi: ABI,
     functionName: 'exactInputSingle',
@@ -36,7 +40,7 @@ function exactInputSingle(recipient: Hex): Hex {
         recipient,
         deadline: DEADLINE,
         amountIn: 10n,
-        amountOutMinimum: 9n,
+        amountOutMinimum,
         sqrtPriceLimitX96: 0n,
       },
     ],
@@ -73,6 +77,17 @@ describe('CLI e2e: Uniswap V3 swaps', () => {
     expect(stdout).toContain(`Token in: ${USDC} (USD Coin (token))`);
     expect(stdout).toContain(`Token out: ${WETH} (Wrapped Ether (token))`);
     expect(stdout).not.toMatch(/^Risks:/m);
+  });
+
+  it('warns when amountOutMinimum is zero', () => {
+    const { status, stdout, stderr } = runCli([exactInputSingle(OTHER, 0n)]);
+    expect(status).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout).toContain('Minimum output: 0');
+    expect(stdout).toMatch(
+      new RegExp(`^Risks: ${UNISWAP_V3_ZERO_MIN_OUTPUT_RISK}$`, 'm')
+    );
+    expect(stdout).toMatch(/^Severity: warn$/m);
   });
 
   it('flags a phishing-listed swap recipient', () => {

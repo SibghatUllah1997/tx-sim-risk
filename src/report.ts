@@ -120,8 +120,10 @@ import {
   type UniswapV2Variant,
 } from './evm/uniswapV2';
 import {
+  UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
   decodeUniswapV3,
   isUniswapV3NamedAddress,
+  uniswapV3AcceptsZeroOutput,
   type UniswapV3AbiFamily,
   type UniswapV3Decoded,
   type UniswapV3Side,
@@ -2264,6 +2266,9 @@ function uniswapV3Report(
       ...blocklistedSpenderRisks(decoded.recipient, options?.lists),
       ...phishingSpenderRisks(decoded.recipient, options?.phishingIndex),
     ]);
+  }
+  if (uniswapV3AcceptsZeroOutput(decoded)) {
+    pushUnique(risks, [UNISWAP_V3_ZERO_MIN_OUTPUT_RISK]);
   }
   pushUnique(simulation.notes, [uniswapV3SimulationNote(decoded)]);
   const recipient = labeledKind(decoded.recipient, options);

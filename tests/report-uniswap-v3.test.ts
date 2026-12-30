@@ -3,6 +3,7 @@ import { encodeFunctionData, parseAbi, type Hex } from 'viem';
 import {
   PHISHING_SPENDER_RISK,
   UNISWAP_V3_SIGNATURES,
+  UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
   formatDetectedHeader,
   formatReportFooter,
   renderHtmlReport,
@@ -232,12 +233,65 @@ describe('uniswap v3 reports', () => {
     expect(html).not.toContain('<script');
   });
 
-  it('does not flag a zero amountOutMinimum yet', () => {
+  it('warns when an exact-in swap accepts any output', () => {
     const report = generateJsonReport(exactInputSingle(ME, 0n))!;
     expect(report.type).toBe('uniswap_v3');
-    expect(report.risks).toEqual([]);
-    expect(report.severity).toBe('info');
+    expect(report.risks).toEqual([UNISWAP_V3_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+    expect(report.riskDetails[0].id).toBe(UNISWAP_V3_ZERO_MIN_OUTPUT_RISK);
     expect(isValidReport(report)).toBe(true);
+  });
+
+  it('warns when SwapRouter02 exactInputSingle has a zero floor', () => {
+    const report = generateJsonReport(
+      encodeRouter02('exactInputSingle', {
+        tokenIn: USDC,
+        tokenOut: WETH,
+        fee: FEE_MID,
+        recipient: ME,
+        amountIn: 10n,
+        amountOutMinimum: 0n,
+        sqrtPriceLimitX96: 0n,
+      })
+    )!;
+    expect(report.type).toBe('uniswap_v3');
+    if (report.type !== 'uniswap_v3') return;
+    expect(report.payload.abiFamily).toBe('swap_router_02');
+    expect(report.risks).toEqual([UNISWAP_V3_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+  });
+
+  it('warns when a packed exactInput has a zero floor', () => {
+    const report = generateJsonReport(
+      encodeRouter('exactInput', {
+        path: encodePath([USDC, WETH], [FEE_MID]),
+        recipient: ME,
+        deadline: DEADLINE,
+        amountIn: 50n,
+        amountOutMinimum: 0n,
+      })
+    )!;
+    expect(report.risks).toEqual([UNISWAP_V3_ZERO_MIN_OUTPUT_RISK]);
+    expect(report.severity).toBe('warn');
+  });
+
+  it('stays quiet for exact-out swaps and exact-in swaps with a floor', () => {
+    const floor = generateJsonReport(exactInputSingle(ME, 1n))!;
+    expect(floor.risks).toEqual([]);
+    const exactOut = generateJsonReport(
+      encodeRouter('exactOutputSingle', {
+        tokenIn: DAI,
+        tokenOut: USDC,
+        fee: FEE_LOW,
+        recipient: ME,
+        deadline: DEADLINE,
+        amountOut: 0n,
+        amountInMaximum: 80n,
+        sqrtPriceLimitX96: 0n,
+      })
+    )!;
+    expect(exactOut.risks).toEqual([]);
+    expect(exactOut.severity).toBe('info');
   });
 
   it('flags a phishing-listed recipient', () => {
@@ -246,6 +300,15 @@ describe('uniswap v3 reports', () => {
     expect(report.risks).toEqual([PHISHING_SPENDER_RISK]);
     expect(report.severity).toBe('high');
     expect(isValidReport(report)).toBe(true);
+  });
+
+  it('flags a phishing-listed recipient next to a zero floor', () => {
+    const report = generateJsonReport(exactInputSingle(PHISHING, 0n))!;
+    expect(report.risks).toEqual([
+      PHISHING_SPENDER_RISK,
+      UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
+    ]);
+    expect(report.severity).toBe('high');
   });
 
   it('flags a phishing-listed recipient on a packed SwapRouter02 exactOutput', () => {

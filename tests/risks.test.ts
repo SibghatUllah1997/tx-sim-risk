@@ -26,6 +26,7 @@ import {
   BLUR_HIDDEN_GRANT_RISK,
   SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
   UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
+  UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
   EIP7702_DELEGATION_RISK,
   EIP7702_BROAD_DELEGATE_RISK,
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -77,6 +78,7 @@ describe('risk reason catalog', () => {
         BLUR_HIDDEN_GRANT_RISK,
         SUDOSWAP_ZERO_MIN_OUTPUT_RISK,
         UNISWAP_V2_ZERO_MIN_OUTPUT_RISK,
+        UNISWAP_V3_ZERO_MIN_OUTPUT_RISK,
         EIP7702_DELEGATION_RISK,
         EIP7702_BROAD_DELEGATE_RISK,
         NATIVE_VALUE_NONPAYABLE_CALL_RISK,
@@ -166,6 +168,8 @@ describe('risk severity catalog', () => {
     expect(severityForRisk(ZEROEX_HIDDEN_GRANT_RISK)).toBe('warn');
     expect(severityForRisk(SEAPORT_HIDDEN_GRANT_RISK)).toBe('warn');
     expect(severityForRisk(LOOKSRARE_HIDDEN_GRANT_RISK)).toBe('warn');
+    expect(severityForRisk(UNISWAP_V2_ZERO_MIN_OUTPUT_RISK)).toBe('warn');
+    expect(severityForRisk(UNISWAP_V3_ZERO_MIN_OUTPUT_RISK)).toBe('warn');
   });
 
   it('defaults unknown ids to warn so they are not dropped as info', () => {

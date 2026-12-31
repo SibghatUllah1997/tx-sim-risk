@@ -14,6 +14,8 @@ const UNISWAP_V2 = '0x7a250d5630b4cf539739df2c5dacb4c659f2488d';
 const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 const ARBITRUM_INBOX = '0x4dbd4fc535ac27206064b68ffcf827b0a60bab3f';
 const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3';
+const BAYC = '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
+const ENS = '0x57f1887a8bf19b14fc0df6fd9b2acc9af147ea85';
 const UNKNOWN = '0x1111111111111111111111111111111111111111';
 
 describe('address catalog', () => {
@@ -31,6 +33,14 @@ describe('address catalog', () => {
       kind: 'token',
     });
     expect(lookupCatalogEntry(PERMIT2)?.kind).toBe('permit');
+    expect(lookupAddressLabel(BAYC)).toEqual({
+      name: 'Bored Ape Yacht Club',
+      kind: 'nft',
+    });
+    expect(lookupAddressLabel(ENS.toUpperCase())).toEqual({
+      name: 'ENS Base Registrar',
+      kind: 'nft',
+    });
     expect(lookupAddressLabel(UNKNOWN)).toBeNull();
     expect(lookupAddressLabel(null)).toBeNull();
     expect(lookupAddressLabel('not-an-address')).toBeNull();
@@ -44,12 +54,15 @@ describe('address catalog', () => {
     for (const entry of DEFAULT_ADDRESS_CATALOG) {
       expect(entry.address).toMatch(/^0x[0-9a-f]{40}$/);
       expect(entry.name.length).toBeGreaterThan(2);
-      expect(['router', 'bridge', 'token', 'permit']).toContain(entry.kind);
+      expect(['router', 'bridge', 'token', 'permit', 'nft']).toContain(
+        entry.kind
+      );
     }
     expect(DEFAULT_ADDRESS_CATALOG.some((e) => e.kind === 'router')).toBe(true);
     expect(DEFAULT_ADDRESS_CATALOG.some((e) => e.kind === 'bridge')).toBe(true);
     expect(DEFAULT_ADDRESS_CATALOG.some((e) => e.kind === 'token')).toBe(true);
     expect(DEFAULT_ADDRESS_CATALOG.some((e) => e.kind === 'permit')).toBe(true);
+    expect(DEFAULT_ADDRESS_CATALOG.some((e) => e.kind === 'nft')).toBe(true);
   });
 
   it('formats labels and merges extra entries over the seed', () => {

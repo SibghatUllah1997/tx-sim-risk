@@ -1,7 +1,7 @@
 import { normalizeAddressKey } from './phishing';
 
 /** Kind of a well-known on-chain address shown in reports. */
-export type CatalogKind = 'router' | 'bridge' | 'token' | 'permit';
+export type CatalogKind = 'router' | 'bridge' | 'token' | 'permit' | 'nft';
 
 export type CatalogEntry = {
   /** Lowercase 0x-prefixed 20-byte address. */
@@ -132,6 +132,46 @@ const SEED_ENTRIES: readonly CatalogEntry[] = [
     address: '0x000000000022d473030f116ddee9f6b43ac78ba3',
     name: 'Permit2',
     kind: 'permit',
+  },
+  {
+    address: '0xb47e3cd837ddf8e4c57f05d70ab865de6e193bbb',
+    name: 'CryptoPunks',
+    kind: 'nft',
+  },
+  {
+    address: '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d',
+    name: 'Bored Ape Yacht Club',
+    kind: 'nft',
+  },
+  {
+    address: '0x60e4d786628fea6478f785a6d7e704777c86a7c6',
+    name: 'Mutant Ape Yacht Club',
+    kind: 'nft',
+  },
+  {
+    address: '0xed5af388653567af2f388e6224dc7c4b3241c544',
+    name: 'Azuki',
+    kind: 'nft',
+  },
+  {
+    address: '0x57f1887a8bf19b14fc0df6fd9b2acc9af147ea85',
+    name: 'ENS Base Registrar',
+    kind: 'nft',
+  },
+  {
+    address: '0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270',
+    name: 'Art Blocks',
+    kind: 'nft',
+  },
+  {
+    address: '0x06012c8cf97bead5deae237070f9587f8e7a266d',
+    name: 'CryptoKitties',
+    kind: 'nft',
+  },
+  {
+    address: '0xbd3531da5cf66a8ec35ce7e0a0da2e49adb6c4fe',
+    name: 'Pudgy Penguins',
+    kind: 'nft',
   },
 ];
 

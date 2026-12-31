@@ -1,3 +1,8 @@
+## 2026-12-31
+
+- Tell ERC-721 `approve` from ERC-20 `approve` when the call target is a known NFT collection (CryptoPunks, BAYC, ENS, Art Blocks, and others) or when the second argument is an Art Blocks-style packed token id. Hash ids on those collections no longer raise `unlimited_approval`.
+- `--to` names the collection for bare calldata without `--rpc`. Raw transactions and inner Safe, Multicall3, and UserOperation calls pass their own target. Marked the Phase 17 ERC-721 approve item done.
+
 ## 2026-12-30
 
 - Flag Uniswap V3 exact-in swaps whose `amountOutMinimum` is zero (`uniswap_v3_zero_min_output`). Recipients on the phishing or block list still raise `phishing_spender`.

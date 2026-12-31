@@ -102,9 +102,13 @@ describe('parseDataset', () => {
   it('accepts a minimal valid dataset and keeps optional fields', () => {
     const parsed = parseDataset({
       version: 1,
-      cases: [validCase({ from: '0xabc', config: 'lists.json' })],
+      cases: [validCase({ from: '0xabc', to: '0xdef', config: 'lists.json' })],
     });
-    expect(parsed.cases[0]).toMatchObject({ from: '0xabc', config: 'lists.json' });
+    expect(parsed.cases[0]).toMatchObject({
+      from: '0xabc',
+      to: '0xdef',
+      config: 'lists.json',
+    });
   });
 
   it.each([
@@ -172,11 +176,17 @@ describe('diffExpectation and checkDataset', () => {
   });
 
   it('builds replayable CLI args with an absolute config path', () => {
-    const c = validCase({ from: '0x1', config: '../risk-lists.json' });
+    const c = validCase({
+      from: '0x1',
+      to: '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d',
+      config: '../risk-lists.json',
+    });
     expect(cliArgsForCase(c, DATASET_DIR)).toEqual([
       '0xdeadbeef',
       '--from',
       '0x1',
+      '--to',
+      '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d',
       '--config',
       resolve(DATASET_DIR, '..', 'risk-lists.json'),
     ]);

@@ -60,7 +60,7 @@ export const CLI_USAGE_LINES = [
   '  --fees             Parse EIP-1559 fee fields from a raw tx',
   '  --chainId          Print the EIP-155 chain id from a raw tx',
   '  --rpc <url>        Also run a live eth_call on this RPC (off by default)',
-  '  --to <addr>        Call target for bare calldata with --rpc',
+  '  --to <addr>        Call target for bare calldata (NFT vs ERC-20 approve; also used with --rpc)',
   '  --block <tag|n>    Block for --rpc: latest (default), pending, safe, finalized, or a number',
   '  --schema           Print the JSON Schema for --json reports',
   '  --list-risks       Print every known risk id with its severity and reason (--json for data)',
@@ -189,19 +189,22 @@ export function isReservedArg(
 }
 
 /**
- * Build report options from `--from` and `--config`. Throws if `--config`
- * points at a missing or invalid file. Returns undefined when neither flag
- * is present, so callers can skip allocating an options object.
+ * Build report options from `--from`, `--to`, and `--config`. Throws if
+ * `--config` points at a missing or invalid file. Returns undefined when
+ * none of those flags is present, so callers can skip allocating an
+ * options object.
  */
 export function reportOptionsFromArgv(
   argv: readonly string[]
 ): ReportOptions | undefined {
   const from = flagValue(argv, ['--from']);
+  const to = flagValue(argv, ['--to']);
   const configPath = flagValue(argv, ['--config']);
   const lists = configPath ? loadAddressLists(configPath) : undefined;
-  if (!from && !lists) return undefined;
+  if (!from && !to && !lists) return undefined;
   const options: ReportOptions = {};
   if (from) options.from = from;
+  if (to) options.to = to;
   if (lists) options.lists = lists;
   return options;
 }
@@ -210,8 +213,9 @@ export type LiveCallCliOptions = LiveCallInputOptions & { rpcUrl: string };
 
 /**
  * Read `--rpc`, `--to`, and `--block`. Returns undefined when `--rpc` is
- * absent, so the default run never touches the network. `--to` or
- * `--block` without `--rpc` is an error rather than being silently ignored.
+ * absent, so the default run never touches the network. `--to` is also an
+ * offline classification hint (see {@link reportOptionsFromArgv}). `--block`
+ * without `--rpc` is an error rather than being silently ignored.
  */
 export function liveCallOptionsFromArgv(
   argv: readonly string[]
@@ -220,8 +224,8 @@ export function liveCallOptionsFromArgv(
   const to = flagValue(argv, ['--to']);
   const block = flagValue(argv, ['--block']);
   if (rpc == null) {
-    if (to != null || block != null) {
-      throw new Error('--to and --block need --rpc');
+    if (block != null) {
+      throw new Error('--block needs --rpc');
     }
     return undefined;
   }

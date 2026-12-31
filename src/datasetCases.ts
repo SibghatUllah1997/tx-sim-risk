@@ -27,6 +27,7 @@ import { SEED_DRAINER_PROGRAM_ID } from './solana/programs';
 // Addresses are illustrative. The router matches the allow list in
 // examples/risk-lists.json and the drainer matches the built-in phishing seed.
 const ROUTER = '7a250d5630b4cf539739df2c5dacb4c659f2488d';
+const BAYC: Hex = '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
 const PHISHING_DRAINER = 'bad0000000000000000000000000000000000001';
 const BLOCKED = 'badc0ffee0000000000000000000000000000001';
 const RECIPIENT = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -791,7 +792,7 @@ function evm(
   description: string,
   input: string,
   expect: DatasetCase['expect'],
-  extra: Pick<DatasetCase, 'from' | 'config'> = {}
+  extra: Pick<DatasetCase, 'from' | 'to' | 'config'> = {}
 ): DatasetCase {
   return { id, chain: 'evm', description, input, ...extra, expect };
 }
@@ -997,6 +998,20 @@ export function buildExampleDataset(): Dataset {
     evm('nft-revoke-all', 'setApprovalForAll(false), an operator revocation.',
       setApprovalForAll(ROUTER, false),
       { type: 'nft_setApprovalForAll', risks: [], severity: 'info' }),
+    evm('erc721-approve-bayc', 'approve() of token 42 on Bored Ape Yacht Club, named with --to.',
+      approve(ROUTER, '2a'),
+      { type: 'erc721_approve', risks: [], severity: 'info' },
+      { to: BAYC }),
+    evm('erc721-approve-phishing', 'approve() of token 1 on BAYC to a phishing-listed operator.',
+      approve(PHISHING_DRAINER, '01'),
+      { type: 'erc721_approve', risks: ['phishing_spender'], severity: 'high' },
+      { to: BAYC }),
+    evm('erc721-approve-packed-id', 'approve() whose second argument is an Art Blocks-style packed token id.',
+      approve(ROUTER, (18_000_047n).toString(16)),
+      { type: 'erc721_approve', risks: [], severity: 'info' }),
+    evm('rawtx-erc721-approve', 'EIP-1559 tx calling BAYC approve() for token 3.',
+      eip1559Tx(approve(ROUTER, '03'), 1, 0n, BAYC),
+      { type: 'erc721_approve', risks: [], severity: 'info' }),
     evm('abi-transfer-from', 'transferFrom() decoded through the common ABI set.',
       encodeFunctionData({
         abi: TRANSFER_FROM_ABI,

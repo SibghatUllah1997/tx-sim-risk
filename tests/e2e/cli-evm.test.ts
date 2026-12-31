@@ -121,4 +121,23 @@ describe('CLI e2e: raw transactions', () => {
     expect(status).toBe(0);
     expect(stdout.trim()).toBe('No EIP-1559 fee fields found in input.');
   });
+
+  it('classifies approve as ERC-721 when --to is a known NFT collection', () => {
+    const bayc = '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
+    const { status, stdout, stderr } = runCli([
+      approveCalldata(ROUTER, '2a'),
+      '--to',
+      bayc,
+    ]);
+    expect(status).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout).toContain('Detected: ERC-721 approve(address,uint256)');
+    expect(stdout).toContain('Token id: 42');
+    expect(stdout).toContain('Collection label: Bored Ape Yacht Club (nft)');
+
+    const report = runCliJson([approveCalldata(ROUTER, '2a'), '--to', bayc]);
+    expect(report.type).toBe('erc721_approve');
+    expect(report.payload.tokenId).toBe('42');
+    expect(report.risks).toEqual([]);
+  });
 });

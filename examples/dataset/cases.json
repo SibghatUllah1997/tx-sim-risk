@@ -717,6 +717,54 @@
       }
     },
     {
+      "id": "erc721-approve-bayc",
+      "chain": "evm",
+      "description": "approve() of token 42 on Bored Ape Yacht Club, named with --to.",
+      "input": "0x095ea7b30000000000000000000000007a250d5630b4cf539739df2c5dacb4c659f2488d000000000000000000000000000000000000000000000000000000000000002a",
+      "to": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+      "expect": {
+        "type": "erc721_approve",
+        "risks": [],
+        "severity": "info"
+      }
+    },
+    {
+      "id": "erc721-approve-phishing",
+      "chain": "evm",
+      "description": "approve() of token 1 on BAYC to a phishing-listed operator.",
+      "input": "0x095ea7b3000000000000000000000000bad00000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001",
+      "to": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+      "expect": {
+        "type": "erc721_approve",
+        "risks": [
+          "phishing_spender"
+        ],
+        "severity": "high"
+      }
+    },
+    {
+      "id": "erc721-approve-packed-id",
+      "chain": "evm",
+      "description": "approve() whose second argument is an Art Blocks-style packed token id.",
+      "input": "0x095ea7b30000000000000000000000007a250d5630b4cf539739df2c5dacb4c659f2488d000000000000000000000000000000000000000000000000000000000112a8af",
+      "expect": {
+        "type": "erc721_approve",
+        "risks": [],
+        "severity": "info"
+      }
+    },
+    {
+      "id": "rawtx-erc721-approve",
+      "chain": "evm",
+      "description": "EIP-1559 tx calling BAYC approve() for token 3.",
+      "input": "0x02f86d010784773594008506fc23ac0082ea6094bc4ca0eda7647a8ab7c2061c2e118a18a936f13d80b844095ea7b30000000000000000000000007a250d5630b4cf539739df2c5dacb4c659f2488d0000000000000000000000000000000000000000000000000000000000000003c0",
+      "expect": {
+        "type": "erc721_approve",
+        "risks": [],
+        "severity": "info"
+      }
+    },
+    {
       "id": "abi-transfer-from",
       "chain": "evm",
       "description": "transferFrom() decoded through the common ABI set.",

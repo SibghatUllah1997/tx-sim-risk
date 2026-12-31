@@ -33,9 +33,10 @@ Features:
 - Parse EIP-7702 type-4 authorization lists and flag delegate designations, including any-chain (`chain_id = 0`) grants
 - Report raw txs with empty calldata as native ETH transfers, and flag ETH attached to a non-payable token or wallet call (`native_value_nonpayable_call`)
 - Decode ERC-721 / ERC-1155 setApprovalForAll and flag operator grants
-- Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs. "Unlimited" starts at 2^159, far above any real token supply, so `max - 1` or `2^255` does not slip past. An NFT `approve` shares the selector, so a token id that is a hash (ENS names, for example) also reads as unlimited
+- Tell ERC-721 `approve` from ERC-20 `approve` when `--to` or a raw tx names a known NFT collection, or when the token id is an Art Blocks-style packed id. Hash ids (ENS names) on those collections are token ids, not unlimited allowances
+- Flag unlimited approvals, burns to the zero address, phishing spenders, and grants to EOAs. "Unlimited" starts at 2^159, far above any real token supply, so `max - 1` or `2^255` does not slip past
 - Classify spenders/operators as EOA, contract, or unknown (bytecode or known-contract map)
-- Label well-known routers, bridges, and tokens in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, common L1 bridges)
+- Label well-known routers, bridges, tokens, and NFT collections in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, CryptoPunks/BAYC/ENS/Art Blocks, common L1 bridges)
 - Check every address in the transaction against the phishing list and your block list: the contract a raw transaction calls, each target inside a batch, and every recipient, not only spenders. JSON `listedAddresses` says where each hit sits. Revoking a listed spender stays clean. The built-in phishing list is a few sample entries, so bring your own with `--config` or `phishingIndex`
 - A raw transaction with calldata nobody can decode becomes an `unknown_call` report with its target, value, and selector, and `--fail-on` never passes it
 - Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone, and Solana instructions are not covered yet
@@ -71,7 +72,7 @@ Features:
 - `--bitbucket` prints a Bitbucket Code Insights report with one annotation per risk; `high` is HIGH, `warn` is MEDIUM, a clean report is PASSED with empty annotations, and an unknown payload is a LOW `unsupported_payload`
 - `--list-risks` prints every known risk id with its severity and reason (`--json` for data), so you can see which ids `--ignore`, `--ignore-file` and `--only` accept
 - Offline simulation stub for token-balance and allowance deltas (`--from` names the sender)
-- Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`
+- Optional live `eth_call` against your own RPC (`--rpc`, plus `--to` for bare calldata and `--block`), with decoded revert reasons and a `live_call_reverted` warning; nothing touches the network without `--rpc`. `--to` also names the call target offline so NFT `approve` can be told from ERC-20
 - JSON report mode for downstream tooling
 - SARIF 2.1.0 output (`--sarif`) so CI can annotate findings on a pull request
 - Tx diff mode (`--diff`) that compares two inputs and highlights new spenders, amounts, and risks

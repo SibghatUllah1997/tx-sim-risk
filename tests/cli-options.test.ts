@@ -136,11 +136,12 @@ describe('CLI_USAGE_LINES', () => {
     expect(CLI_USAGE_LINES.join('\n')).toContain('--msbuild');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--sast');
     expect(CLI_USAGE_LINES.join('\n')).toContain('--bitbucket');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--to <addr>');
   });
 });
 
 describe('reportOptionsFromArgv', () => {
-  it('returns undefined when neither --from nor --config is set', () => {
+  it('returns undefined when neither --from, --to, nor --config is set', () => {
     expect(reportOptionsFromArgv(['--json', '0xabc'])).toBeUndefined();
   });
 
@@ -148,6 +149,14 @@ describe('reportOptionsFromArgv', () => {
     const options = reportOptionsFromArgv(['--from', '0x' + '11'.repeat(20)]);
     expect(options?.from).toBe('0x' + '11'.repeat(20));
     expect(options?.lists).toBeUndefined();
+  });
+
+  it('passes --to through without requiring --rpc', () => {
+    const to = '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
+    const options = reportOptionsFromArgv(['--to', to, approve(ROUTER, '2a')]);
+    expect(options?.to).toBe(to);
+    const report = generateJsonReport(approve(ROUTER, '2a'), options)!;
+    expect(report.type).toBe('erc721_approve');
   });
 
   it('loads --config into report options used by generateJsonReport', () => {
@@ -202,9 +211,11 @@ describe('liveCallOptionsFromArgv', () => {
     });
   });
 
-  it('rejects --to or --block without --rpc, a bad URL, and a bad block', () => {
-    expect(() => liveCallOptionsFromArgv(['--to', '0x' + 'cc'.repeat(20)])).toThrow(/need --rpc/);
-    expect(() => liveCallOptionsFromArgv(['--block', 'latest'])).toThrow(/need --rpc/);
+  it('rejects --block without --rpc, a bad URL, and a bad block', () => {
+    expect(liveCallOptionsFromArgv(['--to', '0x' + 'cc'.repeat(20)])).toBeUndefined();
+    expect(() => liveCallOptionsFromArgv(['--block', 'latest'])).toThrow(
+      /needs --rpc/
+    );
     expect(() => liveCallOptionsFromArgv(['--rpc', 'ws://x'])).toThrow(/http\(s\)/);
     expect(() => liveCallOptionsFromArgv(['--rpc', 'http://x', '--block', 'soon'])).toThrow(/--block/);
   });
@@ -441,6 +452,7 @@ describe('batchFilePathsFromArgv', () => {
     expect(isReservedArg(argv, 1)).toBe(true);
     expect(isReservedArg(argv, 2)).toBe(false);
     expect(CLI_USAGE_LINES.join('\n')).toContain('--batch-file <path>');
+    expect(CLI_USAGE_LINES.join('\n')).toContain('--to <addr>');
   });
 });
 

@@ -64,13 +64,13 @@ describe('CLI e2e: --rpc live eth_call', () => {
     expect(report.liveCall).toBeUndefined();
   });
 
-  it('exits 1 with a clear error for missing --to or flags without --rpc', () => {
+  it('exits 1 with a clear error for missing --to on --rpc, or --block without --rpc', () => {
     const noTo = runCli([CALLDATA, '--rpc', 'http://127.0.0.1:9', '--json']);
     expect(noTo.status).toBe(1);
     expect(noTo.stderr).toContain('--to is required');
 
-    const noRpc = runCli([CALLDATA, '--to', TOKEN]);
+    const noRpc = runCli([CALLDATA, '--block', 'latest']);
     expect(noRpc.status).toBe(1);
-    expect(noRpc.stderr).toContain('--to and --block need --rpc');
+    expect(noRpc.stderr).toContain('--block needs --rpc');
   });
 });

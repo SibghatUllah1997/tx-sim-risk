@@ -22,7 +22,7 @@ export type DatasetExpectation = {
 
 /**
  * One labelled input. Every field maps to a CLI flag, so any case can be
- * replayed by hand: `tx-sim-risk <input> [--from <from>] [--config <config>]`.
+ * replayed by hand: `tx-sim-risk <input> [--from <from>] [--to <to>] [--config <config>]`.
  */
 export type DatasetCase = {
   id: string;
@@ -31,6 +31,8 @@ export type DatasetCase = {
   input: string;
   /** Sender passed as `--from`. */
   from?: string;
+  /** Call target passed as `--to` (NFT collection vs ERC-20 token). */
+  to?: string;
   /** Allow/block list path, relative to the dataset file. */
   config?: string;
   expect: DatasetExpectation;
@@ -45,6 +47,7 @@ const CHAINS: readonly DatasetChain[] = ['evm', 'solana'];
 const SEVERITIES: readonly RiskSeverity[] = ['info', 'warn', 'high'];
 const REPORT_TYPES: readonly JsonReport['type'][] = [
   'erc20_approve',
+  'erc721_approve',
   'erc20_permit',
   'permit2',
   'multicall',
@@ -141,6 +144,8 @@ function parseCase(input: unknown, index: number): DatasetCase {
   };
   const from = optionalString(input, 'from', where);
   if (from) parsed.from = from;
+  const to = optionalString(input, 'to', where);
+  if (to) parsed.to = to;
   const config = optionalString(input, 'config', where);
   if (config) {
     if (isAbsolute(config)) {
@@ -191,9 +196,10 @@ export function reportOptionsForCase(
   c: DatasetCase,
   baseDir: string
 ): ReportOptions | undefined {
-  if (!c.from && !c.config) return undefined;
+  if (!c.from && !c.to && !c.config) return undefined;
   const options: ReportOptions = {};
   if (c.from) options.from = c.from;
+  if (c.to) options.to = c.to;
   if (c.config) options.lists = loadAddressLists(resolve(baseDir, c.config));
   return options;
 }
@@ -202,6 +208,7 @@ export function reportOptionsForCase(
 export function cliArgsForCase(c: DatasetCase, baseDir: string): string[] {
   const args = [c.input];
   if (c.from) args.push('--from', c.from);
+  if (c.to) args.push('--to', c.to);
   if (c.config) args.push('--config', resolve(baseDir, c.config));
   return args;
 }

@@ -40,6 +40,24 @@ function row(label: string, value: string): string {
 }
 
 function payloadRows(report: JsonReport): string[] {
+  if (report.type === 'erc721_approve') {
+    const payload = report.payload;
+    const rows = [
+      row('operator', payload.operator),
+      row('tokenId', payload.tokenId),
+      row('classifiedBy', payload.classifiedBy),
+    ];
+    if (payload.collection) rows.push(row('collection', payload.collection));
+    if (payload.collectionLabel) {
+      rows.push(
+        row(
+          'collectionLabel',
+          `${payload.collectionLabel.name} (${payload.collectionLabel.kind})`
+        )
+      );
+    }
+    return rows;
+  }
   if (report.type === 'abi_call') {
     const { functionName, signature, selector, standards, args } =
       report.payload;

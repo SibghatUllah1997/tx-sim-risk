@@ -3,7 +3,8 @@ import {
   decodeErc20DecreaseAllowance,
   decodeErc20IncreaseAllowance,
 } from './evm/allowance';
-import { decodeErc20Approve } from './evm/approval';
+import { decodeApprove } from './evm/approval';
+import type { CatalogEntry } from './evm/catalog';
 import { decodeErc721SetApprovalForAll } from './evm/erc721';
 import { decodeErc20Permit } from './evm/permit';
 import { decodePermit2 } from './evm/permit2';
@@ -18,6 +19,13 @@ export type SimOptions = {
   from?: string;
   /** Prior ERC-20 allowance for (from, spender), when known. */
   currentAllowance?: bigint;
+  /**
+   * Call target (the token or NFT contract). Used to tell ERC-20
+   * `approve` from ERC-721 when the collection is a known NFT.
+   */
+  to?: string;
+  /** Override the built-in router / token / NFT label catalog. */
+  catalog?: ReadonlyMap<string, CatalogEntry>;
 };
 
 export type BalanceDelta = {
@@ -95,8 +103,18 @@ export function simulateCalldata(
   }
   const current = options?.currentAllowance;
 
-  const approve = decodeErc20Approve(data);
-  if (approve) {
+  const approve = decodeApprove(data, {
+    to: options?.to,
+    catalog: options?.catalog,
+  });
+  if (approve?.method === 'erc721_approve') {
+    return snapshot({
+      notes: [
+        `ERC-721 approve sets the operator for token id ${approve.tokenId} only, not an ERC-20 allowance.`,
+      ],
+    });
+  }
+  if (approve?.method === 'erc20_approve') {
     const amount = approve.amount;
     const delta = current != null ? amount - current : null;
     return snapshot({

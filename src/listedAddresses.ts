@@ -47,6 +47,11 @@ function harmlessFields(report: JsonReport): readonly string[] {
       return ['spender'];
     case 'nft_setApprovalForAll':
       return report.payload.approved ? [] : ['operator'];
+    case 'erc721_approve':
+      return report.payload.operator ===
+        '0x0000000000000000000000000000000000000000'
+        ? ['operator']
+        : [];
     case 'permit2':
       return report.payload.amount === '0' &&
         report.payload.allowances.every((item) => item.amount === '0')

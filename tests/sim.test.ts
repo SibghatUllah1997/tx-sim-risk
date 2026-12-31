@@ -73,6 +73,14 @@ describe('simulation stub', () => {
     ).toThrow(/Invalid from address/);
   });
 
+  it('treats an NFT approve as a per-token operator, not an ERC-20 allowance', () => {
+    const bayc = '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
+    const sim = simulateCalldata(encodeApprove(SPENDER, '2a'), { to: bayc })!;
+    expect(sim.allowances).toEqual([]);
+    expect(sim.operators).toEqual([]);
+    expect(sim.notes[0]).toMatch(/token id 42/);
+  });
+
   it('treats approve as an absolute allowance set', () => {
     const sim = simulateCalldata(encodeApprove(SPENDER, '2a'))!;
     expect(sim.allowances).toEqual([

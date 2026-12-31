@@ -1,4 +1,4 @@
-import { decodeErc20Approve } from './evm/approval';
+import { decodeApprove } from './evm/approval';
 import { decodeErc20Transfer } from './evm/transfer';
 import {
   decodeErc20Permit,
@@ -445,6 +445,19 @@ export type JsonReport =
         isUnlimitedApproval: boolean;
         spenderKind: AddressKind;
         spenderLabel: AddressLabel | null;
+      };
+    })
+  | (ReportMeta & {
+      type: 'erc721_approve';
+      payload: {
+        operator: string;
+        tokenId: string;
+        collection: string | null;
+        classifiedBy: 'nft_catalog' | 'token_id';
+        operatorKind: AddressKind;
+        operatorLabel: AddressLabel | null;
+        collectionKind: AddressKind | null;
+        collectionLabel: AddressLabel | null;
       };
     })
   | (ReportMeta & {
@@ -1093,8 +1106,19 @@ function reportMeta(
     simulateCalldata(data, {
       from: options?.from,
       currentAllowance: options?.currentAllowance,
+      to: options?.to,
+      catalog: options?.catalog,
     }) ?? emptySimulation()
   );
+}
+
+/** Analyze an inner call as if it were sent to `to`, replacing any outer target. */
+function withCallTarget(
+  options: ReportOptions | undefined,
+  to: string | null | undefined
+): ReportOptions | undefined {
+  if (!to) return options;
+  return { ...options, to };
 }
 
 function stringifyNullable(value: bigint | null): string | null {
@@ -1171,6 +1195,8 @@ function grantsAccess(report: JsonReport): boolean {
   switch (report.type) {
     case 'erc20_approve':
       return report.payload.amount !== '0';
+    case 'erc721_approve':
+      return !isZeroAddress(report.payload.operator);
     case 'erc20_permit':
       return report.payload.value !== '0' || report.payload.allowed === true;
     case 'permit2':
@@ -1228,7 +1254,11 @@ function multicallReport(
     let report: JsonReport | null = null;
     if (!tooDeep) {
       try {
-        report = generateJsonReportAt(call.data, innerOptions, depth + 1);
+        report = generateJsonReportAt(
+          call.data,
+          withCallTarget(innerOptions, call.target),
+          depth + 1
+        );
       } catch {
         report = null;
       }
@@ -1305,7 +1335,11 @@ function safeExecReport(
     decoded.data !== '0x' && depth + 1 >= MAX_MULTICALL_DEPTH;
   if (decoded.data !== '0x' && !tooDeep) {
     try {
-      innerReport = generateJsonReportAt(decoded.data, options, depth + 1);
+      innerReport = generateJsonReportAt(
+        decoded.data,
+        withCallTarget(options, decoded.to),
+        depth + 1
+      );
     } catch {
       innerReport = null;
     }
@@ -1457,7 +1491,11 @@ function cowswapReport(
     let innerReport: JsonReport | null = null;
     if (item.data !== '0x' && !tooDeep) {
       try {
-        innerReport = generateJsonReportAt(item.data, options, depth + 1);
+        innerReport = generateJsonReportAt(
+          item.data,
+          withCallTarget(options, item.target),
+          depth + 1
+        );
       } catch {
         innerReport = null;
       }
@@ -2511,7 +2549,11 @@ function userOpReport(
       const tooDeep = call.data !== '0x' && depth + 1 >= MAX_MULTICALL_DEPTH;
       if (!tooDeep) {
         try {
-          report = generateJsonReportAt(call.data, innerOptions, depth + 1);
+          report = generateJsonReportAt(
+            call.data,
+            withCallTarget(innerOptions, call.target),
+            depth + 1
+          );
         } catch {
           report = null;
         }
@@ -2649,7 +2691,7 @@ function rawTxCallReport(tx: ParsedRawTx, options?: ReportOptions): JsonReport {
   if (tx.to == null) return unknownCallReport(tx, options);
   let report: JsonReport | null = null;
   try {
-    report = generateJsonReport(tx.data, options);
+    report = generateJsonReport(tx.data, withCallTarget(options, tx.to));
   } catch {
     // A known selector with broken arguments is as unknown as a new one.
   }
@@ -2691,7 +2733,11 @@ function eip7702Report(
   let innerReport: JsonReport | null = null;
   if (decoded.data !== '0x' && depth + 1 < MAX_MULTICALL_DEPTH) {
     try {
-      innerReport = generateJsonReportAt(decoded.data, options, depth + 1);
+      innerReport = generateJsonReportAt(
+        decoded.data,
+        withCallTarget(options, decoded.to),
+        depth + 1
+      );
     } catch {
       innerReport = null;
     }
@@ -2762,8 +2808,36 @@ function decodeCalldataAt(
   options: ReportOptions | undefined,
   depth: number
 ): JsonReport | null {
-  const approve = decodeErc20Approve(data);
-  if (approve) {
+  const approve = decodeApprove(data, {
+    to: options?.to,
+    catalog: options?.catalog,
+  });
+  if (approve?.method === 'erc721_approve') {
+    const collection = options?.to ? normalizeAddressKey(options.to) : null;
+    return {
+      type: 'erc721_approve',
+      payload: {
+        operator: approve.operator,
+        tokenId: approve.tokenId.toString(),
+        collection,
+        classifiedBy: approve.classifiedBy,
+        operatorKind: spenderKindFor(approve.operator, options),
+        operatorLabel: labelFor(approve.operator, options),
+        collectionKind: collection ? spenderKindFor(collection, options) : null,
+        collectionLabel: labelFor(collection, options),
+      },
+      ...reportMeta(
+        approvalGrantRisks(
+          approve.operator,
+          !isZeroAddress(approve.operator),
+          options
+        ),
+        data,
+        options
+      ),
+    };
+  }
+  if (approve?.method === 'erc20_approve') {
     const risks: string[] = [];
     if (approve.isUnlimitedApproval) risks.push(UNLIMITED_APPROVAL_RISK);
     risks.push(
@@ -3613,6 +3687,14 @@ export function formatReportFooter(report: JsonReport): string[] {
       lines.push(`Spender kind: ${report.payload.spenderKind}`);
       const spender = formatAddressLabel(report.payload.spenderLabel);
       if (spender) lines.push(`Spender label: ${spender}`);
+      break;
+    }
+    case 'erc721_approve': {
+      lines.push(`Operator kind: ${report.payload.operatorKind}`);
+      const operator = formatAddressLabel(report.payload.operatorLabel);
+      if (operator) lines.push(`Operator label: ${operator}`);
+      const collection = formatAddressLabel(report.payload.collectionLabel);
+      if (collection) lines.push(`Collection label: ${collection}`);
       break;
     }
     case 'permit2': {

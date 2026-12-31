@@ -18,6 +18,7 @@ export const NATIVE_VALUE_NONPAYABLE_CALL_RISK = 'native_value_nonpayable_call';
  */
 export const NONPAYABLE_REPORT_TYPES: readonly string[] = Object.freeze([
   'erc20_approve',
+  'erc721_approve',
   'erc20_permit',
   'permit2',
   'erc20_transfer',

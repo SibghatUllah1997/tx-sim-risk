@@ -8,6 +8,9 @@
       "$ref": "#/$defs/erc20ApproveReport"
     },
     {
+      "$ref": "#/$defs/erc721ApproveReport"
+    },
+    {
       "$ref": "#/$defs/erc20PermitReport"
     },
     {
@@ -109,7 +112,8 @@
         "router",
         "bridge",
         "token",
-        "permit"
+        "permit",
+        "nft"
       ]
     },
     "addressLabel": {
@@ -529,6 +533,64 @@
           "$ref": "#/$defs/addressKind"
         },
         "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        }
+      }
+    },
+    "erc721ApprovePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operator",
+        "tokenId",
+        "collection",
+        "classifiedBy",
+        "operatorKind",
+        "operatorLabel",
+        "collectionKind",
+        "collectionLabel"
+      ],
+      "properties": {
+        "operator": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "tokenId": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "classifiedBy": {
+          "type": "string",
+          "enum": [
+            "nft_catalog",
+            "token_id"
+          ]
+        },
+        "operatorKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "operatorLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "collectionKind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/addressKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collectionLabel": {
           "$ref": "#/$defs/nullableAddressLabel"
         }
       }
@@ -3983,6 +4045,29 @@
         }
       ]
     },
+    "erc721ApproveReport": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "erc721_approve"
+            },
+            "payload": {
+              "$ref": "#/$defs/erc721ApprovePayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
     "erc20PermitReport": {
       "unevaluatedProperties": false,
       "allOf": [
@@ -4264,6 +4349,9 @@
       "oneOf": [
         {
           "$ref": "#/$defs/erc20ApproveReport"
+        },
+        {
+          "$ref": "#/$defs/erc721ApproveReport"
         },
         {
           "$ref": "#/$defs/erc20PermitReport"

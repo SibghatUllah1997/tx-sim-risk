@@ -62,6 +62,9 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
     case 'nft_setApprovalForAll':
       pushAddress(out, report.payload.operator, 'operator');
       return;
+    case 'erc721_approve':
+      pushAddress(out, report.payload.operator, 'operator');
+      return;
     case 'erc20_transfer':
       pushAddress(out, report.payload.to, 'recipient');
       return;
@@ -187,6 +190,9 @@ function collectAmounts(
   switch (report.type) {
     case 'erc20_approve':
       set('amount', report.payload.amount);
+      return;
+    case 'erc721_approve':
+      set('tokenId', report.payload.tokenId);
       return;
     case 'erc20_permit':
       set('value', report.payload.value);

@@ -28,6 +28,17 @@ export function formatDetectedHeader(report: JsonReport): string[] {
         `Amount: ${report.payload.amount}`,
         `Unlimited approval: ${report.payload.isUnlimitedApproval ? 'yes' : 'no'}`,
       ];
+    case 'erc721_approve': {
+      const lines = [
+        'Detected: ERC-721 approve(address,uint256)',
+        `Operator: ${report.payload.operator}`,
+        `Token id: ${report.payload.tokenId}`,
+      ];
+      if (report.payload.collection) {
+        lines.push(`Collection: ${report.payload.collection}`);
+      }
+      return lines;
+    }
     case 'erc20_permit': {
       const p = report.payload;
       const lines = [

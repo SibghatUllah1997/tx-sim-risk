@@ -29,6 +29,7 @@ export * from './evm/uniswapV3';
 export * from './evm/eip7702';
 export * from './evm/nativeValue';
 export * from './evm/liveCall';
+export * from './evm/typedData';
 export * from './ignoreRisks';
 export * from './liveCallReport';
 export * from './sarif';
@@ -109,6 +110,8 @@ export type {
   BlurOrderReport,
   SudoswapAddressReport,
   SudoswapSwapReport,
+  TypedDataGrantReport,
+  TypedDataOrderReport,
   UniswapV2TokenReport,
   UniswapV3TokenReport,
   UniversalRouterCommandReport,

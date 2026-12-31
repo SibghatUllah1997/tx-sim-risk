@@ -1,15 +1,23 @@
 import { isHexString } from './evm/hex';
+import { isTypedDataInput } from './evm/typedData';
 
 /** Shortest base64 blob we treat as a serialized Solana transaction. */
 export const MIN_BASE64_PAYLOAD_LENGTH = 64;
 
 const BASE64_BODY = /^[A-Za-z0-9+/]+={0,2}$/;
 
-export type CliInputKind = 'hex' | 'base64' | 'invalid-hex' | 'empty' | 'other';
+export type CliInputKind =
+  | 'hex'
+  | 'base64'
+  | 'typed-data'
+  | 'invalid-hex'
+  | 'empty'
+  | 'other';
 
 export type ClassifiedCliInput =
   | { kind: 'hex'; value: string }
   | { kind: 'base64'; value: string }
+  | { kind: 'typed-data'; value: string }
   | { kind: 'invalid-hex'; value: string }
   | { kind: 'empty' }
   | { kind: 'other'; value: string };
@@ -37,9 +45,9 @@ export function isBase64Payload(
   return trimmed.length >= MIN_BASE64_PAYLOAD_LENGTH && BASE64_BODY.test(trimmed);
 }
 
-/** True when `input` is hex calldata/raw-tx or a base64 Solana transaction. */
+/** True for hex calldata or a raw tx, a base64 Solana tx, or typed-data JSON. */
 export function isPayloadLike(input: string | null | undefined): input is string {
-  return isHexPayload(input) || isBase64Payload(input);
+  return isHexPayload(input) || isBase64Payload(input) || isTypedDataInput(input);
 }
 
 /**
@@ -55,5 +63,7 @@ export function classifyCliInput(input: string | null | undefined): ClassifiedCl
     return { kind: 'invalid-hex', value };
   }
   if (isBase64Payload(value)) return { kind: 'base64', value };
+  // Whether the JSON is any good is for the decoder to say, with a reason.
+  if (isTypedDataInput(value)) return { kind: 'typed-data', value };
   return { kind: 'other', value };
 }

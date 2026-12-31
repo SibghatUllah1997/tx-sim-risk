@@ -14,6 +14,7 @@ Why it matters:
 Features:
 - Decode ERC-20 approve, transfer, increaseAllowance, decreaseAllowance
 - Decode EIP-2612 and DAI-style `permit` signatures and flag unlimited permits (`unlimited_permit`)
+- Check EIP-712 messages before you sign them (the JSON behind `eth_signTypedData_v4`): ERC-20 permits, Permit2 allowances and transfers, and Seaport orders, bulk ones included. A signature can hand over tokens without any transaction, so there is no calldata to look at. Flags unlimited grants, a Seaport order that pays its offerer nothing (`seaport_unpaid_order`), a domain with no chain (`typed_data_any_chain`), and fields that are shown but not signed (`typed_data_unsigned_fields`). A message counts as a permit only when its full type matches the one the contract hashes; anything else gets `unchecked_signature` and never passes `--fail-on`. Reports print the digest, so you can compare it with a hardware wallet
 - Decode Uniswap Permit2 `approve` / `permit` / `permitTransferFrom`, and flag unlimited or never-expiring grants (`permit2_no_expiry`)
 - Split router `multicall` and Multicall3 `aggregate*` batches, run every inner call through the same rules, and flag grants hidden inside a batch (`multicall_batched_grant`)
 - Parse ERC-4337 `handleOps` UserOperations, unwrap account `execute`, and flag a paymaster or a callData approval
@@ -50,7 +51,7 @@ Features:
 - `--explain <risk-id>` prints the severity and reason of one risk id (`--json` for data) without needing a payload; an unknown or missing id exits 1
 - `--only <ids>` keeps only the named risk ids in the report, so `--summary` and `--fail-on` only see that subset (the inverse of `--ignore`; an unknown id is an error)
 - `--output <path>` writes the printed report to a file as well as stdout, so CI can keep a JSON/HTML/SARIF/text artifact (a missing or unwritable path is an error)
-- `--input-file <path>` reads hex calldata, a raw EVM tx, or a Solana tx from a file (a missing, empty, or invalid file is an error); two files work with `--diff`
+- `--input-file <path>` reads hex calldata, a raw EVM tx, a Solana tx, or typed data from a file (a missing, empty, or invalid file is an error); two files work with `--diff`
 - `--batch-file <path>` analyzes many payloads from one file (one per line, `#` comments). Several `--input-file` / `--data` values without `--diff` are also a batch. JSON is an array, `--summary` numbers each line, and `--fail-on` uses the worst report
 - `--quiet` prints nothing to stdout, so a CI log stays clean; `--fail-on` still sets the exit code, errors still go to stderr, and `--output` still writes the report
 - `--strict` exits 1 when a payload is not a supported call (with or without `--fail-on`); in a batch, any unknown item fails the run
@@ -115,6 +116,9 @@ node dist/cli.js --config examples/risk-lists.json --json 0x095ea7b3...
 
 # Standalone HTML report you can open in a browser
 node dist/cli.js --html 0x095ea7b3... > report.html
+
+# A message a dapp asks you to sign, saved as JSON
+node dist/cli.js --input-file permit.json --fail-on high
 
 # Solana skeleton from a base64-serialized transaction
 node dist/cli.js --json <solanaTxBase64>

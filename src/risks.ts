@@ -33,6 +33,12 @@ import {
 } from './evm/eip7702';
 import { NATIVE_VALUE_NONPAYABLE_CALL_RISK } from './evm/nativeValue';
 import { LIVE_CALL_REVERTED_RISK } from './evm/liveCall';
+import {
+  SEAPORT_UNPAID_ORDER_RISK,
+  TYPED_DATA_ANY_CHAIN_RISK,
+  TYPED_DATA_UNSIGNED_FIELDS_RISK,
+  UNCHECKED_SIGNATURE_RISK,
+} from './evm/typedData';
 import { PHISHING_SPENDER_RISK } from './evm/phishing';
 import { SOLANA_ATA_MISMATCH_RISK } from './solana/ata';
 import { SOLANA_SUSPICIOUS_CPI_RISK } from './solana/cpi';
@@ -82,6 +88,10 @@ export const KNOWN_RISK_IDS = [
   NATIVE_VALUE_NONPAYABLE_CALL_RISK,
   LIVE_CALL_REVERTED_RISK,
   UNCHECKED_CALL_RISK,
+  SEAPORT_UNPAID_ORDER_RISK,
+  TYPED_DATA_ANY_CHAIN_RISK,
+  TYPED_DATA_UNSIGNED_FIELDS_RISK,
+  UNCHECKED_SIGNATURE_RISK,
 ] as const;
 
 export type KnownRiskId = (typeof KNOWN_RISK_IDS)[number];
@@ -148,6 +158,10 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [NATIVE_VALUE_NONPAYABLE_CALL_RISK]: 'warn',
     [LIVE_CALL_REVERTED_RISK]: 'warn',
     [UNCHECKED_CALL_RISK]: 'warn',
+    [SEAPORT_UNPAID_ORDER_RISK]: 'high',
+    [TYPED_DATA_ANY_CHAIN_RISK]: 'warn',
+    [TYPED_DATA_UNSIGNED_FIELDS_RISK]: 'warn',
+    [UNCHECKED_SIGNATURE_RISK]: 'warn',
   });
 
 /**
@@ -260,6 +274,14 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'A live eth_call of this transaction against the configured RPC reverted, so sending it as-is would fail and still cost gas.',
   [UNCHECKED_CALL_RISK]:
     'The transaction makes at least one call that no decoder recognizes, so nothing here says whether that call is safe.',
+  [SEAPORT_UNPAID_ORDER_RISK]:
+    'The signed Seaport order gives items away and guarantees the offerer nothing worth having in return. Anyone with the signature can take them.',
+  [TYPED_DATA_ANY_CHAIN_RISK]:
+    'The signed domain names no chain, so the same signature works on every chain where the contract has the same address.',
+  [TYPED_DATA_UNSIGNED_FIELDS_RISK]:
+    'The message shows fields that its type does not list. They are not part of what is signed, so they can say anything.',
+  [UNCHECKED_SIGNATURE_RISK]:
+    'The message has a type that no rule knows, or carries a part that none does, so nothing here says what signing it allows.',
 });
 
 export function isKnownRiskId(id: string): id is KnownRiskId {

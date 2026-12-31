@@ -50,6 +50,7 @@ const REPORT_TYPES: readonly JsonReport['type'][] = [
   'erc721_approve',
   'erc20_permit',
   'permit2',
+  'typed_data',
   'multicall',
   'erc4337_userop',
   'safe_exec',

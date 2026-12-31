@@ -85,6 +85,31 @@ function payloadRows(report: JsonReport): string[] {
       ),
     ];
   }
+  if (report.type === 'typed_data') {
+    const payload = report.payload;
+    const { domain } = payload;
+    return [
+      row('kind', payload.kind),
+      row('primaryType', payload.primaryType),
+      row('domain', domain.name ?? 'unnamed'),
+      row('contract', domain.verifyingContract ?? 'not named'),
+      row('chainId', domain.chainId ?? 'not named'),
+      row('digest', payload.digest),
+      ...payload.grants.map((grant, index) =>
+        row(
+          `grant ${index}`,
+          `${grant.kind} spender=${grant.spender} token=${grant.token ?? 'unnamed'} amount=${grant.amount} ${grant.hasNoExpiry ? 'never expires' : `until=${grant.expiration ?? grant.deadline}`}`
+        )
+      ),
+      ...payload.orders.map((order, index) =>
+        row(
+          `order ${index}`,
+          `${order.path ? `${order.path} ` : ''}offerer=${order.offerer} offer=${order.offer.length} consideration=${order.consideration.length} paysOfferer=${order.paysOfferer ? 'yes' : 'no'}`
+        )
+      ),
+      row('not signed', payload.unsignedFields.join(', ')),
+    ];
+  }
   if (report.type === 'unknown_call') {
     const payload = report.payload;
     return [

@@ -179,7 +179,8 @@ Finish v1. The decoder list is long enough; the gaps are in what a report promis
 - [x] Treat a near-max allowance as unlimited, in `approve`, `increaseAllowance`, permits, and Permit2
 - [x] Check the target and recipient of every call, not only spenders, and report a raw transaction even when its calldata is unknown
 - [x] Tell an ERC-721 `approve` from an ERC-20 one when the target or token id gives it away
-- [ ] Read EIP-712 typed data: ERC-20 permits, Permit2, and Seaport orders are signed off-chain and never reach a calldata decoder
+- [x] Read EIP-712 typed data: ERC-20 permits, Permit2, and Seaport orders are signed off-chain and never reach a calldata decoder
+- [ ] More signed messages: Safe transactions (`SafeTx`, with the inner call decoded), token transfers by authorization (EIP-3009), and NFT permits (ERC-4494)
 - [ ] Solana: SPL approvals, account closes, System transfers and assigns, and accounts that only resolve through a lookup table
 - [ ] Real mainnet transactions as fixtures, with their hashes
 - [ ] Keep the text, JSON, SARIF, Markdown, and GitHub outputs and drop the near-duplicates; rewrite the README around what the tool checks and what it cannot

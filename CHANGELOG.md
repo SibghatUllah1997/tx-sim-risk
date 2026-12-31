@@ -1,5 +1,10 @@
 ## 2026-12-31
 
+- Read EIP-712 typed data, the JSON a dapp passes to `eth_signTypedData_v4`, from an argument, a file, a batch line, or stdin. ERC-20 permits (EIP-2612 and DAI), Permit2 allowances and transfers, and Seaport orders become `typed_data` reports with every spender, amount, and order. Permit2 batches and Seaport bulk orders are opened in full.
+- A message is recognized by its whole type string, because that is what the contract hashes. A `Permit` with other fields is not treated as a permit. It gets `unchecked_signature`, and `--fail-on` exits 2 for it.
+- `seaport_unpaid_order` (high) flags a signed order that gives items away and guarantees its offerer nothing worth having: no payment, 1 wei, a price that falls to zero, or money that goes to someone else. It cannot tell what an NFT is worth, and a sale paid out to a second wallet of your own is flagged too.
+- `typed_data_any_chain` flags a signed domain without a chain id, and `typed_data_unsigned_fields` lists fields in the JSON that the signature does not cover.
+- A message that cannot be signed as it stands, for example with a missing field or an amount JSON has already rounded, exits 1 with the reason.
 - Tell ERC-721 `approve` from ERC-20 `approve` when the call target is a known NFT collection (CryptoPunks, BAYC, ENS, Art Blocks, and others) or when the second argument is an Art Blocks-style packed token id. Hash ids on those collections no longer raise `unlimited_approval`.
 - `--to` names the collection for bare calldata without `--rpc`. Raw transactions and inner Safe, Multicall3, and UserOperation calls pass their own target. Marked the Phase 17 ERC-721 approve item done.
 

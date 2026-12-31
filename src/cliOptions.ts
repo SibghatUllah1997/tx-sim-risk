@@ -11,7 +11,7 @@ import {
 
 /** Help text printed by `--help` (stdout) and by a missing-payload error (stderr). */
 export const CLI_USAGE_LINES = [
-  'Usage: tx-sim-risk <hexData | solanaTx> | --data <payload> [options]',
+  'Usage: tx-sim-risk <hexData | solanaTx | typedData> | --data <payload> [options]',
   '       tx-sim-risk --input-file <path> [options]',
   '       tx-sim-risk --batch-file <path> [options]',
   '       tx-sim-risk --diff <baseline> <candidate> [options]',
@@ -22,8 +22,8 @@ export const CLI_USAGE_LINES = [
   '       tx-sim-risk --help',
   '',
   'Options:',
-  '  --data <payload>   Hex calldata, raw EVM tx, or Solana tx (also positional)',
-  '  --input-file <path> Read hex calldata, a raw EVM tx, or a Solana tx from a file',
+  '  --data <payload>   Hex calldata, raw EVM tx, Solana tx, or EIP-712 JSON (also positional)',
+  '  --input-file <path> Read the same kinds of payload from a file',
   '  --batch-file <path> Analyze many payloads from a file (one per line, # comments)',
   '  --json             Print a JSON report',
   '  --html             Print a standalone HTML report',

@@ -1,6 +1,7 @@
 import type { JsonReport } from './report';
 import { describeRisks, highestSeverity, UNCHECKED_CALL_RISK } from './risks';
 import { MULTICALL_DEPTH_LIMIT_RISK } from './evm/multicall';
+import { UNCHECKED_SIGNATURE_RISK } from './evm/typedData';
 
 /**
  * Why a nested call has no findings of its own.
@@ -10,7 +11,7 @@ import { MULTICALL_DEPTH_LIMIT_RISK } from './evm/multicall';
  */
 export type UncheckedReason = 'not_decoded' | 'too_deep';
 
-/** A call the transaction makes that none of the risk rules looked at. */
+/** A call, or a signed message, that none of the risk rules looked at. */
 export type UncheckedCall = {
   /** Where the call sits, for example `call[1]` or `op[0].call[2]`. */
   path: string;
@@ -201,6 +202,18 @@ export function findUncheckedCalls(report: JsonReport): UncheckedCall[] {
     const { to, selector } = report.payload;
     return [{ path: 'transaction', reason: 'not_decoded', target: to, selector }];
   }
+  if (report.type === 'typed_data') {
+    const { kind, witnessType, domain } = report.payload;
+    if (kind !== 'unknown' && witnessType === null) return [];
+    return [
+      {
+        path: witnessType === null ? 'message' : `message witness ${witnessType}`,
+        reason: 'not_decoded',
+        target: domain.verifyingContract,
+        selector: null,
+      },
+    ];
+  }
   return nestedParts(report).flatMap((part): UncheckedCall[] => {
     if (part.report) {
       return part.report.unchecked.map((item) => ({
@@ -236,7 +249,9 @@ export function withCoverage(report: JsonReport): JsonReport {
     raise(MULTICALL_DEPTH_LIMIT_RISK);
   }
   if (unchecked.some((item) => item.reason === 'not_decoded')) {
-    raise(UNCHECKED_CALL_RISK);
+    raise(
+      report.type === 'typed_data' ? UNCHECKED_SIGNATURE_RISK : UNCHECKED_CALL_RISK
+    );
   }
   return {
     ...report,

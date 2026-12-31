@@ -144,9 +144,12 @@ async function readStdin(): Promise<string> {
  */
 const FAIL_ON_EXIT_CODE = 2;
 
-/** True for a raw tx whose one call nobody could decode. */
+/** True for a raw tx or a signed message that nobody could decode. */
 function nothingChecked(report: JsonReport): boolean {
-  return report.type === 'unknown_call';
+  return (
+    report.type === 'unknown_call' ||
+    (report.type === 'typed_data' && report.payload.kind === 'unknown')
+  );
 }
 
 function exitCodeForReport(
@@ -226,11 +229,15 @@ function payloadFromToken(token: string): string {
   if (classified.kind === 'invalid-hex') {
     throw new Error('input is not valid hex');
   }
-  if (classified.kind === 'hex' || classified.kind === 'base64') {
+  if (
+    classified.kind === 'hex' ||
+    classified.kind === 'base64' ||
+    classified.kind === 'typed-data'
+  ) {
     return classified.value;
   }
   throw new Error(
-    'input is not hex calldata, a raw transaction, or a Solana tx'
+    'input is not hex calldata, a raw transaction, a Solana tx, or typed data'
   );
 }
 
@@ -239,7 +246,11 @@ function tryPayloadFromToken(token: string | null | undefined): string | null {
   if (classified.kind === 'invalid-hex') {
     throw new Error('input is not valid hex');
   }
-  if (classified.kind === 'hex' || classified.kind === 'base64') {
+  if (
+    classified.kind === 'hex' ||
+    classified.kind === 'base64' ||
+    classified.kind === 'typed-data'
+  ) {
     return classified.value;
   }
   return null;

@@ -17,6 +17,9 @@
       "$ref": "#/$defs/permit2Report"
     },
     {
+      "$ref": "#/$defs/typedDataReport"
+    },
+    {
       "$ref": "#/$defs/multicallReport"
     },
     {
@@ -4105,6 +4108,247 @@
             },
             "payload": {
               "$ref": "#/$defs/permit2Payload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "typedDataGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "token",
+        "tokenLabel",
+        "spender",
+        "spenderKind",
+        "spenderLabel",
+        "amount",
+        "expiration",
+        "deadline",
+        "isUnlimited",
+        "hasNoExpiry"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "allowance",
+            "transfer"
+          ]
+        },
+        "token": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "tokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "spender": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "spenderKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "spenderLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "expiration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "isUnlimited": {
+          "type": "boolean"
+        },
+        "hasNoExpiry": {
+          "type": "boolean"
+        }
+      }
+    },
+    "typedDataOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "offerer",
+        "zone",
+        "offer",
+        "consideration",
+        "startTime",
+        "endTime",
+        "paysOfferer"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "offerer": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "zone": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "offer": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seaportOfferItem"
+          }
+        },
+        "consideration": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seaportConsiderationItem"
+          }
+        },
+        "startTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "endTime": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "paysOfferer": {
+          "type": "boolean"
+        }
+      }
+    },
+    "typedDataPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "primaryType",
+        "typeString",
+        "domain",
+        "digest",
+        "owner",
+        "grants",
+        "orders",
+        "witnessType",
+        "unsignedFields"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "erc20_permit",
+            "permit2_allowance",
+            "permit2_transfer",
+            "seaport_order",
+            "unknown"
+          ]
+        },
+        "primaryType": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "typeString": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "domain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "chainId",
+            "verifyingContract",
+            "salt",
+            "contractLabel"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "version": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "chainId": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/unsignedDecimalString"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verifyingContract": {
+              "$ref": "#/$defs/nullableEvmAddress"
+            },
+            "salt": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/hexBytes"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contractLabel": {
+              "$ref": "#/$defs/nullableAddressLabel"
+            }
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]{64}$"
+        },
+        "owner": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typedDataGrant"
+          }
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typedDataOrder"
+          }
+        },
+        "witnessType": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "unsignedFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        }
+      }
+    },
+    "typedDataReport": {
+      "description": "An EIP-712 message to sign. Nothing is sent, and the signature can be used later.",
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "typed_data"
+            },
+            "payload": {
+              "$ref": "#/$defs/typedDataPayload"
             }
           },
           "required": [

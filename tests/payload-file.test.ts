@@ -33,7 +33,7 @@ describe('payloadFromFileText', () => {
     expect(() => payloadFromFileText('   \n')).toThrow(/the file is empty/);
     expect(() => payloadFromFileText('0xzzzz')).toThrow(/the file is not valid hex/);
     expect(() => payloadFromFileText('hello')).toThrow(
-      /the file is not hex calldata, a raw transaction, or a Solana tx/
+      /the file is not hex calldata, a raw transaction, a Solana tx, or typed data/
     );
   });
 });
@@ -94,7 +94,7 @@ describe('parseBatchFile', () => {
       /the batch file has no payloads/
     );
     expect(() => parseBatchFile('hello\n')).toThrow(
-      /line 1 is not hex calldata, a raw transaction, or a Solana tx/
+      /line 1 is not hex calldata, a raw transaction, a Solana tx, or typed data/
     );
     expect(() => parseBatchFile(`${APPROVE}\n0xzzzz\n`)).toThrow(
       /line 2 is not valid hex/

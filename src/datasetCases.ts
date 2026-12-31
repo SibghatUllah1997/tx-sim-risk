@@ -35,6 +35,87 @@ const SENDER = '0x1111111111111111111111111111111111111111';
 const MAX_UINT = 'f'.repeat(64);
 const TX_TARGET: Hex = `0x${'cc'.repeat(20)}`;
 
+const FAR_FUTURE = '281474976710655';
+const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3';
+const SEAPORT_16 = '0x0000000000000068f116a894984e2db1123eb395';
+const NFT = `0x${'ee'.repeat(20)}`;
+
+/** A `Name(type field,...)` line as an EIP-712 types entry. */
+function typedStruct(definition: string): [string, { type: string; name: string }[]] {
+  const [name, fields] = definition.slice(0, -1).split('(') as [string, string];
+  return [
+    name,
+    fields.split(',').map((field) => {
+      const [type, key] = field.split(' ') as [string, string];
+      return { type, name: key };
+    }),
+  ];
+}
+
+/** The JSON a dapp passes to `eth_signTypedData_v4`. */
+function typedData(
+  definitions: readonly string[],
+  domain: Record<string, unknown>,
+  message: Record<string, unknown>
+): string {
+  const structs = definitions.map(typedStruct);
+  return JSON.stringify({
+    types: Object.fromEntries(structs),
+    primaryType: structs[0]![0],
+    domain,
+    message,
+  });
+}
+
+const signedPermit2 = (spender: string, amount: string, expiration: string) =>
+  typedData(
+    [
+      'PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)',
+      'PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)',
+    ],
+    { name: 'Permit2', chainId: 1, verifyingContract: PERMIT2 },
+    {
+      details: { token: TX_TARGET, amount, expiration, nonce: '0' },
+      spender: `0x${spender}`,
+      sigDeadline: PERMIT_DEADLINE.toString(),
+    }
+  );
+
+/** One NFT for `price` wei to the offerer. */
+const signedListing = (price: string) =>
+  typedData(
+    [
+      'OrderComponents(address offerer,address zone,OfferItem[] offer,ConsiderationItem[] consideration,uint8 orderType,uint256 startTime,uint256 endTime,bytes32 zoneHash,uint256 salt,bytes32 conduitKey,uint256 counter)',
+      'OfferItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount)',
+      'ConsiderationItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount,address recipient)',
+    ],
+    { name: 'Seaport', version: '1.6', chainId: 1, verifyingContract: SEAPORT_16 },
+    {
+      offerer: SENDER,
+      zone: `0x${'0'.repeat(40)}`,
+      offer: [
+        { itemType: 2, token: NFT, identifierOrCriteria: '7', startAmount: '1', endAmount: '1' },
+      ],
+      consideration: [
+        {
+          itemType: 0,
+          token: `0x${'0'.repeat(40)}`,
+          identifierOrCriteria: '0',
+          startAmount: price,
+          endAmount: price,
+          recipient: SENDER,
+        },
+      ],
+      orderType: 0,
+      startTime: '1767000000',
+      endTime: PERMIT_DEADLINE.toString(),
+      zoneHash: `0x${'0'.repeat(64)}`,
+      salt: '1',
+      conduitKey: `0x${'0'.repeat(64)}`,
+      counter: '0',
+    }
+  );
+
 /** Allow/block list used by config cases, relative to examples/dataset/. */
 const RISK_LISTS = '../risk-lists.json';
 
@@ -1034,6 +1115,18 @@ export function buildExampleDataset(): Dataset {
     evm('rawtx-value-on-approve', 'EIP-1559 tx attaching 1 ETH to a non-payable approve.',
       eip1559Tx(approve(ROUTER, '64'), 1, 1_000_000_000_000_000_000n),
       { type: 'erc20_approve', risks: ['native_value_nonpayable_call'], severity: 'warn' }),
+    evm('typed-data-permit2-limited', 'Permit2 PermitSingle to sign, for 100 units until a set date.',
+      signedPermit2(ROUTER, '100', PERMIT_DEADLINE.toString()),
+      { type: 'typed_data', risks: [], severity: 'info' }),
+    evm('typed-data-permit2-drainer', 'Permit2 PermitSingle to sign, unlimited and without end, for a phishing-listed spender.',
+      signedPermit2(PHISHING_DRAINER, ((1n << 160n) - 1n).toString(), FAR_FUTURE),
+      { type: 'typed_data', risks: ['unlimited_permit', 'permit2_no_expiry', 'phishing_spender'], severity: 'high' }),
+    evm('typed-data-seaport-listing', 'Seaport listing to sign: one NFT for 1 ETH.',
+      signedListing('1000000000000000000'),
+      { type: 'typed_data', risks: [], severity: 'info' }),
+    evm('typed-data-seaport-unpaid', 'Seaport listing to sign: one NFT for 1 wei.',
+      signedListing('1'),
+      { type: 'typed_data', risks: ['seaport_unpaid_order'], severity: 'high' }),
     solana('solana-system-transfer', 'Signed legacy SOL transfer with no risks.',
       solanaTransfer(),
       { type: 'solana_tx', risks: [], severity: 'info' }),

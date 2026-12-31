@@ -8,6 +8,7 @@ import {
 } from './evm/permit';
 import {
   decodePermit2,
+  PERMIT2_NO_EXPIRY_RISK,
   permit2ExpiryRisks,
   permit2UnlimitedApproval,
   permit2UnlimitedPermit,
@@ -76,6 +77,7 @@ import {
   type SeaportBasicRoute,
   type SeaportDecoded,
   type SeaportItemKind,
+  type SeaportOfferItem,
   type SeaportOrderKind,
   type SeaportSide,
   type SeaportVariant,
@@ -208,6 +210,14 @@ import {
   suspiciousCpiRisks,
   type SolanaCpiHit,
 } from './solana/cpi';
+import {
+  decodeTypedData,
+  isTypedDataInput,
+  typedDataRisks,
+  type TypedDataDecoded,
+  type TypedDataGrantKind,
+  type TypedDataKind,
+} from './evm/typedData';
 import type { SuspiciousProgramEntry } from './solana/programs';
 import {
   formatUncheckedLine,
@@ -436,6 +446,31 @@ export type UniswapV3TokenReport = {
   label: AddressLabel | null;
 };
 
+export type TypedDataGrantReport = {
+  kind: TypedDataGrantKind;
+  token: string | null;
+  tokenLabel: AddressLabel | null;
+  spender: string;
+  spenderKind: AddressKind;
+  spenderLabel: AddressLabel | null;
+  amount: string;
+  expiration: string | null;
+  deadline: string;
+  isUnlimited: boolean;
+  hasNoExpiry: boolean;
+};
+
+export type TypedDataOrderReport = {
+  path: string;
+  offerer: string;
+  zone: string;
+  offer: SeaportOfferReport[];
+  consideration: SeaportConsiderationReport[];
+  startTime: string;
+  endTime: string;
+  paysOfferer: boolean;
+};
+
 export type JsonReport =
   | (ReportMeta & {
       type: 'erc20_approve';
@@ -500,6 +535,28 @@ export type JsonReport =
         spenderKind: AddressKind | null;
         spenderLabel: AddressLabel | null;
         toLabel: AddressLabel | null;
+      };
+    })
+  | (ReportMeta & {
+      type: 'typed_data';
+      payload: {
+        kind: TypedDataKind;
+        primaryType: string;
+        typeString: string;
+        domain: {
+          name: string | null;
+          version: string | null;
+          chainId: string | null;
+          verifyingContract: string | null;
+          salt: string | null;
+          contractLabel: AddressLabel | null;
+        };
+        digest: string;
+        owner: string | null;
+        grants: TypedDataGrantReport[];
+        orders: TypedDataOrderReport[];
+        witnessType: string | null;
+        unsignedFields: string[];
       };
     })
   | (ReportMeta & {
@@ -2672,6 +2729,92 @@ function unknownCallReport(
   };
 }
 
+function typedDataOrderItem(
+  item: SeaportOfferItem,
+  options?: ReportOptions
+): SeaportOfferReport {
+  return {
+    index: item.index,
+    itemType: item.itemType,
+    itemKind: item.itemKind,
+    token: item.token,
+    identifier: item.identifier.toString(),
+    startAmount: item.startAmount.toString(),
+    endAmount: item.endAmount.toString(),
+    tokenLabel: labelFor(item.token, options),
+  };
+}
+
+/**
+ * Report for a message to sign. A grant in one is an approval the signer
+ * never sends, so its spender gets the same checks as in an `approve`.
+ */
+function typedDataReport(
+  decoded: TypedDataDecoded,
+  options?: ReportOptions
+): JsonReport {
+  const risks: string[] = [];
+  for (const grant of decoded.grants) {
+    if (grant.isUnlimited) pushUnique(risks, [UNLIMITED_PERMIT_RISK]);
+    if (decoded.kind !== 'erc20_permit' && grant.amount > 0n && grant.hasNoExpiry) {
+      pushUnique(risks, [PERMIT2_NO_EXPIRY_RISK]);
+    }
+    pushUnique(risks, approvalGrantRisks(grant.spender, grant.amount > 0n, options));
+  }
+  pushUnique(risks, typedDataRisks(decoded));
+  const simulation = emptySimulation();
+  simulation.notes.push(
+    'Signing this sends no transaction. Whoever holds the signature decides when to use it.'
+  );
+  const { domain } = decoded;
+  return {
+    type: 'typed_data',
+    payload: {
+      kind: decoded.kind,
+      primaryType: decoded.primaryType,
+      typeString: decoded.typeString,
+      domain: {
+        ...domain,
+        chainId: stringifyNullable(domain.chainId),
+        contractLabel: labelFor(domain.verifyingContract, options),
+      },
+      digest: decoded.digest,
+      owner: decoded.owner,
+      grants: decoded.grants.map((grant) => ({
+        kind: grant.kind,
+        token: grant.token,
+        tokenLabel: labelFor(grant.token, options),
+        spender: grant.spender,
+        spenderKind: spenderKindFor(grant.spender, options),
+        spenderLabel: labelFor(grant.spender, options),
+        amount: grant.amount.toString(),
+        expiration: stringifyNullable(grant.expiration),
+        deadline: grant.deadline.toString(),
+        isUnlimited: grant.isUnlimited,
+        hasNoExpiry: grant.hasNoExpiry,
+      })),
+      orders: decoded.orders.map((order) => ({
+        path: order.path,
+        offerer: order.offerer,
+        zone: order.zone,
+        offer: order.offer.map((item) => typedDataOrderItem(item, options)),
+        consideration: order.consideration.map((item) => ({
+          ...typedDataOrderItem(item, options),
+          recipient: item.recipient,
+          recipientKind: spenderKindFor(item.recipient, options),
+          recipientLabel: labelFor(item.recipient, options),
+        })),
+        startTime: order.startTime.toString(),
+        endTime: order.endTime.toString(),
+        paysOfferer: order.paysOfferer,
+      })),
+      witnessType: decoded.witnessType,
+      unsignedFields: decoded.unsignedFields,
+    },
+    ...metaFrom(risks, simulation),
+  };
+}
+
 /** Decode a raw tx and check the address it is sent to. */
 function rawTxReport(tx: ParsedRawTx, options?: ReportOptions): JsonReport {
   const report = withCoverage(rawTxCallReport(tx, options));
@@ -3903,14 +4046,26 @@ export function pluginDecodeReport(
 }
 
 /**
- * Built-in Ethereum decoder: unwraps a raw tx when present, then runs the
- * ERC calldata decoders. Returns null for non-hex or unrecognized input.
+ * Built-in Ethereum decoder: reads EIP-712 typed data, unwraps a raw tx when
+ * present, then runs the ERC calldata decoders. Returns null for other input.
  */
 export const EVM_DECODER: ChainDecoderPlugin<JsonReport> = defineChainDecoder({
   id: 'evm',
   name: 'Ethereum',
   tryDecode(input, options) {
     const reportOptions = options as ReportOptions | undefined;
+    if (isTypedDataInput(input)) {
+      // Broken typed data throws. No other decoder reads JSON, and a message
+      // that cannot be read must not look like one that was checked.
+      const decoded = decodeTypedData(input);
+      return (
+        decoded &&
+        withListedAddresses(
+          withCoverage(typedDataReport(decoded, reportOptions)),
+          reportOptions
+        )
+      );
+    }
     try {
       const type4 = parseEip7702(input);
       if (type4) {
@@ -3958,6 +4113,7 @@ export const DEFAULT_DECODER_REGISTRY: DecoderRegistry<JsonReport> =
 
 /**
  * Accepts ERC-20 calldata, a full EVM raw transaction (legacy or typed-2),
+ * EIP-712 typed data as JSON,
  * a serialized Solana transaction (hex or base64), or input claimed by a
  * custom decoder in `options.decoders`. Plugins run in registry order.
  */

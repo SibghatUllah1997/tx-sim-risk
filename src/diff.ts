@@ -59,6 +59,16 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
       pushAddress(out, report.payload.spender, 'spender');
       pushAddress(out, report.payload.to, 'recipient');
       return;
+    case 'typed_data':
+      for (const grant of report.payload.grants) {
+        pushAddress(out, grant.spender, 'spender');
+      }
+      for (const order of report.payload.orders) {
+        for (const item of order.consideration) {
+          pushAddress(out, item.recipient, 'recipient');
+        }
+      }
+      return;
     case 'nft_setApprovalForAll':
       pushAddress(out, report.payload.operator, 'operator');
       return;
@@ -204,6 +214,19 @@ function collectAmounts(
       }
       report.payload.allowances.forEach((item, index) => {
         set(`allowances[${index}].amount`, item.amount);
+      });
+      return;
+    case 'typed_data':
+      report.payload.grants.forEach((item, index) => {
+        set(`grants[${index}].amount`, item.amount);
+      });
+      report.payload.orders.forEach((order, index) => {
+        order.offer.forEach((item, i) => {
+          set(`orders[${index}].offer[${i}].amount`, item.startAmount);
+        });
+        order.consideration.forEach((item, i) => {
+          set(`orders[${index}].consideration[${i}].amount`, item.startAmount);
+        });
       });
       return;
     case 'erc20_transfer':

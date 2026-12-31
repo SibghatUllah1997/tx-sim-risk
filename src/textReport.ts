@@ -1,18 +1,37 @@
 import type { AbiArgValue } from './evm/abi';
 import { parseEip1559Fees } from './evm/eip1559';
 import { extractDataAndChainIdFromRawTx } from './evm/rawtx';
+import { decodeTypedData } from './evm/typedData';
 import { highestSeverity, type RiskDetail } from './risks';
 import {
   formatReportFooter,
   generateJsonReportFromAny,
   type JsonReport,
   type ReportOptions,
+  type SeaportOfferReport,
 } from './report';
+import { formatAddressLabel } from './evm/catalog';
 
 function formatAbiValue(value: AbiArgValue): string {
   return Array.isArray(value)
     ? `[${value.map(formatAbiValue).join(', ')}]`
     : String(value);
+}
+
+/** `erc721 0xabc… #12 x1`, with both amounts when they differ. */
+function formatOrderItem(item: SeaportOfferReport): string {
+  const amount =
+    item.startAmount === item.endAmount
+      ? item.startAmount
+      : `${item.startAmount} to ${item.endAmount}`;
+  const label = formatAddressLabel(item.tokenLabel);
+  if (item.itemKind === 'native') return `${amount} wei`;
+  const token = `${item.token}${label ? ` (${label})` : ''}`;
+  if (item.itemKind === 'erc20') return `${amount} of ${token}`;
+  const id = item.itemKind.endsWith('_with_criteria')
+    ? 'any id that fits the criteria'
+    : `#${item.identifier}`;
+  return `${item.itemKind} ${token} ${id} x${amount}`;
 }
 
 /**
@@ -77,6 +96,43 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       }
       lines.push(`Never expires: ${p.hasNoExpiry ? 'yes' : 'no'}`);
       lines.push(`Unlimited: ${p.isUnlimited ? 'yes' : 'no'}`);
+      return lines;
+    }
+    case 'typed_data': {
+      const p = report.payload;
+      const contract = p.domain.verifyingContract;
+      const label = formatAddressLabel(p.domain.contractLabel);
+      const lines = [
+        `Detected: EIP-712 message to sign, ${p.primaryType}${p.kind === 'unknown' ? ' (unknown type)' : ''}`,
+        `Domain: ${p.domain.name ?? 'unnamed'}`,
+        `Contract: ${contract ?? 'not named'}${label ? ` (${label})` : ''}`,
+        `Chain ID: ${p.domain.chainId ?? 'not named'}`,
+        `Digest: ${p.digest}`,
+      ];
+      if (p.owner) lines.push(`Owner: ${p.owner}`);
+      for (const grant of p.grants) {
+        const token = formatAddressLabel(grant.tokenLabel);
+        const spender = formatAddressLabel(grant.spenderLabel);
+        lines.push(
+          `Spender: ${grant.spender} (${grant.spenderKind}${spender ? `, ${spender}` : ''})`,
+          `  can take: ${grant.isUnlimited ? 'unlimited' : grant.amount} of ${grant.token ?? 'an unnamed token'}${token ? ` (${token})` : ''}${grant.kind === 'transfer' ? ', once' : ''}`,
+          `  until: ${grant.hasNoExpiry ? 'never expires' : (grant.expiration ?? grant.deadline)}`
+        );
+      }
+      for (const order of p.orders) {
+        lines.push(`Order${order.path ? ` ${order.path}` : ''} by ${order.offerer}`);
+        for (const item of order.offer) {
+          lines.push(`  gives: ${formatOrderItem(item)}`);
+        }
+        for (const item of order.consideration) {
+          const to = item.recipient === order.offerer ? 'the offerer' : item.recipient;
+          lines.push(`  pays: ${formatOrderItem(item)} to ${to}`);
+        }
+        if (order.consideration.length === 0) lines.push('  pays: nothing');
+      }
+      for (const path of p.unsignedFields) {
+        lines.push(`Not part of the signature: ${path}`);
+      }
       return lines;
     }
     case 'eip7702': {
@@ -550,6 +606,8 @@ export function formatPlainTextAnalysis(
 /** One `Chain ID: …` line, or `Chain ID: unknown` when it cannot be parsed. */
 export function formatChainIdLine(raw: string): string {
   try {
+    const signed = decodeTypedData(raw);
+    if (signed) return `Chain ID: ${signed.domain.chainId ?? 'unknown'}`;
     const parsed = extractDataAndChainIdFromRawTx(raw);
     if (parsed && parsed.chainId != null) {
       return `Chain ID: ${parsed.chainId.toString()}`;

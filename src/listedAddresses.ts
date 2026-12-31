@@ -57,6 +57,8 @@ function harmlessFields(report: JsonReport): readonly string[] {
         report.payload.allowances.every((item) => item.amount === '0')
         ? ['spender', 'to']
         : [];
+    case 'typed_data':
+      return report.payload.grants.every((item) => item.amount === '0') ? ['grants'] : [];
     case 'native_transfer':
       // A zero-value send with no calldata only uses up a nonce.
       return report.payload.value === '0' ? ['to'] : [];

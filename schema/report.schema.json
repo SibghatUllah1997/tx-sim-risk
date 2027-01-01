@@ -1165,7 +1165,8 @@
           "enum": [
             "exec_transaction",
             "module",
-            "module_return_data"
+            "module_return_data",
+            "safe_tx"
           ]
         },
         "signature": {
@@ -4137,6 +4138,7 @@
         "spenderKind",
         "spenderLabel",
         "amount",
+        "tokenId",
         "expiration",
         "deadline",
         "isUnlimited",
@@ -4147,7 +4149,9 @@
           "type": "string",
           "enum": [
             "allowance",
-            "transfer"
+            "transfer",
+            "nft",
+            "nft_all"
           ]
         },
         "token": {
@@ -4168,6 +4172,16 @@
         "amount": {
           "$ref": "#/$defs/unsignedDecimalString"
         },
+        "tokenId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "expiration": {
           "anyOf": [
             {
@@ -4186,6 +4200,58 @@
         },
         "hasNoExpiry": {
           "type": "boolean"
+        }
+      }
+    },
+    "typedDataPayment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "tokenLabel",
+        "from",
+        "to",
+        "toKind",
+        "toLabel",
+        "amount",
+        "validAfter",
+        "validBefore",
+        "submitter"
+      ],
+      "properties": {
+        "token": {
+          "$ref": "#/$defs/nullableEvmAddress"
+        },
+        "tokenLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "from": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "to": {
+          "$ref": "#/$defs/evmAddress"
+        },
+        "toKind": {
+          "$ref": "#/$defs/addressKind"
+        },
+        "toLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "amount": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "validAfter": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "validBefore": {
+          "$ref": "#/$defs/unsignedDecimalString"
+        },
+        "submitter": {
+          "type": "string",
+          "enum": [
+            "anyone",
+            "recipient"
+          ]
         }
       }
     },
@@ -4247,6 +4313,8 @@
         "owner",
         "grants",
         "orders",
+        "payment",
+        "safeTx",
         "witnessType",
         "unsignedFields"
       ],
@@ -4258,6 +4326,10 @@
             "permit2_allowance",
             "permit2_transfer",
             "seaport_order",
+            "safe_tx",
+            "erc3009_transfer",
+            "erc3009_cancel",
+            "nft_permit",
             "unknown"
           ]
         },
@@ -4331,6 +4403,26 @@
           "items": {
             "$ref": "#/$defs/typedDataOrder"
           }
+        },
+        "payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/typedDataPayment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "safeTx": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/safeExecReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "witnessType": {
           "$ref": "#/$defs/nullableString"

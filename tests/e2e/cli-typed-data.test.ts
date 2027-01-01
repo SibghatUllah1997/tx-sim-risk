@@ -60,6 +60,38 @@ describe('CLI e2e: EIP-712 typed data', () => {
     expect(res.stdout).toContain('Login (unknown type)');
   });
 
+  it('never passes a Safe transaction whose call it cannot read', () => {
+    const fields = 'address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce';
+    const zero = `0x${'0'.repeat(40)}`;
+    const safeTx = (data: string) =>
+      JSON.stringify({
+        types: {
+          SafeTx: fields.split(',').map((field) => {
+            const [type, name] = field.split(' ');
+            return { type, name };
+          }),
+        },
+        primaryType: 'SafeTx',
+        domain: { chainId: 1, verifyingContract: `0x${'5a'.repeat(20)}` },
+        message: {
+          to: `0x${'cc'.repeat(20)}`,
+          value: '1',
+          data,
+          operation: 0,
+          safeTxGas: 0,
+          baseGas: 0,
+          gasPrice: 0,
+          gasToken: zero,
+          refundReceiver: zero,
+          nonce: 1,
+        },
+      });
+    const unread = runCli([safeTx('0x12345678'), '--fail-on', 'high']);
+    expect(unread.status).toBe(2);
+    expect(unread.stdout).toContain('safeTx.inner');
+    expect(runCli([safeTx('0x'), '--fail-on', 'high']).status).toBe(0);
+  });
+
   it('exits 1 with a reason for a message it cannot read', () => {
     const broken = structuredClone(PERMIT) as { message: Record<string, unknown> };
     delete broken.message.spender;

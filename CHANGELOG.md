@@ -1,5 +1,8 @@
 ## 2027-01-01
 
+- Read three more messages to sign. A `SafeTx` is what the owners of a Safe approve before anyone can send it: the call inside, batches included, gets the same rules as a sent `execTransaction`, in `payload.safeTx`. An EIP-3009 `TransferWithAuthorization` is a whole token payment in one signature, so its recipient is checked, in `payload.payment`. An ERC-4494 `Permit` gives one NFT away and is no longer an `unchecked_signature`. Uniswap v4's `PermitForAll` raises `erc721_approve_all`.
+- `safe_gas_refund` (warn) flags a Safe transaction, signed or sent, that sets a gas price. The Safe then pays `(gas used + baseGas) * gasPrice` to an address the transaction names, in any token.
+- Grants in a `typed_data` report have a `tokenId`, null unless the grant is for one NFT.
 - Open Safe `multiSend` batches. A Safe sends every batch through one, as calls packed into a single `bytes` value, so until now a batch was one `unchecked_call`. Each call gets its own report, and an approval behind a harmless transfer raises `multicall_batched_grant` and `safe_hidden_grant`. A batch whose bytes do not add up stays unchecked instead of being read in part.
 - The DelegateCall that runs a batch no longer raises `safe_delegatecall` when it goes to one of Safe's own MultiSend contracts (1.1.1, 1.3.0, 1.4.1). A copy at another address still does, and so does a DelegateCall inside the batch.
 - Calls in a `multicall` report have an `operation` field, which is null for batches other than `multiSend`.

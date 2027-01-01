@@ -112,6 +112,7 @@ export type {
   SudoswapSwapReport,
   TypedDataGrantReport,
   TypedDataOrderReport,
+  TypedDataPaymentReport,
   UniswapV2TokenReport,
   UniswapV3TokenReport,
   UniversalRouterCommandReport,

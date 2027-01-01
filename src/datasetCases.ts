@@ -70,6 +70,49 @@ function typedData(
   });
 }
 
+/** What the owners of a Safe sign for one call to a token. */
+const signedSafeTx = (data: Hex) =>
+  typedData(
+    [
+      'SafeTx(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce)',
+    ],
+    { chainId: 1, verifyingContract: `0x${'5a'.repeat(20)}` },
+    {
+      to: TX_TARGET,
+      value: '0',
+      data,
+      operation: 0,
+      safeTxGas: '0',
+      baseGas: '0',
+      gasPrice: '0',
+      gasToken: `0x${'0'.repeat(40)}`,
+      refundReceiver: `0x${'0'.repeat(40)}`,
+      nonce: '12',
+    }
+  );
+
+/** An EIP-3009 payment of 2.5 USDC that anyone may submit. */
+const signedTransfer = (to: string) =>
+  typedData(
+    [
+      'TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)',
+    ],
+    {
+      name: 'USD Coin',
+      version: '2',
+      chainId: 1,
+      verifyingContract: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+    },
+    {
+      from: SENDER,
+      to: `0x${to}`,
+      value: '2500000',
+      validAfter: '0',
+      validBefore: PERMIT_DEADLINE.toString(),
+      nonce: `0x${'07'.repeat(32)}`,
+    }
+  );
+
 const signedPermit2 = (spender: string, amount: string, expiration: string) =>
   typedData(
     [
@@ -1160,6 +1203,12 @@ export function buildExampleDataset(): Dataset {
     evm('typed-data-seaport-unpaid', 'Seaport listing to sign: one NFT for 1 wei.',
       signedListing('1'),
       { type: 'typed_data', risks: ['seaport_unpaid_order'], severity: 'high' }),
+    evm('typed-data-safe-approve', 'SafeTx to sign whose call is an unlimited approve.',
+      signedSafeTx(approve(ROUTER, MAX_UINT)),
+      { type: 'typed_data', risks: ['unlimited_approval', 'safe_hidden_grant'], severity: 'high' }),
+    evm('typed-data-transfer-drainer', 'EIP-3009 transfer to sign that pays a phishing-listed address.',
+      signedTransfer(PHISHING_DRAINER),
+      { type: 'typed_data', risks: ['phishing_spender'], severity: 'high' }),
     solana('solana-system-transfer', 'Signed legacy SOL transfer with no risks.',
       solanaTransfer(),
       { type: 'solana_tx', risks: [], severity: 'info' }),

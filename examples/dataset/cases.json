@@ -919,6 +919,33 @@
       }
     },
     {
+      "id": "typed-data-safe-approve",
+      "chain": "evm",
+      "description": "SafeTx to sign whose call is an unlimited approve.",
+      "input": "{\"types\":{\"SafeTx\":[{\"type\":\"address\",\"name\":\"to\"},{\"type\":\"uint256\",\"name\":\"value\"},{\"type\":\"bytes\",\"name\":\"data\"},{\"type\":\"uint8\",\"name\":\"operation\"},{\"type\":\"uint256\",\"name\":\"safeTxGas\"},{\"type\":\"uint256\",\"name\":\"baseGas\"},{\"type\":\"uint256\",\"name\":\"gasPrice\"},{\"type\":\"address\",\"name\":\"gasToken\"},{\"type\":\"address\",\"name\":\"refundReceiver\"},{\"type\":\"uint256\",\"name\":\"nonce\"}]},\"primaryType\":\"SafeTx\",\"domain\":{\"chainId\":1,\"verifyingContract\":\"0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a\"},\"message\":{\"to\":\"0xcccccccccccccccccccccccccccccccccccccccc\",\"value\":\"0\",\"data\":\"0x095ea7b30000000000000000000000007a250d5630b4cf539739df2c5dacb4c659f2488dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"operation\":0,\"safeTxGas\":\"0\",\"baseGas\":\"0\",\"gasPrice\":\"0\",\"gasToken\":\"0x0000000000000000000000000000000000000000\",\"refundReceiver\":\"0x0000000000000000000000000000000000000000\",\"nonce\":\"12\"}}",
+      "expect": {
+        "type": "typed_data",
+        "risks": [
+          "unlimited_approval",
+          "safe_hidden_grant"
+        ],
+        "severity": "high"
+      }
+    },
+    {
+      "id": "typed-data-transfer-drainer",
+      "chain": "evm",
+      "description": "EIP-3009 transfer to sign that pays a phishing-listed address.",
+      "input": "{\"types\":{\"TransferWithAuthorization\":[{\"type\":\"address\",\"name\":\"from\"},{\"type\":\"address\",\"name\":\"to\"},{\"type\":\"uint256\",\"name\":\"value\"},{\"type\":\"uint256\",\"name\":\"validAfter\"},{\"type\":\"uint256\",\"name\":\"validBefore\"},{\"type\":\"bytes32\",\"name\":\"nonce\"}]},\"primaryType\":\"TransferWithAuthorization\",\"domain\":{\"name\":\"USD Coin\",\"version\":\"2\",\"chainId\":1,\"verifyingContract\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\"},\"message\":{\"from\":\"0x1111111111111111111111111111111111111111\",\"to\":\"0xbad0000000000000000000000000000000000001\",\"value\":\"2500000\",\"validAfter\":\"0\",\"validBefore\":\"1900000000\",\"nonce\":\"0x0707070707070707070707070707070707070707070707070707070707070707\"}}",
+      "expect": {
+        "type": "typed_data",
+        "risks": [
+          "phishing_spender"
+        ],
+        "severity": "high"
+      }
+    },
+    {
       "id": "solana-system-transfer",
       "chain": "solana",
       "description": "Signed legacy SOL transfer with no risks.",

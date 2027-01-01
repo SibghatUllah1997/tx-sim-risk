@@ -34,6 +34,7 @@ import {
   packedSignatureCount,
   SAFE_HIDDEN_GRANT_RISK,
   safeDelegatecallRisks,
+  safeGasRefundRisks,
   safeMissingSignatureRisks,
   type SafeDecoded,
   type SafeOperation,
@@ -146,6 +147,7 @@ import {
 } from './evm/allowance';
 import {
   decodeErc721SetApprovalForAll,
+  ERC721_APPROVE_ALL_RISK,
   erc721ApproveAllRisks,
 } from './evm/erc721';
 import { erc1155ApproveAllRisks } from './evm/erc1155';
@@ -217,6 +219,7 @@ import {
   type TypedDataDecoded,
   type TypedDataGrantKind,
   type TypedDataKind,
+  type TypedDataPayment,
 } from './evm/typedData';
 import type { SuspiciousProgramEntry } from './solana/programs';
 import {
@@ -454,10 +457,24 @@ export type TypedDataGrantReport = {
   spenderKind: AddressKind;
   spenderLabel: AddressLabel | null;
   amount: string;
+  tokenId: string | null;
   expiration: string | null;
   deadline: string;
   isUnlimited: boolean;
   hasNoExpiry: boolean;
+};
+
+export type TypedDataPaymentReport = {
+  token: string | null;
+  tokenLabel: AddressLabel | null;
+  from: string;
+  to: string;
+  toKind: AddressKind;
+  toLabel: AddressLabel | null;
+  amount: string;
+  validAfter: string;
+  validBefore: string;
+  submitter: TypedDataPayment['submitter'];
 };
 
 export type TypedDataOrderReport = {
@@ -555,6 +572,9 @@ export type JsonReport =
         owner: string | null;
         grants: TypedDataGrantReport[];
         orders: TypedDataOrderReport[];
+        payment: TypedDataPaymentReport | null;
+        /** A `safe_exec` report for the transaction in a `SafeTx`. */
+        safeTx: JsonReport | null;
         witnessType: string | null;
         unsignedFields: string[];
       };
@@ -1396,6 +1416,7 @@ function safeExecReport(
   const risks: string[] = [];
   const simulation = emptySimulation();
   pushUnique(risks, safeMissingSignatureRisks(decoded));
+  pushUnique(risks, safeGasRefundRisks(decoded));
   pushUnique(risks, delegatecallRisks(decoded, options));
   if (decoded.operation === 'call' && decoded.data === '0x' && decoded.value > 0n) {
     pushUnique(risks, [
@@ -2771,14 +2792,32 @@ function typedDataReport(
 ): JsonReport {
   const risks: string[] = [];
   for (const grant of decoded.grants) {
-    if (grant.isUnlimited) pushUnique(risks, [UNLIMITED_PERMIT_RISK]);
-    if (decoded.kind !== 'erc20_permit' && grant.amount > 0n && grant.hasNoExpiry) {
+    if (grant.isUnlimited) {
+      pushUnique(risks, [
+        grant.kind === 'nft_all' ? ERC721_APPROVE_ALL_RISK : UNLIMITED_PERMIT_RISK,
+      ]);
+    }
+    if (decoded.kind.startsWith('permit2_') && grant.amount > 0n && grant.hasNoExpiry) {
       pushUnique(risks, [PERMIT2_NO_EXPIRY_RISK]);
     }
     pushUnique(risks, approvalGrantRisks(grant.spender, grant.amount > 0n, options));
   }
-  pushUnique(risks, typedDataRisks(decoded));
+  const { payment } = decoded;
+  if (payment && isZeroAddress(payment.to)) risks.push(BURN_TO_ZERO_ADDRESS_RISK);
   const simulation = emptySimulation();
+  let safeTx: JsonReport | null = null;
+  if (decoded.safeTx) {
+    safeTx = withCoverage(
+      safeExecReport(
+        decoded.safeTx,
+        { ...options, from: decoded.domain.verifyingContract ?? undefined },
+        0
+      )
+    );
+    pushUnique(risks, safeTx.risks);
+    mergeSimulation(simulation, safeTx.simulation);
+  }
+  pushUnique(risks, typedDataRisks(decoded));
   simulation.notes.push(
     'Signing this sends no transaction. Whoever holds the signature decides when to use it.'
   );
@@ -2804,6 +2843,7 @@ function typedDataReport(
         spenderKind: spenderKindFor(grant.spender, options),
         spenderLabel: labelFor(grant.spender, options),
         amount: grant.amount.toString(),
+        tokenId: stringifyNullable(grant.tokenId),
         expiration: stringifyNullable(grant.expiration),
         deadline: grant.deadline.toString(),
         isUnlimited: grant.isUnlimited,
@@ -2824,6 +2864,16 @@ function typedDataReport(
         endTime: order.endTime.toString(),
         paysOfferer: order.paysOfferer,
       })),
+      payment: payment && {
+        ...payment,
+        tokenLabel: labelFor(payment.token, options),
+        toKind: spenderKindFor(payment.to, options),
+        toLabel: labelFor(payment.to, options),
+        amount: payment.amount.toString(),
+        validAfter: payment.validAfter.toString(),
+        validBefore: payment.validBefore.toString(),
+      },
+      safeTx,
       witnessType: decoded.witnessType,
       unsignedFields: decoded.unsignedFields,
     },
@@ -3832,6 +3882,24 @@ export function formatUniversalRouterCommandLines(
   return lines;
 }
 
+function formatSafeLines(report: JsonReport): string[] {
+  if (report.type !== 'safe_exec') return [];
+  const { payload } = report;
+  const lines = [`Target kind: ${payload.targetKind}`];
+  const named = formatAddressLabel(payload.targetLabel);
+  if (named) lines.push(`Target label: ${named}`);
+  if (payload.signatureCount != null) {
+    lines.push(`Signatures: ${payload.signatureCount}`);
+  }
+  if (payload.innerReport) {
+    lines.push(`Inner: ${describeInnerReport(payload.innerReport)}`);
+    if (payload.innerReport.type === 'multicall') {
+      lines.push(...formatMulticallCallLines(payload.innerReport.payload.calls, '  '));
+    }
+  }
+  return lines;
+}
+
 /**
  * Extra plain-text lines for CLI output: spender/operator kind, collected
  * risk ids with reasons, and stub balance/allowance deltas. Empty when
@@ -3921,28 +3989,14 @@ export function formatReportFooter(report: JsonReport): string[] {
     case 'uniswap_v3':
       lines.push(...formatUniswapV3Lines(report, ''));
       break;
-    case 'safe_exec': {
-      lines.push(`Target kind: ${report.payload.targetKind}`);
-      const named = formatAddressLabel(report.payload.targetLabel);
-      if (named) lines.push(`Target label: ${named}`);
-      if (report.payload.signatureCount != null) {
-        lines.push(`Signatures: ${report.payload.signatureCount}`);
-      }
-      if (report.payload.innerReport) {
-        lines.push(
-          `Inner: ${describeInnerReport(report.payload.innerReport)}`
-        );
-        if (report.payload.innerReport.type === 'multicall') {
-          lines.push(
-            ...formatMulticallCallLines(
-              report.payload.innerReport.payload.calls,
-              '  '
-            )
-          );
-        }
+    case 'typed_data':
+      if (report.payload.safeTx) {
+        lines.push(...formatSafeLines(report.payload.safeTx));
       }
       break;
-    }
+    case 'safe_exec':
+      lines.push(...formatSafeLines(report));
+      break;
     case 'eip7702':
       lines.push(`Authorizations: ${report.payload.authorizations.length}`);
       for (const [index, item] of report.payload.authorizations.entries()) {

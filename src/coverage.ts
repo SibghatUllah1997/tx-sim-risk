@@ -74,6 +74,13 @@ export function nestedParts(report: JsonReport): NestedPart[] {
         { path: 'inner', target: to, data, report: innerReport, depthLimited, opaque: false },
       ];
     }
+    case 'typed_data': {
+      const { safeTx } = report.payload;
+      if (!safeTx) return [];
+      return [
+        { path: 'safeTx', target: null, data: '0x', report: safeTx, depthLimited: false, opaque: false },
+      ];
+    }
     case 'eip7702': {
       const { to, data, innerReport } = report.payload;
       if (data === '0x') return [];
@@ -202,7 +209,7 @@ export function findUncheckedCalls(report: JsonReport): UncheckedCall[] {
     const { to, selector } = report.payload;
     return [{ path: 'transaction', reason: 'not_decoded', target: to, selector }];
   }
-  if (report.type === 'typed_data') {
+  if (report.type === 'typed_data' && !report.payload.safeTx) {
     const { kind, witnessType, domain } = report.payload;
     if (kind !== 'unknown' && witnessType === null) return [];
     return [
@@ -250,7 +257,9 @@ export function withCoverage(report: JsonReport): JsonReport {
   }
   if (unchecked.some((item) => item.reason === 'not_decoded')) {
     raise(
-      report.type === 'typed_data' ? UNCHECKED_SIGNATURE_RISK : UNCHECKED_CALL_RISK
+      report.type === 'typed_data' && !report.payload.safeTx
+        ? UNCHECKED_SIGNATURE_RISK
+        : UNCHECKED_CALL_RISK
     );
   }
   return {

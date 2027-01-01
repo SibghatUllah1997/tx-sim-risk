@@ -5,6 +5,7 @@ import {
   isEffectivelyUnlimited,
   isZeroAddress,
 } from './hex';
+import type { SafeDecoded } from './safe';
 import {
   seaportItemKind,
   type SeaportConsiderationItem,
@@ -21,17 +22,24 @@ export type TypedDataKind =
   | 'permit2_allowance'
   | 'permit2_transfer'
   | 'seaport_order'
+  | 'safe_tx'
+  | 'erc3009_transfer'
+  | 'erc3009_cancel'
+  | 'nft_permit'
   | 'unknown';
 
 /** What the spender may do with the signature. */
-export type TypedDataGrantKind = 'allowance' | 'transfer';
+export type TypedDataGrantKind = 'allowance' | 'transfer' | 'nft' | 'nft_all';
 
 export type TypedDataGrant = {
   kind: TypedDataGrantKind;
   /** Null when an ERC-20 permit has no `verifyingContract` in its domain. */
   token: string | null;
   spender: string;
+  /** For `nft_all`, 1 grants the whole collection and 0 takes it back. */
   amount: bigint;
+  /** The one token of an `nft` grant. Null for everything else. */
+  tokenId: bigint | null;
   /** When a Permit2 allowance ends. Null for everything else. */
   expiration: bigint | null;
   /** Last moment the signature can be submitted. */
@@ -52,6 +60,21 @@ export type TypedDataOrder = {
   endTime: bigint;
   /** False when nothing worth having goes back to the offerer. */
   paysOfferer: boolean;
+};
+
+/**
+ * An EIP-3009 transfer. The signature is the whole payment: somebody else
+ * submits it, and the owner needs no ETH and sends no transaction.
+ */
+export type TypedDataPayment = {
+  token: string | null;
+  from: string;
+  to: string;
+  amount: bigint;
+  validAfter: bigint;
+  validBefore: bigint;
+  /** `ReceiveWithAuthorization` only works when the recipient submits it. */
+  submitter: 'anyone' | 'recipient';
 };
 
 export type TypedDataDomain = {
@@ -75,6 +98,9 @@ export type TypedDataDecoded = {
   owner: string | null;
   grants: TypedDataGrant[];
   orders: TypedDataOrder[];
+  payment: TypedDataPayment | null;
+  /** The transaction that owners of a Safe approve with this signature. */
+  safeTx: SafeDecoded | null;
   /**
    * Type of the extra field in a Permit2 witness transfer. The transfer is
    * checked, what the witness means to the spender is not.
@@ -120,6 +146,15 @@ const EIP2612 =
   'Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)';
 const DAI =
   'Permit(address holder,address spender,uint256 nonce,uint256 expiry,bool allowed)';
+/** ERC-4494, which Uniswap positions use, and the collection-wide version in v4. */
+const NFT_PERMIT =
+  'Permit(address spender,uint256 tokenId,uint256 nonce,uint256 deadline)';
+const NFT_PERMIT_ALL =
+  'PermitForAll(address operator,bool approved,uint256 nonce,uint256 deadline)';
+const SAFE_TX =
+  'SafeTx(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce)';
+const AUTHORIZATION =
+  'WithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)';
 const PERMIT_DETAILS =
   'PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)';
 const TOKEN_PERMISSIONS = 'TokenPermissions(address token,uint256 amount)';
@@ -132,6 +167,12 @@ const SEAPORT_ORDER =
 const KINDS: ReadonlyMap<string, TypedDataKind> = new Map([
   [EIP2612, 'erc20_permit'],
   [DAI, 'erc20_permit'],
+  [NFT_PERMIT, 'nft_permit'],
+  [NFT_PERMIT_ALL, 'nft_permit'],
+  [SAFE_TX, 'safe_tx'],
+  [`Transfer${AUTHORIZATION}`, 'erc3009_transfer'],
+  [`Receive${AUTHORIZATION}`, 'erc3009_transfer'],
+  ['CancelAuthorization(address authorizer,bytes32 nonce)', 'erc3009_cancel'],
   [
     `PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)${PERMIT_DETAILS}`,
     'permit2_allowance',
@@ -354,6 +395,7 @@ function allowance(details: Struct, spender: string, deadline: bigint): TypedDat
     token: details.token as string,
     spender,
     amount,
+    tokenId: null,
     expiration,
     deadline,
     isUnlimited: isEffectivelyUnlimited(amount),
@@ -375,10 +417,66 @@ function erc20Permit(message: Struct, token: string | null): TypedDataGrant {
     token,
     spender: message.spender as string,
     amount,
+    tokenId: null,
     expiration: null,
     deadline,
     isUnlimited: isEffectivelyUnlimited(amount),
     hasNoExpiry: isEffectivelyForever(deadline) || (isDai && deadline === 0n),
+  };
+}
+
+function nftPermit(message: Struct, token: string | null): TypedDataGrant {
+  const isWholeCollection = 'approved' in message;
+  const deadline = message.deadline as bigint;
+  return {
+    kind: isWholeCollection ? 'nft_all' : 'nft',
+    token,
+    spender: (isWholeCollection ? message.operator : message.spender) as string,
+    amount: !isWholeCollection || message.approved ? 1n : 0n,
+    tokenId: isWholeCollection ? null : (message.tokenId as bigint),
+    expiration: null,
+    deadline,
+    isUnlimited: isWholeCollection && message.approved === true,
+    hasNoExpiry: isEffectivelyForever(deadline),
+  };
+}
+
+function signedPayment(
+  message: Struct,
+  token: string | null,
+  primaryType: string
+): TypedDataPayment {
+  return {
+    token,
+    from: message.from as string,
+    to: message.to as string,
+    amount: message.value as bigint,
+    validAfter: message.validAfter as bigint,
+    validBefore: message.validBefore as bigint,
+    submitter: primaryType.startsWith('Receive') ? 'recipient' : 'anyone',
+  };
+}
+
+/** The same fields as `execTransaction`, before there are any signatures. */
+function signedSafeTx(message: Struct): SafeDecoded {
+  const operation = message.operation as bigint;
+  if (operation > 1n) {
+    throw new Error('typed data: message.operation must be 0 or 1');
+  }
+  return {
+    method: 'safe_exec',
+    variant: 'safe_tx',
+    signature: SAFE_TX,
+    to: message.to as string,
+    value: message.value as bigint,
+    data: message.data as string,
+    operation: operation === 0n ? 'call' : 'delegatecall',
+    safeTxGas: message.safeTxGas as bigint,
+    baseGas: message.baseGas as bigint,
+    gasPrice: message.gasPrice as bigint,
+    gasToken: message.gasToken as string,
+    refundReceiver: message.refundReceiver as string,
+    signatures: null,
   };
 }
 
@@ -397,6 +495,7 @@ function permit2Grants(message: Struct, kind: TypedDataKind): TypedDataGrant[] {
     token: item.token as string,
     spender,
     amount: item.amount as bigint,
+    tokenId: null,
     expiration: null,
     deadline,
     isUnlimited: isEffectivelyUnlimited(item.amount as bigint),
@@ -532,6 +631,8 @@ export function decodeTypedData(input: string): TypedDataDecoded | null {
     owner: null,
     grants: [],
     orders: [],
+    payment: null,
+    safeTx: null,
     witnessType: null,
     unsignedFields,
   };
@@ -546,6 +647,17 @@ export function decodeTypedData(input: string): TypedDataDecoded | null {
     decoded.grants = [erc20Permit(message, decoded.domain.verifyingContract)];
   } else if (decoded.kind === 'permit2_allowance' || decoded.kind === 'permit2_transfer') {
     decoded.grants = permit2Grants(message, decoded.kind);
+  } else if (decoded.kind === 'nft_permit') {
+    decoded.grants = [nftPermit(message, decoded.domain.verifyingContract)];
+  } else if (decoded.kind === 'erc3009_transfer') {
+    const token = decoded.domain.verifyingContract;
+    decoded.payment = signedPayment(message, token, primaryType);
+    decoded.owner = decoded.payment.from;
+  } else if (decoded.kind === 'erc3009_cancel') {
+    decoded.owner = message.authorizer as string;
+  } else if (decoded.kind === 'safe_tx') {
+    decoded.safeTx = signedSafeTx(message);
+    decoded.owner = decoded.domain.verifyingContract;
   } else if (decoded.kind === 'seaport_order') {
     decoded.orders = [seaportOrder(message, '')];
   } else if (isBulkOrder(typeString)) {

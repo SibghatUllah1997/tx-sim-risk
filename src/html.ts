@@ -98,7 +98,7 @@ function payloadRows(report: JsonReport): string[] {
       ...payload.grants.map((grant, index) =>
         row(
           `grant ${index}`,
-          `${grant.kind} spender=${grant.spender} token=${grant.token ?? 'unnamed'} amount=${grant.amount} ${grant.hasNoExpiry ? 'never expires' : `until=${grant.expiration ?? grant.deadline}`}`
+          `${grant.kind} spender=${grant.spender} token=${grant.token ?? 'unnamed'} ${grant.tokenId === null ? `amount=${grant.amount}` : `id=${grant.tokenId}`} ${grant.hasNoExpiry ? 'never expires' : `until=${grant.expiration ?? grant.deadline}`}`
         )
       ),
       ...payload.orders.map((order, index) =>
@@ -107,6 +107,15 @@ function payloadRows(report: JsonReport): string[] {
           `${order.path ? `${order.path} ` : ''}offerer=${order.offerer} offer=${order.offer.length} consideration=${order.consideration.length} paysOfferer=${order.paysOfferer ? 'yes' : 'no'}`
         )
       ),
+      ...(payload.payment
+        ? [
+            row(
+              'payment',
+              `to=${payload.payment.to} token=${payload.payment.token ?? 'unnamed'} amount=${payload.payment.amount} until=${payload.payment.validBefore} submitter=${payload.payment.submitter}`
+            ),
+          ]
+        : []),
+      ...(payload.safeTx ? payloadRows(payload.safeTx) : []),
       row('not signed', payload.unsignedFields.join(', ')),
     ];
   }

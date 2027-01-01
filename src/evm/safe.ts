@@ -50,11 +50,18 @@ export function isTrustedMultiSend(to: string, data: string): boolean {
   );
 }
 
-/** Which Safe execution ABI the calldata used. */
+/** Risk id when the Safe pays for gas at a price the transaction sets. */
+export const SAFE_GAS_REFUND_RISK = 'safe_gas_refund';
+
+/**
+ * Which Safe execution ABI the calldata used. `safe_tx` is not calldata: it is
+ * the EIP-712 message owners sign before anyone can call `execTransaction`.
+ */
 export type SafeVariant =
   | 'exec_transaction'
   | 'module'
-  | 'module_return_data';
+  | 'module_return_data'
+  | 'safe_tx';
 
 /** Safe `Enum.Operation`: 0 = Call, 1 = DelegateCall. */
 export type SafeOperation = 'call' | 'delegatecall';
@@ -74,11 +81,13 @@ export type SafeDecoded = {
   gasPrice: bigint | null;
   gasToken: string | null;
   refundReceiver: string | null;
-  /** Packed signature bytes. Null on module variants. */
+  /** Packed signature bytes. Null on module variants and for `safe_tx`. */
   signatures: string | null;
 };
 
-const ABI_TEXT: Readonly<Record<SafeVariant, string>> = Object.freeze({
+type CalldataVariant = Exclude<SafeVariant, 'safe_tx'>;
+
+const ABI_TEXT: Readonly<Record<CalldataVariant, string>> = Object.freeze({
   exec_transaction:
     'function execTransaction(address to, uint256 value, bytes data, uint8 operation, uint256 safeTxGas, uint256 baseGas, uint256 gasPrice, address gasToken, address refundReceiver, bytes signatures)',
   module:
@@ -88,7 +97,7 @@ const ABI_TEXT: Readonly<Record<SafeVariant, string>> = Object.freeze({
 });
 
 /** Canonical ABI signatures, keyed by variant. */
-export const SAFE_SIGNATURES: Readonly<Record<SafeVariant, string>> =
+export const SAFE_SIGNATURES: Readonly<Record<CalldataVariant, string>> =
   Object.freeze({
     exec_transaction:
       'execTransaction(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,bytes)',
@@ -98,14 +107,14 @@ export const SAFE_SIGNATURES: Readonly<Record<SafeVariant, string>> =
   });
 
 type CatalogEntry = {
-  variant: SafeVariant;
+  variant: CalldataVariant;
   item: AbiFunction;
   selector: string;
 };
 
 function buildCatalog(): Map<string, CatalogEntry> {
   const bySelector = new Map<string, CatalogEntry>();
-  for (const variant of Object.keys(ABI_TEXT) as SafeVariant[]) {
+  for (const variant of Object.keys(ABI_TEXT) as CalldataVariant[]) {
     const item = parseAbi([ABI_TEXT[variant]])[0] as AbiFunction;
     bySelector.set(toFunctionSelector(item), {
       variant,
@@ -161,6 +170,15 @@ export function safeDelegatecallRisks(
   return call.operation === 'delegatecall' && !isTrustedMultiSend(call.to, call.data)
     ? [SAFE_DELEGATECALL_RISK]
     : [];
+}
+
+/**
+ * Risks when the transaction sets a gas price. The Safe then pays
+ * `(gas used + baseGas) * gasPrice` to the refund receiver, and both numbers
+ * are free to choose, so a refund can move as much as a transfer.
+ */
+export function safeGasRefundRisks(decoded: SafeDecoded): string[] {
+  return decoded.gasPrice ? [SAFE_GAS_REFUND_RISK] : [];
 }
 
 /**

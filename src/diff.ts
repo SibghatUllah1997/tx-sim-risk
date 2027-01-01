@@ -68,6 +68,8 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
           pushAddress(out, item.recipient, 'recipient');
         }
       }
+      pushAddress(out, report.payload.payment?.to, 'recipient');
+      if (report.payload.safeTx) collectAddresses(report.payload.safeTx, out);
       return;
     case 'nft_setApprovalForAll':
       pushAddress(out, report.payload.operator, 'operator');
@@ -219,7 +221,12 @@ function collectAmounts(
     case 'typed_data':
       report.payload.grants.forEach((item, index) => {
         set(`grants[${index}].amount`, item.amount);
+        set(`grants[${index}].tokenId`, item.tokenId);
       });
+      set('payment.amount', report.payload.payment?.amount);
+      if (report.payload.safeTx) {
+        collectAmounts(report.payload.safeTx, out, field('safeTx'));
+      }
       report.payload.orders.forEach((order, index) => {
         order.offer.forEach((item, i) => {
           set(`orders[${index}].offer[${i}].amount`, item.startAmount);

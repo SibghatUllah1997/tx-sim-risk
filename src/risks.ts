@@ -15,6 +15,7 @@ import {
 import {
   SAFE_DELEGATECALL_RISK,
   SAFE_HIDDEN_GRANT_RISK,
+  SAFE_GAS_REFUND_RISK,
   SAFE_MISSING_SIGNATURES_RISK,
 } from './evm/safe';
 import { UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK } from './evm/universalRouter';
@@ -73,6 +74,7 @@ export const KNOWN_RISK_IDS = [
   SAFE_DELEGATECALL_RISK,
   SAFE_HIDDEN_GRANT_RISK,
   SAFE_MISSING_SIGNATURES_RISK,
+  SAFE_GAS_REFUND_RISK,
   UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK,
   COWSWAP_HIDDEN_GRANT_RISK,
   ONEINCH_HIDDEN_GRANT_RISK,
@@ -143,6 +145,7 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [SAFE_DELEGATECALL_RISK]: 'high',
     [SAFE_HIDDEN_GRANT_RISK]: 'warn',
     [SAFE_MISSING_SIGNATURES_RISK]: 'warn',
+    [SAFE_GAS_REFUND_RISK]: 'warn',
     [UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK]: 'warn',
     [COWSWAP_HIDDEN_GRANT_RISK]: 'warn',
     [ONEINCH_HIDDEN_GRANT_RISK]: 'warn',
@@ -244,6 +247,8 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'An approval, permit, or operator grant is nested inside a Safe execTransaction, where wallets that only show the outer Safe call can hide it.',
   [SAFE_MISSING_SIGNATURES_RISK]:
     'The execTransaction carries no packed signatures, so it cannot meet the Safe threshold unless a hash was pre-approved on-chain.',
+  [SAFE_GAS_REFUND_RISK]:
+    'The Safe pays for gas at a price and base amount that the transaction sets, so the refund can move far more than the gas costs.',
   [UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK]:
     'A Permit2 allowance is nested inside a Uniswap Universal Router execute plan, where wallets that only show the outer swap can hide the grant.',
   [COWSWAP_HIDDEN_GRANT_RISK]:

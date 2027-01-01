@@ -9,6 +9,7 @@ import {
   type JsonReport,
   type ReportOptions,
   type SeaportOfferReport,
+  type TypedDataGrantReport,
 } from './report';
 import { formatAddressLabel } from './evm/catalog';
 
@@ -16,6 +17,12 @@ function formatAbiValue(value: AbiArgValue): string {
   return Array.isArray(value)
     ? `[${value.map(formatAbiValue).join(', ')}]`
     : String(value);
+}
+
+function formatGrantAmount(grant: TypedDataGrantReport): string {
+  if (grant.kind === 'nft') return `#${grant.tokenId}`;
+  if (grant.kind === 'nft_all') return grant.isUnlimited ? 'every token' : 'nothing';
+  return grant.isUnlimited ? 'unlimited' : grant.amount;
 }
 
 /** `erc721 0xabc… #12 x1`, with both amounts when they differ. */
@@ -109,13 +116,26 @@ export function formatDetectedHeader(report: JsonReport): string[] {
         `Chain ID: ${p.domain.chainId ?? 'not named'}`,
         `Digest: ${p.digest}`,
       ];
-      if (p.owner) lines.push(`Owner: ${p.owner}`);
+      if (p.owner) lines.push(`${p.safeTx ? 'Safe' : 'Owner'}: ${p.owner}`);
+      if (p.safeTx) lines.push(...formatDetectedHeader(p.safeTx).slice(1));
+      if (p.kind === 'erc3009_cancel') {
+        lines.push('Cancels a signed transfer that nobody has used yet');
+      }
+      if (p.payment) {
+        const token = formatAddressLabel(p.payment.tokenLabel);
+        const to = formatAddressLabel(p.payment.toLabel);
+        lines.push(
+          `Pays: ${p.payment.amount} of ${p.payment.token ?? 'an unnamed token'}${token ? ` (${token})` : ''}`,
+          `  to: ${p.payment.to} (${p.payment.toKind}${to ? `, ${to}` : ''})`,
+          `  until: ${p.payment.validBefore}, submitted by ${p.payment.submitter}`
+        );
+      }
       for (const grant of p.grants) {
         const token = formatAddressLabel(grant.tokenLabel);
         const spender = formatAddressLabel(grant.spenderLabel);
         lines.push(
           `Spender: ${grant.spender} (${grant.spenderKind}${spender ? `, ${spender}` : ''})`,
-          `  can take: ${grant.isUnlimited ? 'unlimited' : grant.amount} of ${grant.token ?? 'an unnamed token'}${token ? ` (${token})` : ''}${grant.kind === 'transfer' ? ', once' : ''}`,
+          `  can take: ${formatGrantAmount(grant)} of ${grant.token ?? 'an unnamed token'}${token ? ` (${token})` : ''}${grant.kind === 'transfer' ? ', once' : ''}`,
           `  until: ${grant.hasNoExpiry ? 'never expires' : (grant.expiration ?? grant.deadline)}`
         );
       }

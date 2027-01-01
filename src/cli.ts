@@ -146,10 +146,12 @@ const FAIL_ON_EXIT_CODE = 2;
 
 /** True for a raw tx or a signed message that nobody could decode. */
 function nothingChecked(report: JsonReport): boolean {
-  return (
-    report.type === 'unknown_call' ||
-    (report.type === 'typed_data' && report.payload.kind === 'unknown')
-  );
+  if (report.type !== 'typed_data') return report.type === 'unknown_call';
+  const { kind, safeTx } = report.payload;
+  if (safeTx?.type === 'safe_exec') {
+    return safeTx.payload.data !== '0x' && safeTx.payload.innerReport === null;
+  }
+  return kind === 'unknown';
 }
 
 function exitCodeForReport(

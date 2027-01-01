@@ -1135,6 +1135,8 @@ export type MulticallCallReport = {
   /** First four bytes of the inner calldata, or null when shorter. */
   selector: string | null;
   data: string;
+  /** How a Safe multiSend makes the call. Null for every other batch. */
+  operation: SafeOperation | null;
   /** Report for the inner calldata, or null when nothing decodes it. */
   report: JsonReport | null;
   /** True when the inner call is a batch nested past the depth limit. */
@@ -1305,6 +1307,10 @@ function multicallReport(
   const simulation = emptySimulation();
   let batchedGrant = false;
   const calls = decoded.calls.map((call, index): MulticallCallReport => {
+    if (call.operation === 'delegatecall' && call.target) {
+      const { target: to, data, operation } = call;
+      pushUnique(risks, delegatecallRisks({ to, data, operation }, options));
+    }
     const hexBody = call.data.slice(2);
     const selector = hexBody.length >= 8 ? `0x${hexBody.slice(0, 8)}` : null;
     const tooDeep = depth + 1 >= MAX_MULTICALL_DEPTH && isBatch(call.data);
@@ -1335,6 +1341,7 @@ function multicallReport(
       value: call.value != null ? call.value.toString() : null,
       selector,
       data: call.data,
+      operation: call.operation,
       report,
       depthLimited: tooDeep,
     };
@@ -1370,6 +1377,17 @@ function mergeSimulation(
   pushUnique(into.notes, from.notes);
 }
 
+/** A contract that runs inside the Safe gets the checks of a spender. */
+function delegatecallRisks(
+  call: Pick<SafeDecoded, 'operation' | 'to' | 'data'>,
+  options: ReportOptions | undefined
+): string[] {
+  const risks = safeDelegatecallRisks(call);
+  return risks.length === 0
+    ? []
+    : [...risks, ...approvalGrantRisks(call.to, true, options)];
+}
+
 function safeExecReport(
   decoded: SafeDecoded,
   options: ReportOptions | undefined,
@@ -1378,10 +1396,8 @@ function safeExecReport(
   const risks: string[] = [];
   const simulation = emptySimulation();
   pushUnique(risks, safeMissingSignatureRisks(decoded));
-  pushUnique(risks, safeDelegatecallRisks(decoded));
-  if (decoded.operation === 'delegatecall') {
-    pushUnique(risks, approvalGrantRisks(decoded.to, true, options));
-  } else if (decoded.data === '0x' && decoded.value > 0n) {
+  pushUnique(risks, delegatecallRisks(decoded, options));
+  if (decoded.operation === 'call' && decoded.data === '0x' && decoded.value > 0n) {
     pushUnique(risks, [
       ...blocklistedSpenderRisks(decoded.to, options?.lists),
       ...phishingSpenderRisks(decoded.to, options?.phishingIndex),
@@ -2924,7 +2940,7 @@ function eip7702Report(
 
 /**
  * Decode EVM calldata into a report. Batches (`multicall`, Multicall3
- * `aggregate*`), Safe `execTransaction`, Uniswap Universal Router
+ * `aggregate*`, Safe `multiSend`), Safe `execTransaction`, Uniswap Universal Router
  * `execute`, CowSwap `settle`, 1inch Aggregation Router `swap`, and 0x
  * Exchange Proxy `transformERC20` / meta-transaction envelopes are split
  * and every inner call is analyzed with the same rules, up to
@@ -3298,6 +3314,7 @@ export function formatMulticallCallLines(
     if (call.target) parts.push(`target=${call.target}`);
     if (call.value != null && call.value !== '0') parts.push(`value=${call.value}`);
     if (call.allowFailure) parts.push('allowFailure');
+    if (call.operation === 'delegatecall') parts.push('delegatecall');
     const what = call.depthLimited
       ? 'nested batch not analyzed (depth limit)'
       : describeInnerReport(call.report);

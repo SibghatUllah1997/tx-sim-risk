@@ -9,6 +9,8 @@ import { normalizeCalldataHex } from './hex';
  *   every inner call keeps the original `msg.sender`.
  * - The `aggregate*` / `*block_and_aggregate` variants are Multicall3: each
  *   inner call goes to its own target with Multicall3 as `msg.sender`.
+ * - `multi_send`: Safe's MultiSend. The Safe delegatecalls it, so every inner
+ *   call goes to its own target with the Safe as `msg.sender`.
  */
 export type MulticallVariant =
   | 'multicall'
@@ -19,7 +21,8 @@ export type MulticallVariant =
   | 'aggregate3'
   | 'aggregate3_value'
   | 'block_and_aggregate'
-  | 'try_block_and_aggregate';
+  | 'try_block_and_aggregate'
+  | 'multi_send';
 
 /** One call carried inside a batch. */
 export type MulticallInnerCall = {
@@ -29,8 +32,10 @@ export type MulticallInnerCall = {
   data: string;
   /** Per-call `allowFailure` (aggregate3) or the batch-wide flag negated (`requireSuccess`). Null when the ABI has no such flag. */
   allowFailure: boolean | null;
-  /** ETH value forwarded with the call (aggregate3Value only). */
+  /** ETH value forwarded with the call (aggregate3Value and multiSend). */
   value: bigint | null;
+  /** How multiSend makes the call. Null when the ABI has no such choice. */
+  operation: 'call' | 'delegatecall' | null;
 };
 
 export type MulticallDecoded = {
@@ -44,7 +49,7 @@ export type MulticallDecoded = {
   /** Router multicall previous block hash, when the variant has one. */
   previousBlockhash: string | null;
   calls: MulticallInnerCall[];
-  /** Sum of forwarded ETH (aggregate3Value), otherwise 0. */
+  /** Sum of forwarded ETH (aggregate3Value and multiSend), otherwise 0. */
   totalValue: bigint;
 };
 
@@ -67,6 +72,7 @@ const SPECS: Readonly<Record<string, Spec>> = Object.freeze({
   '174dea71': { variant: 'aggregate3_value', signature: 'aggregate3Value((address,bool,uint256,bytes)[])', forwardsAsContract: true },
   c3077fa9: { variant: 'block_and_aggregate', signature: 'blockAndAggregate((address,bytes)[])', forwardsAsContract: true },
   '399542e9': { variant: 'try_block_and_aggregate', signature: 'tryBlockAndAggregate(bool,(address,bytes)[])', forwardsAsContract: true },
+  '8d80ff0a': { variant: 'multi_send', signature: 'multiSend(bytes)', forwardsAsContract: false },
 });
 
 /** Human-readable ABI signature for each batching variant. */
@@ -87,6 +93,7 @@ const MULTICALL_ABI = parseAbi([
   'function aggregate3Value((address target, bool allowFailure, uint256 value, bytes callData)[] calls)',
   'function blockAndAggregate((address target, bytes callData)[] calls)',
   'function tryBlockAndAggregate(bool requireSuccess, (address target, bytes callData)[] calls)',
+  'function multiSend(bytes transactions)',
 ]);
 
 type TargetCall = { target: string; callData: string };
@@ -97,6 +104,38 @@ function lower(hex: string): string {
   return hex.toLowerCase();
 }
 
+/** Hex digits before the calldata: operation, target, value, and data length. */
+const PACKED_HEAD = 2 + 40 + 64 + 64;
+
+/**
+ * Split the one `bytes` argument of `multiSend`. It is not ABI-encoded: the
+ * calls follow each other without padding. Bytes that do not add up are an
+ * error, because a partly read batch would hide the calls after the break.
+ */
+function packedCalls(hex: string): MulticallInnerCall[] {
+  const calls: MulticallInnerCall[] = [];
+  let at = 0;
+  while (at < hex.length) {
+    const head = hex.slice(at, at + PACKED_HEAD);
+    const size = head.length === PACKED_HEAD ? BigInt(`0x${head.slice(106)}`) : 0n;
+    const end = BigInt(at + PACKED_HEAD) + size * 2n;
+    const operation = ({ '00': 'call', '01': 'delegatecall' } as const)[head.slice(0, 2)];
+    if (head.length < PACKED_HEAD || end > BigInt(hex.length) || !operation) {
+      throw new Error(`Malformed multiSend batch at call ${calls.length}`);
+    }
+    calls.push({
+      target: `0x${head.slice(2, 42)}`,
+      data: `0x${hex.slice(at + PACKED_HEAD, Number(end))}`,
+      allowFailure: false,
+      value: BigInt(`0x${head.slice(42, 106)}`),
+      operation,
+    });
+    at = Number(end);
+    if (calls.length > MAX_MULTICALL_CALLS) break;
+  }
+  return calls;
+}
+
 function innerCalls(variant: MulticallVariant, args: readonly unknown[]): MulticallInnerCall[] {
   switch (variant) {
     case 'multicall':
@@ -105,6 +144,7 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(data),
         allowFailure: null,
         value: null,
+        operation: null,
       }));
     case 'multicall_deadline':
     case 'multicall_blockhash':
@@ -113,6 +153,7 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(data),
         allowFailure: null,
         value: null,
+        operation: null,
       }));
     case 'aggregate':
     case 'block_and_aggregate':
@@ -121,6 +162,7 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(call.callData),
         allowFailure: false,
         value: null,
+        operation: null,
       }));
     case 'try_aggregate':
     case 'try_block_and_aggregate': {
@@ -130,6 +172,7 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(call.callData),
         allowFailure,
         value: null,
+        operation: null,
       }));
     }
     case 'aggregate3':
@@ -138,6 +181,7 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(call.callData),
         allowFailure: call.allowFailure,
         value: null,
+        operation: null,
       }));
     case 'aggregate3_value':
       return (args[0] as readonly Aggregate3ValueCall[]).map((call) => ({
@@ -145,13 +189,16 @@ function innerCalls(variant: MulticallVariant, args: readonly unknown[]): Multic
         data: lower(call.callData),
         allowFailure: call.allowFailure,
         value: call.value,
+        operation: null,
       }));
+    case 'multi_send':
+      return packedCalls(lower(args[0] as string).slice(2));
   }
 }
 
 /**
- * Decode a router `multicall` or a Multicall3 `aggregate*` call into its
- * inner calls, or null when the selector is not a known batching ABI.
+ * Decode a router `multicall`, a Multicall3 `aggregate*`, or a Safe
+ * `multiSend` call into its inner calls, or null when the selector is not a known batching ABI.
  * Throws when the selector matches but the payload is malformed, or when
  * the batch holds more than `MAX_MULTICALL_CALLS` calls.
  */
@@ -170,14 +217,20 @@ export function decodeMulticall(data: string): MulticallDecoded | null {
   const calls = innerCalls(spec.variant, args);
   if (calls.length > MAX_MULTICALL_CALLS) {
     throw new Error(
-      `Batch has ${calls.length} calls; the limit is ${MAX_MULTICALL_CALLS}`
+      spec.variant === 'multi_send'
+        ? `Batch has more than ${MAX_MULTICALL_CALLS} calls`
+        : `Batch has ${calls.length} calls; the limit is ${MAX_MULTICALL_CALLS}`
     );
   }
   const deadline =
     spec.variant === 'multicall_deadline' ? (args[0] as bigint) : null;
   const previousBlockhash =
     spec.variant === 'multicall_blockhash' ? lower(args[0] as string) : null;
-  const totalValue = calls.reduce((sum, call) => sum + (call.value ?? 0n), 0n);
+  // A DelegateCall carries no ETH, whatever its value field says.
+  const totalValue = calls.reduce(
+    (sum, call) => sum + (call.operation === 'delegatecall' ? 0n : (call.value ?? 0n)),
+    0n
+  );
   return {
     method: 'multicall',
     variant: spec.variant,

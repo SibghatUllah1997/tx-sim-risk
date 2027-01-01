@@ -1,3 +1,9 @@
+## 2027-01-01
+
+- Open Safe `multiSend` batches. A Safe sends every batch through one, as calls packed into a single `bytes` value, so until now a batch was one `unchecked_call`. Each call gets its own report, and an approval behind a harmless transfer raises `multicall_batched_grant` and `safe_hidden_grant`. A batch whose bytes do not add up stays unchecked instead of being read in part.
+- The DelegateCall that runs a batch no longer raises `safe_delegatecall` when it goes to one of Safe's own MultiSend contracts (1.1.1, 1.3.0, 1.4.1). A copy at another address still does, and so does a DelegateCall inside the batch.
+- Calls in a `multicall` report have an `operation` field, which is null for batches other than `multiSend`.
+
 ## 2026-12-31
 
 - Read EIP-712 typed data, the JSON a dapp passes to `eth_signTypedData_v4`, from an argument, a file, a batch line, or stdin. ERC-20 permits (EIP-2612 and DAI), Permit2 allowances and transfers, and Seaport orders become `typed_data` reports with every spender, amount, and order. Permit2 batches and Seaport bulk orders are opened in full.

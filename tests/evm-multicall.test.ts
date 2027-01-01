@@ -55,8 +55,8 @@ describe('decodeMulticall', () => {
     expect(decoded.forwardsAsContract).toBe(false);
     expect(decoded.deadline).toBeNull();
     expect(decoded.calls).toEqual([
-      { target: null, data: approve, allowFailure: null, value: null },
-      { target: null, data: transfer, allowFailure: null, value: null },
+      { target: null, data: approve, allowFailure: null, value: null, operation: null },
+      { target: null, data: transfer, allowFailure: null, value: null, operation: null },
     ]);
     expect(decoded.totalValue).toBe(0n);
   });
@@ -96,7 +96,7 @@ describe('decodeMulticall', () => {
       )!;
       expect(decoded.forwardsAsContract).toBe(true);
       expect(decoded.calls).toEqual([
-        { target: TOKEN, data: approve, allowFailure: false, value: null },
+        { target: TOKEN, data: approve, allowFailure: false, value: null, operation: null },
       ]);
     }
   });
@@ -181,7 +181,7 @@ describe('decodeMulticall', () => {
   });
 
   it('lists one signature per variant', () => {
-    expect(Object.keys(MULTICALL_SIGNATURES)).toHaveLength(9);
+    expect(Object.keys(MULTICALL_SIGNATURES)).toHaveLength(10);
     expect(MULTICALL_SIGNATURES.aggregate3).toBe('aggregate3((address,bool,bytes)[])');
   });
 });

@@ -1,9 +1,12 @@
 import {
+  concat,
   encodeAbiParameters,
   encodeFunctionData,
+  encodePacked,
   parseAbi,
   parseAbiParameters,
   serializeTransaction,
+  size,
   type Abi,
   type Hex,
 } from 'viem';
@@ -267,12 +270,36 @@ function execute(dest: Hex, func: Hex): Hex {
   });
 }
 
-function safeExec(data: Hex, operation = 0, signatures: Hex = SAFE_SIGNATURE): Hex {
+function safeExec(
+  data: Hex,
+  operation = 0,
+  signatures: Hex = SAFE_SIGNATURE,
+  to: Hex = TOKEN
+): Hex {
   return encodeFunctionData({
     abi: SAFE_EXEC_ABI,
     functionName: 'execTransaction',
-    args: [TOKEN, 0n, data, operation, 0n, 0n, 0n, ZERO_ADDR, ZERO_ADDR, signatures],
+    args: [to, 0n, data, operation, 0n, 0n, 0n, ZERO_ADDR, ZERO_ADDR, signatures],
   });
+}
+
+/** Safe's MultiSendCallOnly 1.3.0. */
+const MULTI_SEND: Hex = '0x40a2accbd92bca938b02010e17a5b8929b49130d';
+
+/** A Safe transaction that runs every call in one batch. */
+function safeBatch(calls: Hex[], multiSend: Hex = MULTI_SEND): Hex {
+  const packed = calls.map((data) =>
+    encodePacked(
+      ['uint8', 'address', 'uint256', 'uint256', 'bytes'],
+      [0, TOKEN, 0n, BigInt(size(data)), data]
+    )
+  );
+  const data = encodeFunctionData({
+    abi: parseAbi(['function multiSend(bytes transactions)']),
+    functionName: 'multiSend',
+    args: [concat(packed)],
+  });
+  return safeExec(data, 1, SAFE_SIGNATURE, multiSend);
 }
 
 const UNIVERSAL_ROUTER_ABI = parseAbi([
@@ -962,6 +989,12 @@ export function buildExampleDataset(): Dataset {
     evm('safe-unsigned-transfer', 'Safe execTransaction with no packed signatures wrapping a transfer.',
       safeExec(transfer(RECIPIENT, '0a'), 0, '0x'),
       { type: 'safe_exec', risks: ['safe_missing_signatures'], severity: 'warn' }),
+    evm('safe-batch-hidden-approve', 'Safe multiSend batch with an unlimited approve to a phishing-listed address behind a transfer.',
+      safeBatch([transfer(RECIPIENT, '0a'), approve(PHISHING_DRAINER, MAX_UINT)]),
+      { type: 'safe_exec', risks: ['unlimited_approval', 'phishing_spender', 'multicall_batched_grant', 'safe_hidden_grant'], severity: 'high' }),
+    evm('safe-batch-copycat-contract', 'Safe batch of one transfer sent through a contract that is not a Safe MultiSend.',
+      safeBatch([transfer(RECIPIENT, '0a')], DELEGATE),
+      { type: 'safe_exec', risks: ['safe_delegatecall'], severity: 'high' }),
     evm('universal-router-hidden-permit', 'Universal Router execute whose first command is an unlimited Permit2 permit.',
       urExecute('0x0a', [urPermit2Permit(ROUTER, MAX_UINT160)]),
       { type: 'universal_router', risks: ['unlimited_permit', 'universal_router_hidden_grant'], severity: 'high' }),

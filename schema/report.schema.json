@@ -842,6 +842,7 @@
         "value",
         "selector",
         "data",
+        "operation",
         "report",
         "depthLimited"
       ],
@@ -888,6 +889,13 @@
         "data": {
           "$ref": "#/$defs/hexBytes"
         },
+        "operation": {
+          "enum": [
+            "call",
+            "delegatecall",
+            null
+          ]
+        },
         "report": {
           "anyOf": [
             {
@@ -927,7 +935,8 @@
             "aggregate3",
             "aggregate3_value",
             "block_and_aggregate",
-            "try_block_and_aggregate"
+            "try_block_and_aggregate",
+            "multi_send"
           ]
         },
         "signature": {

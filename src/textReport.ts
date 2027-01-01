@@ -412,7 +412,7 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       }
       if (p.totalValue !== '0') lines.push(`Total value: ${p.totalValue}`);
       lines.push(
-        `Inner calls run as: ${p.forwardsAsContract ? 'Multicall3 contract' : 'original sender'}`
+        `Inner calls run as: ${p.variant === 'multi_send' ? 'the Safe' : p.forwardsAsContract ? 'Multicall3 contract' : 'original sender'}`
       );
       return lines;
     }

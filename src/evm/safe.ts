@@ -22,6 +22,34 @@ export const SAFE_HIDDEN_GRANT_RISK = 'safe_hidden_grant';
 /** Risk id when owner-submitted execTransaction carries no packed signatures. */
 export const SAFE_MISSING_SIGNATURES_RISK = 'safe_missing_signatures';
 
+/**
+ * Safe's own MultiSend contracts: 1.1.1, then MultiSend and MultiSendCallOnly
+ * of 1.3.0 (both deployments) and 1.4.1. A Safe reaches them with DelegateCall
+ * for every batch, so that one DelegateCall is not a warning sign.
+ */
+export const MULTI_SEND_CONTRACTS: ReadonlySet<string> = new Set([
+  '0x8d29be29923b68abfdd21e541b9374737b49cdad',
+  '0xa238cbeb142c10ef7ad8442c6d1f9e89e07e7761',
+  '0x998739bfdaadde7c933b942a68053933098f9eda',
+  '0x40a2accbd92bca938b02010e17a5b8929b49130d',
+  '0xa1dabef33b3b82c7814b6d82a79e50f4ac44102b',
+  '0x38869bf66a61cf6bdb996a6ae40d5853fd43b526',
+  '0x9641d764fc13c8b624c04430c7356c1c7c8102e2',
+]);
+
+const MULTI_SEND_SELECTOR = toFunctionSelector('multiSend(bytes)');
+
+/**
+ * True when a DelegateCall goes to one of those contracts and runs its batch
+ * function. A copy at any other address can do what it likes with the Safe.
+ */
+export function isTrustedMultiSend(to: string, data: string): boolean {
+  return (
+    MULTI_SEND_CONTRACTS.has(to.toLowerCase()) &&
+    data.toLowerCase().startsWith(MULTI_SEND_SELECTOR)
+  );
+}
+
 /** Which Safe execution ABI the calldata used. */
 export type SafeVariant =
   | 'exec_transaction'
@@ -126,9 +154,13 @@ export function hasPackedSignatures(decoded: SafeDecoded): boolean {
   return count != null && count > 0;
 }
 
-/** Risks for a DelegateCall inner operation. */
-export function safeDelegatecallRisks(decoded: SafeDecoded): string[] {
-  return decoded.operation === 'delegatecall' ? [SAFE_DELEGATECALL_RISK] : [];
+/** Risks for a DelegateCall, unless it is how the Safe runs a batch. */
+export function safeDelegatecallRisks(
+  call: Pick<SafeDecoded, 'operation' | 'to' | 'data'>
+): string[] {
+  return call.operation === 'delegatecall' && !isTrustedMultiSend(call.to, call.data)
+    ? [SAFE_DELEGATECALL_RISK]
+    : [];
 }
 
 /**

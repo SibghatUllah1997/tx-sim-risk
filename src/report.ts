@@ -41,6 +41,13 @@ import {
   type SafeVariant,
 } from './evm/safe';
 import {
+  decodeSafeChange,
+  describeSafeChange,
+  safeChangeRisks,
+  type SafeChangeAction,
+  type SafeChangeDecoded,
+} from './evm/safeChange';
+import {
   UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK,
   decodeUniversalRouter,
   isExternalRecipient,
@@ -619,6 +626,23 @@ export type JsonReport =
         targetLabel: AddressLabel | null;
         innerReport: JsonReport | null;
         depthLimited: boolean;
+      };
+    })
+  | (ReportMeta & {
+      type: 'safe_change';
+      payload: {
+        action: SafeChangeAction;
+        signature: string;
+        /** The Safe being changed, when the call target is known. */
+        safe: string | null;
+        /** The address that gains a role. */
+        added: string | null;
+        addedKind: AddressKind | null;
+        addedLabel: AddressLabel | null;
+        /** The address that loses its role. */
+        removed: string | null;
+        /** Signatures needed afterwards, when the call sets it. */
+        threshold: string | null;
       };
     })
   | (ReportMeta & {
@@ -1472,6 +1496,35 @@ function safeExecReport(
       targetLabel: labelFor(decoded.to, options),
       innerReport,
       depthLimited: tooDeep,
+    },
+    ...metaFrom(risks, simulation),
+  };
+}
+
+function safeChangeReport(
+  change: SafeChangeDecoded,
+  options: ReportOptions | undefined
+): JsonReport {
+  const { added } = change;
+  const risks = safeChangeRisks(
+    change,
+    added !== null && isAllowlisted(added, options?.lists)
+  );
+  const simulation = emptySimulation();
+  simulation.notes.push(
+    'No balance or allowance changes here. The call changes who can use the Safe later, and only works when the Safe calls itself.'
+  );
+  return {
+    type: 'safe_change',
+    payload: {
+      action: change.action,
+      signature: change.signature,
+      safe: options?.to?.toLowerCase() ?? null,
+      added,
+      addedKind: added === null ? null : spenderKindFor(added, options),
+      addedLabel: labelFor(added, options),
+      removed: change.removed,
+      threshold: stringifyNullable(change.threshold),
     },
     ...metaFrom(risks, simulation),
   };
@@ -3195,6 +3248,11 @@ function decodeCalldataAt(
     return safeExecReport(safe, options, depth);
   }
 
+  const safeChange = decodeSafeChange(data);
+  if (safeChange) {
+    return safeChangeReport(safeChange, options);
+  }
+
   const router = decodeUniversalRouter(data);
   if (router) {
     return universalRouterReport(router, options, depth);
@@ -3348,9 +3406,13 @@ export function formatCpiLine(hit: SolanaCpiHit): string {
 
 function describeInnerReport(report: JsonReport | null): string {
   if (!report) return 'unrecognized';
+  const what =
+    report.type === 'safe_change'
+      ? `${report.type} (${describeSafeChange(report.payload)})`
+      : report.type;
   return report.risks.length > 0
-    ? `${report.type} [${report.severity}: ${report.risks.join(', ')}]`
-    : report.type;
+    ? `${what} [${report.severity}: ${report.risks.join(', ')}]`
+    : what;
 }
 
 /** One line per inner call, indented for nested batches. */
@@ -3997,6 +4059,14 @@ export function formatReportFooter(report: JsonReport): string[] {
     case 'safe_exec':
       lines.push(...formatSafeLines(report));
       break;
+    case 'safe_change': {
+      if (report.payload.addedKind) {
+        lines.push(`New address kind: ${report.payload.addedKind}`);
+      }
+      const added = formatAddressLabel(report.payload.addedLabel);
+      if (added) lines.push(`New address label: ${added}`);
+      break;
+    }
     case 'eip7702':
       lines.push(`Authorizations: ${report.payload.authorizations.length}`);
       for (const [index, item] of report.payload.authorizations.entries()) {

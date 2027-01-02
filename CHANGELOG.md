@@ -1,3 +1,10 @@
+## 2027-01-02
+
+- Name the calls that change a Safe itself, as `safe_change` reports: adding, removing, or replacing an owner, the threshold, modules, both guards, and the fallback handler. They were `unchecked_call` before. They are read in a sent `execTransaction`, in a `SafeTx` that is still being signed, and inside a `multiSend` batch.
+- New risks. `safe_module_enabled` (high): a module sends transactions with no owner signing. `safe_single_signature` (high): the call leaves a threshold of one. `safe_fallback_handler` (high): this contract answers when a token or exchange asks whether the Safe signed something, so a hostile one can approve permits and orders. `safe_signers_changed` and `safe_guard_changed` are warnings.
+- The call does not say what the threshold was before, so a report shows the new number and cannot tell you that it went down.
+- A module, guard, or handler on your allow list is not flagged. A change of signers always is. The address that gains a role is checked against the phishing and block lists, and the one that loses it is not.
+
 ## 2027-01-01
 
 - Read three more messages to sign. A `SafeTx` is what the owners of a Safe approve before anyone can send it: the call inside, batches included, gets the same rules as a sent `execTransaction`, in `payload.safeTx`. An EIP-3009 `TransferWithAuthorization` is a whole token payment in one signature, so its recipient is checked, in `payload.payment`. An ERC-4494 `Permit` gives one NFT away and is no longer an `unchecked_signature`. Uniswap v4's `PermitForAll` raises `erc721_approve_all`.

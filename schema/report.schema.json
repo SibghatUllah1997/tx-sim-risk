@@ -29,6 +29,9 @@
       "$ref": "#/$defs/safeExecReport"
     },
     {
+      "$ref": "#/$defs/safeChangeReport"
+    },
+    {
       "$ref": "#/$defs/universalRouterReport"
     },
     {
@@ -1276,6 +1279,89 @@
         },
         "depthLimited": {
           "type": "boolean"
+        }
+      }
+    },
+    "safeChangePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "signature",
+        "safe",
+        "added",
+        "addedKind",
+        "addedLabel",
+        "removed",
+        "threshold"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "add_owner",
+            "remove_owner",
+            "swap_owner",
+            "change_threshold",
+            "enable_module",
+            "disable_module",
+            "set_guard",
+            "set_module_guard",
+            "set_fallback_handler"
+          ]
+        },
+        "signature": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "safe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The Safe being changed, when the call target is known."
+        },
+        "added": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The address that gains a role."
+        },
+        "addedKind": {
+          "$ref": "#/$defs/nullableAddressKind"
+        },
+        "addedLabel": {
+          "$ref": "#/$defs/nullableAddressLabel"
+        },
+        "removed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The address that loses its role."
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/unsignedDecimalString"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Signatures needed afterwards, when the call sets it."
         }
       }
     },
@@ -4551,6 +4637,29 @@
         }
       ]
     },
+    "safeChangeReport": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedReport"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "safe_change"
+            },
+            "payload": {
+              "$ref": "#/$defs/safeChangePayload"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
+        }
+      ]
+    },
     "universalRouterReport": {
       "unevaluatedProperties": false,
       "allOf": [
@@ -4712,6 +4821,9 @@
         },
         {
           "$ref": "#/$defs/safeExecReport"
+        },
+        {
+          "$ref": "#/$defs/safeChangeReport"
         },
         {
           "$ref": "#/$defs/universalRouterReport"

@@ -15,6 +15,7 @@ const REQUIRED_DEFS = [
   'multicallReport',
   'erc4337UserOpReport',
   'safeExecReport',
+  'safeChangeReport',
   'universalRouterReport',
   'cowswapReport',
   'oneinchReport',
@@ -50,7 +51,7 @@ describe('report JSON Schema', () => {
     expect(String(schema.$id)).toMatch(/report\.schema\.json$/);
     expect(schema.title).toBe('tx-sim-risk JSON report');
     expect(Array.isArray(schema.oneOf)).toBe(true);
-    expect((schema.oneOf as unknown[]).length).toBe(29);
+    expect((schema.oneOf as unknown[]).length).toBe(30);
   });
 
   it('defines a $defs entry for every report type the decoder can emit', () => {

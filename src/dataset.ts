@@ -54,6 +54,7 @@ const REPORT_TYPES: readonly JsonReport['type'][] = [
   'multicall',
   'erc4337_userop',
   'safe_exec',
+  'safe_change',
   'universal_router',
   'cowswap',
   'oneinch',

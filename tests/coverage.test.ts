@@ -22,7 +22,6 @@ const MAX_UINT256 = (1n << 256n) - 1n;
 const ABI = parseAbi([
   'function approve(address spender, uint256 value)',
   'function transfer(address to, uint256 value)',
-  'function enableModule(address module)',
   'function transferOwnership(address newOwner)',
   'function multicall(bytes[] data)',
   'function aggregate3((address target, bool allowFailure, bytes callData)[] calls)',
@@ -40,11 +39,6 @@ const transfer = encodeFunctionData({
   abi: ABI,
   functionName: 'transfer',
   args: [OTHER, 5n],
-});
-const enableModule = encodeFunctionData({
-  abi: ABI,
-  functionName: 'enableModule',
-  args: [OTHER],
 });
 const transferOwnership = encodeFunctionData({
   abi: ABI,
@@ -82,12 +76,12 @@ function handleOps(callData: Hex): Hex {
 }
 
 describe('calls nobody decoded', () => {
-  it('does not call a Safe that enables a module clean', () => {
-    const report = generateJsonReport(safe(SAFE, enableModule))!;
+  it('does not call a Safe that hands over a contract clean', () => {
+    const report = generateJsonReport(safe(SAFE, transferOwnership))!;
     expect(report.risks).toEqual([UNCHECKED_CALL_RISK]);
     expect(report.severity).toBe('warn');
     expect(report.unchecked).toEqual([
-      { path: 'inner', reason: 'not_decoded', target: SAFE, selector: '0x610b5925' },
+      { path: 'inner', reason: 'not_decoded', target: SAFE, selector: '0xf2fde38b' },
     ]);
     expect(isValidReport(report)).toBe(true);
   });
@@ -154,10 +148,10 @@ describe('the nesting limit', () => {
 });
 
 describe('showing unchecked calls', () => {
-  const report = generateJsonReport(safe(SAFE, enableModule))!;
+  const report = generateJsonReport(safe(SAFE, transferOwnership))!;
 
   it('prints them in the text and HTML reports', () => {
-    const line = `inner to ${SAFE} (0x610b5925): no decoder for it`;
+    const line = `inner to ${SAFE} (0xf2fde38b): no decoder for it`;
     expect(formatReportFooter(report)).toContain(`Not checked: ${line}`);
     expect(renderHtmlReport(report)).toContain(line);
     expect(renderHtmlBatch([report])).toContain(line);

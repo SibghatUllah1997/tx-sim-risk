@@ -59,6 +59,9 @@ function harmlessFields(report: JsonReport): readonly string[] {
         : [];
     case 'typed_data':
       return report.payload.grants.every((item) => item.amount === '0') ? ['grants'] : [];
+    case 'safe_change':
+      // Taking a role away from a listed address is the fix, not a problem.
+      return ['removed'];
     case 'native_transfer':
       // A zero-value send with no calldata only uses up a nonce.
       return report.payload.value === '0' ? ['to'] : [];

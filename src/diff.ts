@@ -7,7 +7,8 @@ export type DiffAddressRole =
   | 'recipient'
   | 'delegate'
   | 'paymaster'
-  | 'authority';
+  | 'authority'
+  | 'safe_role';
 
 export type DiffAddressHit = {
   address: string;
@@ -101,6 +102,9 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
       if (report.payload.innerReport) {
         collectAddresses(report.payload.innerReport, out);
       }
+      return;
+    case 'safe_change':
+      pushAddress(out, report.payload.added, 'safe_role');
       return;
     case 'universal_router':
       for (const command of report.payload.commands) {
@@ -258,6 +262,9 @@ function collectAmounts(
       if (report.payload.innerReport) {
         collectAmounts(report.payload.innerReport, out, field('inner'));
       }
+      return;
+    case 'safe_change':
+      set('threshold', report.payload.threshold);
       return;
     case 'universal_router':
       report.payload.commands.forEach((command, index) => {

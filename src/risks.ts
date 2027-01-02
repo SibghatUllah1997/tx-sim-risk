@@ -18,6 +18,13 @@ import {
   SAFE_GAS_REFUND_RISK,
   SAFE_MISSING_SIGNATURES_RISK,
 } from './evm/safe';
+import {
+  SAFE_FALLBACK_HANDLER_RISK,
+  SAFE_GUARD_CHANGED_RISK,
+  SAFE_MODULE_ENABLED_RISK,
+  SAFE_SIGNERS_CHANGED_RISK,
+  SAFE_SINGLE_SIGNATURE_RISK,
+} from './evm/safeChange';
 import { UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK } from './evm/universalRouter';
 import { COWSWAP_HIDDEN_GRANT_RISK } from './evm/cowswap';
 import { ONEINCH_HIDDEN_GRANT_RISK } from './evm/oneInch';
@@ -75,6 +82,11 @@ export const KNOWN_RISK_IDS = [
   SAFE_HIDDEN_GRANT_RISK,
   SAFE_MISSING_SIGNATURES_RISK,
   SAFE_GAS_REFUND_RISK,
+  SAFE_SIGNERS_CHANGED_RISK,
+  SAFE_SINGLE_SIGNATURE_RISK,
+  SAFE_MODULE_ENABLED_RISK,
+  SAFE_GUARD_CHANGED_RISK,
+  SAFE_FALLBACK_HANDLER_RISK,
   UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK,
   COWSWAP_HIDDEN_GRANT_RISK,
   ONEINCH_HIDDEN_GRANT_RISK,
@@ -146,6 +158,11 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [SAFE_HIDDEN_GRANT_RISK]: 'warn',
     [SAFE_MISSING_SIGNATURES_RISK]: 'warn',
     [SAFE_GAS_REFUND_RISK]: 'warn',
+    [SAFE_SIGNERS_CHANGED_RISK]: 'warn',
+    [SAFE_SINGLE_SIGNATURE_RISK]: 'high',
+    [SAFE_MODULE_ENABLED_RISK]: 'high',
+    [SAFE_GUARD_CHANGED_RISK]: 'warn',
+    [SAFE_FALLBACK_HANDLER_RISK]: 'high',
     [UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK]: 'warn',
     [COWSWAP_HIDDEN_GRANT_RISK]: 'warn',
     [ONEINCH_HIDDEN_GRANT_RISK]: 'warn',
@@ -249,6 +266,16 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'The execTransaction carries no packed signatures, so it cannot meet the Safe threshold unless a hash was pre-approved on-chain.',
   [SAFE_GAS_REFUND_RISK]:
     'The Safe pays for gas at a price and base amount that the transaction sets, so the refund can move far more than the gas costs.',
+  [SAFE_SIGNERS_CHANGED_RISK]:
+    'Changes who can sign for the Safe or how many must sign. Check the new owner with the person it belongs to, and check that the threshold does not drop.',
+  [SAFE_SINGLE_SIGNATURE_RISK]:
+    'Leaves the Safe with a threshold of one, so any single owner key can move everything in it.',
+  [SAFE_MODULE_ENABLED_RISK]:
+    'Enables a module, a contract that can send any transaction from the Safe without an owner signing it.',
+  [SAFE_GUARD_CHANGED_RISK]:
+    'Sets or removes a guard. A new guard can refuse every later transaction, including the one that would remove it, and removing one drops the checks it made.',
+  [SAFE_FALLBACK_HANDLER_RISK]:
+    'Sets the contract that answers for the Safe when a token or exchange asks whether it signed something, so a hostile one can approve permits and orders in its name.',
   [UNIVERSAL_ROUTER_HIDDEN_GRANT_RISK]:
     'A Permit2 allowance is nested inside a Uniswap Universal Router execute plan, where wallets that only show the outer swap can hide the grant.',
   [COWSWAP_HIDDEN_GRANT_RISK]:

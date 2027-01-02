@@ -329,6 +329,15 @@ function safeExec(
 /** Safe's MultiSendCallOnly 1.3.0. */
 const MULTI_SEND: Hex = '0x40a2accbd92bca938b02010e17a5b8929b49130d';
 
+/** The Safe in the cases that change one. */
+const SAFE: Hex = `0x${'5a'.repeat(20)}`;
+
+/** A call that changes the Safe which runs it. */
+function safeChange(signature: string, args: readonly unknown[]): Hex {
+  const abi = parseAbi([`function ${signature}`] as readonly string[]) as Abi;
+  return encodeFunctionData({ abi, args });
+}
+
 /** A Safe transaction that runs every call in one batch. */
 function safeBatch(calls: Hex[], multiSend: Hex = MULTI_SEND): Hex {
   const packed = calls.map((data) =>
@@ -1038,6 +1047,12 @@ export function buildExampleDataset(): Dataset {
     evm('safe-batch-copycat-contract', 'Safe batch of one transfer sent through a contract that is not a Safe MultiSend.',
       safeBatch([transfer(RECIPIENT, '0a')], DELEGATE),
       { type: 'safe_exec', risks: ['safe_delegatecall'], severity: 'high' }),
+    evm('safe-enable-module', 'Safe transaction that enables a module, which can then spend without a signature.',
+      safeExec(safeChange('enableModule(address module)', [DELEGATE]), 0, SAFE_SIGNATURE, SAFE),
+      { type: 'safe_exec', risks: ['safe_module_enabled'], severity: 'high' }, { to: SAFE }),
+    evm('safe-add-owner-threshold-one', 'Safe transaction that adds an owner and leaves the threshold at one.',
+      safeExec(safeChange('addOwnerWithThreshold(address owner, uint256 threshold)', [`0x${RECIPIENT}`, 1n]), 0, SAFE_SIGNATURE, SAFE),
+      { type: 'safe_exec', risks: ['safe_signers_changed', 'safe_single_signature'], severity: 'high' }, { to: SAFE }),
     evm('universal-router-hidden-permit', 'Universal Router execute whose first command is an unlimited Permit2 permit.',
       urExecute('0x0a', [urPermit2Permit(ROUTER, MAX_UINT160)]),
       { type: 'universal_router', risks: ['unlimited_permit', 'universal_router_hidden_grant'], severity: 'high' }),

@@ -7,6 +7,7 @@ import {
 } from './report';
 import type { SimulationSnapshot } from './sim';
 import { formatLiveCallLine } from './evm/liveCall';
+import { describeSafeChange } from './evm/safeChange';
 import { formatUncheckedLine } from './coverage';
 import { formatListedAddressLine } from './listedAddresses';
 import { highestSeverity } from './risks';
@@ -555,6 +556,21 @@ function payloadRows(report: JsonReport): string[] {
         )
       );
     });
+    return rows;
+  }
+  if (report.type === 'safe_change') {
+    const { action, signature, safe, added, addedKind, removed, threshold } =
+      report.payload;
+    const rows = [
+      row('action', action),
+      row('signature', signature),
+      row('change', describeSafeChange(report.payload)),
+    ];
+    if (safe) rows.push(row('safe', safe));
+    if (added) rows.push(row('added', added));
+    if (addedKind) rows.push(row('addedKind', addedKind));
+    if (removed) rows.push(row('removed', removed));
+    if (threshold) rows.push(row('threshold', threshold));
     return rows;
   }
   if (report.type === 'safe_exec') {

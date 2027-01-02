@@ -12,6 +12,7 @@ import {
   type TypedDataGrantReport,
 } from './report';
 import { formatAddressLabel } from './evm/catalog';
+import { describeSafeChange } from './evm/safeChange';
 
 function formatAbiValue(value: AbiArgValue): string {
   return Array.isArray(value)
@@ -191,6 +192,15 @@ export function formatDetectedHeader(report: JsonReport): string[] {
       } else if (p.depthLimited) {
         lines.push('Inner: not analyzed (depth limit)');
       }
+      return lines;
+    }
+    case 'safe_change': {
+      const p = report.payload;
+      const lines = [
+        `Detected: Safe ${p.signature}`,
+        `Change: ${describeSafeChange(p)}`,
+      ];
+      if (p.safe) lines.push(`Safe: ${p.safe}`);
       return lines;
     }
     case 'universal_router': {

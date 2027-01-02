@@ -2,6 +2,8 @@ import type { JsonReport } from './report';
 import { describeRisks, highestSeverity, UNCHECKED_CALL_RISK } from './risks';
 import { MULTICALL_DEPTH_LIMIT_RISK } from './evm/multicall';
 import { UNCHECKED_SIGNATURE_RISK } from './evm/typedData';
+import { isHarmlessSolanaProgram } from './solana/programs';
+import { isSplSetupInstruction } from './solana/splToken';
 
 /**
  * Why a nested call has no findings of its own.
@@ -13,9 +15,13 @@ export type UncheckedReason = 'not_decoded' | 'too_deep';
 
 /** A call, or a signed message, that none of the risk rules looked at. */
 export type UncheckedCall = {
-  /** Where the call sits, for example `call[1]` or `op[0].call[2]`. */
+  /**
+   * Where the call sits, for example `call[1]` or `op[0].call[2]`, or
+   * `instruction[3]` in a Solana transaction.
+   */
   path: string;
   reason: UncheckedReason;
+  /** The contract it goes to, or the program on Solana. */
   target: string | null;
   /** First four bytes of the calldata, or null when it is shorter. */
   selector: string | null;
@@ -203,12 +209,44 @@ function opaquePart(
   return { path, target: null, data: '0x', report, depthLimited, opaque: true };
 }
 
+/**
+ * Solana instructions no rule looked at. A program on the suspicious list is
+ * left out, because the report already says not to run it.
+ */
+function uncheckedInstructions(
+  payload: Extract<JsonReport, { type: 'solana_tx' }>['payload']
+): UncheckedCall[] {
+  const read = new Set([
+    ...payload.splTokenInstructions.map((ix) => ix.instructionIndex),
+    ...payload.systemInstructions.map((ix) => ix.instructionIndex),
+    ...payload.associatedTokenAccounts
+      .filter((ata) => ata.kind !== 'unknown')
+      .map((ata) => ata.instructionIndex),
+    ...payload.suspiciousCpi
+      .filter((hit) => hit.role === 'invoked')
+      .map((hit) => hit.instructionIndex),
+  ]);
+  return payload.instructions.flatMap((ix, index): UncheckedCall[] =>
+    read.has(index) || isHarmlessSolanaProgram(ix.programId) || isSplSetupInstruction(ix)
+      ? []
+      : [
+          {
+            path: `instruction[${index}]`,
+            reason: 'not_decoded',
+            target: ix.programId || null,
+            selector: null,
+          },
+        ]
+  );
+}
+
 /** Calls anywhere below `report` that no risk rule looked at. */
 export function findUncheckedCalls(report: JsonReport): UncheckedCall[] {
   if (report.type === 'unknown_call') {
     const { to, selector } = report.payload;
     return [{ path: 'transaction', reason: 'not_decoded', target: to, selector }];
   }
+  if (report.type === 'solana_tx') return uncheckedInstructions(report.payload);
   if (report.type === 'typed_data' && !report.payload.safeTx) {
     const { kind, witnessType, domain } = report.payload;
     if (kind !== 'unknown' && witnessType === null) return [];

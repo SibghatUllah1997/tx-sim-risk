@@ -11,6 +11,7 @@ import { describeSafeChange } from './evm/safeChange';
 import { formatUncheckedLine } from './coverage';
 import { formatListedAddressLine } from './listedAddresses';
 import { highestSeverity } from './risks';
+import { formatSystemLine } from './solana/system';
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;',
@@ -689,6 +690,9 @@ function payloadRows(report: JsonReport): string[] {
       ),
       ...payload.splTokenInstructions.map((spl) =>
         row(`spl ${spl.instructionIndex}`, formatSplTokenLine(spl))
+      ),
+      ...payload.systemInstructions.map((ix) =>
+        row(`system ${ix.instructionIndex}`, formatSystemLine(ix))
       ),
       ...payload.suspiciousCpi.map((hit) =>
         row(`cpi ${hit.instructionIndex}`, formatCpiLine(hit))

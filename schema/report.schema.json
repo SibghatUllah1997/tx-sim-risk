@@ -206,6 +206,10 @@
         }
       }
     },
+    "solanaAddress": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
     "uncheckedCall": {
       "type": "object",
       "additionalProperties": false,
@@ -227,9 +231,13 @@
           ]
         },
         "target": {
+          "description": "The contract the call goes to, or the program on Solana.",
           "anyOf": [
             {
               "$ref": "#/$defs/evmAddress"
+            },
+            {
+              "$ref": "#/$defs/solanaAddress"
             },
             {
               "type": "null"
@@ -4006,6 +4014,65 @@
         }
       }
     },
+    "solanaSystemInstruction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instructionIndex",
+        "kind",
+        "from",
+        "to",
+        "account",
+        "authority",
+        "lamports",
+        "newOwner",
+        "newAuthority"
+      ],
+      "properties": {
+        "instructionIndex": {
+          "$ref": "#/$defs/uint"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "create_account",
+            "assign",
+            "transfer",
+            "create_account_with_seed",
+            "advance_nonce",
+            "withdraw_nonce",
+            "initialize_nonce",
+            "authorize_nonce",
+            "allocate",
+            "allocate_with_seed",
+            "assign_with_seed",
+            "transfer_with_seed",
+            "upgrade_nonce"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "to": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "account": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "authority": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "lamports": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "newOwner": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "newAuthority": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
     "solanaTxPayload": {
       "type": "object",
       "additionalProperties": false,
@@ -4020,6 +4087,7 @@
         "addressTableLookups",
         "associatedTokenAccounts",
         "splTokenInstructions",
+        "systemInstructions",
         "suspiciousCpi"
       ],
       "properties": {
@@ -4069,6 +4137,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/solanaSplInstruction"
+          }
+        },
+        "systemInstructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solanaSystemInstruction"
           }
         },
         "suspiciousCpi": {

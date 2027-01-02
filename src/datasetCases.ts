@@ -949,6 +949,45 @@ function solanaSplSetAuthority(): string {
   );
 }
 
+function solanaAssign(): string {
+  const payer = fixtureKey('assign-payer');
+  return signedSolanaTx(
+    payer,
+    SystemProgram.assign({
+      accountPubkey: payer.publicKey,
+      programId: fixtureKey('assign-program').publicKey,
+    })
+  );
+}
+
+function solanaDurableNonce(): string {
+  const payer = fixtureKey('nonce-payer');
+  return signedSolanaTx(
+    payer,
+    SystemProgram.nonceAdvance({
+      noncePubkey: fixtureKey('nonce-account').publicKey,
+      authorizedPubkey: payer.publicKey,
+    }),
+    SystemProgram.transfer({
+      fromPubkey: payer.publicKey,
+      toPubkey: fixtureKey('nonce-recipient').publicKey,
+      lamports: 7_000,
+    })
+  );
+}
+
+function solanaUnknownProgram(): string {
+  const payer = fixtureKey('unknown-program-payer');
+  return signedSolanaTx(
+    payer,
+    new TransactionInstruction({
+      programId: fixtureKey('unknown-program').publicKey,
+      keys: [{ pubkey: payer.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([9]),
+    })
+  );
+}
+
 function solanaSplApprove(amount: bigint): string {
   const payer = fixtureKey('spl-approve-payer');
   return signedSolanaTx(
@@ -1278,6 +1317,15 @@ export function buildExampleDataset(): Dataset {
     solana('solana-spl-close-to-other', 'SPL Token CloseAccount that pays someone other than the owner.',
       solanaSplClose(false),
       { type: 'solana_tx', risks: ['solana_close_to_other'], severity: 'warn' }),
+    solana('solana-wallet-assign', 'System Assign that hands the fee payer wallet to another program.',
+      solanaAssign(),
+      { type: 'solana_tx', risks: ['solana_account_assign'], severity: 'high' }),
+    solana('solana-durable-nonce-transfer', 'SOL transfer on a durable nonce, which stays valid after it is signed.',
+      solanaDurableNonce(),
+      { type: 'solana_tx', risks: ['solana_durable_nonce'], severity: 'warn' }),
+    solana('solana-unknown-program', 'Call to a program no rule knows, so the report says it was not checked.',
+      solanaUnknownProgram(),
+      { type: 'solana_tx', risks: ['unchecked_call'], severity: 'warn' }),
   ];
   return { version: DATASET_VERSION, cases };
 }

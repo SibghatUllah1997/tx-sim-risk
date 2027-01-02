@@ -131,6 +131,21 @@ export const WELL_KNOWN_SOLANA_PROGRAMS: readonly WellKnownProgramEntry[] =
     }),
   ]);
 
+/**
+ * Programs that cannot touch an account: one sets the fee and the compute
+ * limit, the others (both versions of the memo program) write text to the log.
+ */
+const HARMLESS_IDS: ReadonlySet<string> = new Set([
+  ComputeBudgetProgram.programId.toBase58(),
+  'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo',
+  'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+]);
+
+/** True when nothing an instruction to `programId` says can do harm. */
+export function isHarmlessSolanaProgram(programId: string): boolean {
+  return HARMLESS_IDS.has(programId);
+}
+
 const WELL_KNOWN_IDS: ReadonlySet<string> = new Set(
   WELL_KNOWN_SOLANA_PROGRAMS.map((entry) => entry.programId)
 );

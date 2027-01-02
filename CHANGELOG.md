@@ -7,6 +7,8 @@
 
 - Decode SPL Token approve, revoke, mint, burn, close, freeze, and thaw, in both token programs. An approve raises `unlimited_approval` from half of the largest amount up, and `solana_token_delegate` (warn) below that. `solana_close_to_other` (warn) flags a closed account that pays someone other than its owner, which for wrapped SOL is the whole balance.
 - A token instruction with an account from a lookup table, or with spare bytes at the end, was left out of the report without a word. The network runs both, so a transfer or an authority change could hide that way. Accounts from a lookup table now show as `lookup:<table>[3]` in `accounts`, where they were an empty string.
+- Decode all thirteen System program instructions, in `payload.systemInstructions`. `solana_account_assign` (high) flags a wallet signed over to another program: no money moves, but from then on the program controls it. `solana_durable_nonce` (warn) flags a transaction whose first instruction advances a nonce, because it does not expire once signed.
+- A Solana transaction that calls a program no rule reads gets `unchecked_call`, with the program in `unchecked`. That includes swaps and most app calls, which used to come out as `info 0 risks`. The same goes for token instructions this tool does not know, such as most Token-2022 extensions. Compute budget, memo, and account set-up instructions stay quiet.
 - `--diff` lowercased Solana addresses, which made them useless to copy and treated two keys that differ only in case as one.
 
 ## 2027-01-01

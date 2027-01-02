@@ -41,7 +41,7 @@ Features:
 - Label well-known routers, bridges, tokens, and NFT collections in reports (Uniswap, Sushi, 1inch, 0x, Seaport, WETH/USDC/USDT/DAI/WBTC, Permit2, CryptoPunks/BAYC/ENS/Art Blocks, common L1 bridges)
 - Check every address in the transaction against the phishing list and your block list: the contract a raw transaction calls, each target inside a batch, and every recipient, not only spenders. JSON `listedAddresses` says where each hit sits. Revoking a listed spender stays clean. The built-in phishing list is a few sample entries, so bring your own with `--config` or `phishingIndex`
 - A raw transaction with calldata nobody can decode becomes an `unknown_call` report with its target, value, and selector, and `--fail-on` never passes it
-- Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone, and Solana instructions are not covered yet
+- Say what was not checked: a multicall, Safe, UserOperation, router plan, settlement, or meta-transaction that carries a call no decoder recognizes gets `unchecked_call`, and the report lists where that call sits (JSON `unchecked`). Aggregator and marketplace extra data that is not a call is left alone. In a Solana transaction, the same goes for an instruction to a program this tool does not read
 - Human-readable reason strings for each risk id (JSON `riskDetails` and CLI footer)
 - Config-driven allow/block lists (`--config`) for trusted and banned spenders
 - info/warn/high severity on each risk and on the report as a whole, plus `--fail-on <level>` to exit 2 in CI when a report reaches that level or the payload could not be decoded
@@ -82,6 +82,7 @@ Features:
 - Parse Solana legacy and v0 transaction skeletons (hex or base64)
 - Flag Solana CPI to known-bad program ids (`solana_suspicious_cpi`)
 - Decode Solana SPL Token and Token-2022 transfers, approves, revokes, mints, burns, freezes, account closes, and SetAuthority. Flag authority changes (`solana_authority_change`), a delegate that may take everything (`unlimited_approval`) or a set amount (`solana_token_delegate`), and a closed account that pays someone other than its owner (`solana_close_to_other`)
+- Decode every Solana System program instruction. Flag a wallet that is handed to another program (`solana_account_assign`), which is how a drainer takes one over without a transfer in sight, and a durable nonce (`solana_durable_nonce`), which keeps a signed transaction valid for as long as someone wants to hold it
 - Accounts that a v0 transaction loads from a lookup table show as `lookup:<table>[3]`, since the real key is only on chain. The instruction around them is still decoded
 - Plugin interface for additional chain decoders (`defineChainDecoder`)
 - Address checksum utilities
@@ -263,7 +264,7 @@ Sample HTML gallery
 - Pushes to `main` deploy that gallery with GitHub Pages (see `.github/workflows/pages.yml`)
 
 Example dataset
-- `examples/dataset/cases.json` holds 86 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
+- `examples/dataset/cases.json` holds 89 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
 - Every case maps to CLI flags, e.g. `node dist/cli.js <input> --config examples/risk-lists.json --json`
 - `npm run dataset` rebuilds the file from `src/datasetCases.ts` and checks every case; tests fail if the file and the builder drift
 - Use it as a regression corpus or to compare another decoder: `checkDatasetFile('examples/dataset/cases.json')`

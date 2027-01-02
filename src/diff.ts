@@ -193,6 +193,11 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
         pushAddress(out, spl.destination, 'recipient');
         pushAddress(out, spl.newAuthority, 'authority');
       }
+      for (const ix of report.payload.systemInstructions) {
+        pushAddress(out, ix.to, 'recipient');
+        pushAddress(out, ix.newAuthority, 'authority');
+        if (ix.kind === 'assign') pushAddress(out, ix.newOwner, 'authority');
+      }
       return;
     default:
       return;
@@ -375,6 +380,9 @@ function collectAmounts(
     case 'solana_tx':
       report.payload.splTokenInstructions.forEach((spl, index) => {
         if (spl.amount != null) set(`spl[${index}].amount`, spl.amount);
+      });
+      report.payload.systemInstructions.forEach((ix, index) => {
+        set(`system[${index}].lamports`, ix.lamports);
       });
       return;
     default:

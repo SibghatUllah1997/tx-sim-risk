@@ -72,6 +72,12 @@ type AccountSlot =
   | 'account'
   | 'currentAuthority';
 
+/**
+ * Tags that only set up a mint or account, update a wrapped SOL balance, or
+ * return a value. None of them touches tokens someone already holds.
+ */
+const SETUP_TAGS: ReadonlySet<number> = new Set([0, 1, 2, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+
 /** What follows the tag byte: a u64 amount, and a u8 for the checked forms. */
 type Body = 'none' | 'amount' | 'amount_decimals' | 'authority';
 
@@ -207,6 +213,14 @@ export function detectSplTokenInstructions(
   skeleton: SolanaTxSkeleton
 ): SolanaSplInstruction[] {
   return skeleton.instructions.flatMap((ix, index) => decodeSplInstruction(ix, index) ?? []);
+}
+
+/** True for a token instruction that is left out because it cannot do harm. */
+export function isSplSetupInstruction(ix: SolanaInstructionSkeleton): boolean {
+  return (
+    isTokenProgram(ix.programId) &&
+    SETUP_TAGS.has(parseInt(stripHexPrefix(ix.dataHex).slice(0, 2), 16))
+  );
 }
 
 /** True when an approve covers more than anyone could hold. */

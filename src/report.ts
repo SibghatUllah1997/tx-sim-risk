@@ -216,6 +216,12 @@ import {
   type SolanaSplInstruction,
 } from './solana/splToken';
 import {
+  detectSystemInstructions,
+  formatSystemLine,
+  systemRisks,
+  type SolanaSystemInstruction,
+} from './solana/system';
+import {
   detectSuspiciousCpi,
   suspiciousCpiRisks,
   type SolanaCpiHit,
@@ -1012,6 +1018,7 @@ export type JsonReport =
       payload: SolanaTxSkeleton & {
         associatedTokenAccounts: SolanaAtaInstruction[];
         splTokenInstructions: SolanaSplInstruction[];
+        systemInstructions: SolanaSystemInstruction[];
         suspiciousCpi: SolanaCpiHit[];
       };
     })
@@ -3330,6 +3337,7 @@ function solanaReport(
 ): JsonReport {
   const associatedTokenAccounts = detectAssociatedTokenAccounts(skeleton);
   const splTokenInstructions = detectSplTokenInstructions(skeleton);
+  const systemInstructions = detectSystemInstructions(skeleton);
   const suspiciousCpi = detectSuspiciousCpi(
     skeleton,
     options?.suspiciousPrograms
@@ -3340,6 +3348,7 @@ function solanaReport(
       ? [UNLIMITED_APPROVAL_RISK]
       : []),
     ...splTokenRisks(splTokenInstructions),
+    ...systemRisks(systemInstructions),
     ...suspiciousCpiRisks(suspiciousCpi),
   ];
   const simulation = emptySimulation();
@@ -3361,6 +3370,7 @@ function solanaReport(
       ...skeleton,
       associatedTokenAccounts,
       splTokenInstructions,
+      systemInstructions,
       suspiciousCpi,
     },
     ...metaFrom(risks, simulation),
@@ -4150,6 +4160,9 @@ export function formatReportFooter(report: JsonReport): string[] {
       for (const spl of report.payload.splTokenInstructions) {
         lines.push(formatSplTokenLine(spl));
       }
+      for (const ix of report.payload.systemInstructions) {
+        lines.push(formatSystemLine(ix));
+      }
       for (const hit of report.payload.suspiciousCpi) {
         lines.push(formatCpiLine(hit));
       }
@@ -4285,7 +4298,7 @@ export const SOLANA_DECODER: ChainDecoderPlugin<JsonReport> = defineChainDecoder
   tryDecode(input, options) {
     const skeleton = parseSolanaTxSkeleton(input);
     if (!skeleton) return null;
-    return solanaReport(skeleton, options as ReportOptions | undefined);
+    return withCoverage(solanaReport(skeleton, options as ReportOptions | undefined));
   },
 });
 

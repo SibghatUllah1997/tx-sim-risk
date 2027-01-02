@@ -1082,6 +1082,45 @@
         ],
         "severity": "warn"
       }
+    },
+    {
+      "id": "solana-wallet-assign",
+      "chain": "solana",
+      "description": "System Assign that hands the fee payer wallet to another program.",
+      "input": "Ad2xoSnLIHvyrmaVCba/n3zv1D1DZw9MFKRcAZmnH1+r1y/BLAMXl8YX7gG7ol7B+VRlvGb8IBMJIz4Z32A3YQIBAAEChctCRwHw0owuRSoOjQzL5lKdBEfcrSUKV3Rtl8VpdHIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBACQBAAAAiN7vNnO3yNlCEVdfH3ZrzogXECLpruGIREUmqqKbex8=",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [
+          "solana_account_assign"
+        ],
+        "severity": "high"
+      }
+    },
+    {
+      "id": "solana-durable-nonce-transfer",
+      "chain": "solana",
+      "description": "SOL transfer on a durable nonce, which stays valid after it is signed.",
+      "input": "AcymQrGimFkxdg8Mfk/1lTiguhpYEZYKJE7Wq929TgErZz8BvqpkL9UKecBUj4zCTq+/8FZlmGTvpRpgQJ10bg8BAAIFxGHDy0HsUtFrV+QiIWgBDaykgf9b/p+coY/eJtXzA4IP3l+vh4D59LOPRq9qdM1I9Nj46CdHcEUpIzqkVzyubjlAlKRRTTo0yFHgKxbsQ/m4MXA37RJglNvGqvSMhF9yAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGp9UXGSxWjuCKhF9z0peIzwNcMUWyGrNE2AYuqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgMDAQQABAQAAAADAgACDAIAAABYGwAAAAAAAA==",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [
+          "solana_durable_nonce"
+        ],
+        "severity": "warn"
+      }
+    },
+    {
+      "id": "solana-unknown-program",
+      "chain": "solana",
+      "description": "Call to a program no rule knows, so the report says it was not checked.",
+      "input": "AZK6drC7c9vIy8/rIxZLsXJX6qTmQaHqfFaZi5jsx3mzxaBUkr4t/BBHKABvbrHIoGIweHUw+FotguH9k+Gx4AsBAAECBzxIi9L10MJS4fNCDl4NqWL2H2GAjG7EJy0IR+rB/S7ZNtl4m8vYQUkYaQ4/hc19MWZT6yMT+ADy6w5xCgXJfQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAAEJ",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [
+          "unchecked_call"
+        ],
+        "severity": "warn"
+      }
     }
   ]
 }

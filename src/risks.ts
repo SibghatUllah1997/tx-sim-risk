@@ -50,6 +50,7 @@ import {
 import { PHISHING_SPENDER_RISK } from './evm/phishing';
 import { SOLANA_ATA_MISMATCH_RISK } from './solana/ata';
 import { SOLANA_SUSPICIOUS_CPI_RISK } from './solana/cpi';
+import { SOLANA_ACCOUNT_ASSIGN_RISK, SOLANA_DURABLE_NONCE_RISK } from './solana/system';
 import {
   SOLANA_AUTHORITY_CHANGE_RISK,
   SOLANA_CLOSE_TO_OTHER_RISK,
@@ -78,6 +79,8 @@ export const KNOWN_RISK_IDS = [
   SOLANA_AUTHORITY_CHANGE_RISK,
   SOLANA_TOKEN_DELEGATE_RISK,
   SOLANA_CLOSE_TO_OTHER_RISK,
+  SOLANA_ACCOUNT_ASSIGN_RISK,
+  SOLANA_DURABLE_NONCE_RISK,
   UNLIMITED_PERMIT_RISK,
   PERMIT2_NO_EXPIRY_RISK,
   MULTICALL_BATCHED_GRANT_RISK,
@@ -156,6 +159,8 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [SOLANA_AUTHORITY_CHANGE_RISK]: 'high',
     [SOLANA_TOKEN_DELEGATE_RISK]: 'warn',
     [SOLANA_CLOSE_TO_OTHER_RISK]: 'warn',
+    [SOLANA_ACCOUNT_ASSIGN_RISK]: 'high',
+    [SOLANA_DURABLE_NONCE_RISK]: 'warn',
     [UNLIMITED_PERMIT_RISK]: 'high',
     [PERMIT2_NO_EXPIRY_RISK]: 'warn',
     [MULTICALL_BATCHED_GRANT_RISK]: 'warn',
@@ -258,6 +263,10 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'An SPL Token approve lets another account move tokens out of this one until it is revoked. Most Solana apps do not need that, because the transaction itself can carry the transfer.',
   [SOLANA_CLOSE_TO_OTHER_RISK]:
     'Closes a token account and pays what is left in it to someone other than its owner. That is the rent deposit, and for wrapped SOL it is the whole balance.',
+  [SOLANA_ACCOUNT_ASSIGN_RISK]:
+    'Hands an account to another program. If it is a wallet, that program controls the SOL in it from then on and the wallet\'s own key no longer does.',
+  [SOLANA_DURABLE_NONCE_RISK]:
+    'Uses a durable nonce instead of a recent blockhash, so once signed it does not expire after a minute or two. Whoever holds it can send it at any time until the nonce is advanced.',
   [UNLIMITED_PERMIT_RISK]:
     "A signed permit grants the spender more than any holder could own, so anyone holding the signature can let it move the owner's entire token balance.",
   [PERMIT2_NO_EXPIRY_RISK]:

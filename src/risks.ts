@@ -50,7 +50,11 @@ import {
 import { PHISHING_SPENDER_RISK } from './evm/phishing';
 import { SOLANA_ATA_MISMATCH_RISK } from './solana/ata';
 import { SOLANA_SUSPICIOUS_CPI_RISK } from './solana/cpi';
-import { SOLANA_AUTHORITY_CHANGE_RISK } from './solana/splToken';
+import {
+  SOLANA_AUTHORITY_CHANGE_RISK,
+  SOLANA_CLOSE_TO_OTHER_RISK,
+  SOLANA_TOKEN_DELEGATE_RISK,
+} from './solana/splToken';
 
 /** Risk id emitted when an ERC-20 allowance is at or near the maximum. */
 export const UNLIMITED_APPROVAL_RISK = 'unlimited_approval';
@@ -72,6 +76,8 @@ export const KNOWN_RISK_IDS = [
   SOLANA_ATA_MISMATCH_RISK,
   SOLANA_SUSPICIOUS_CPI_RISK,
   SOLANA_AUTHORITY_CHANGE_RISK,
+  SOLANA_TOKEN_DELEGATE_RISK,
+  SOLANA_CLOSE_TO_OTHER_RISK,
   UNLIMITED_PERMIT_RISK,
   PERMIT2_NO_EXPIRY_RISK,
   MULTICALL_BATCHED_GRANT_RISK,
@@ -148,6 +154,8 @@ export const RISK_SEVERITIES: Readonly<Record<KnownRiskId, RiskSeverity>> =
     [SOLANA_ATA_MISMATCH_RISK]: 'warn',
     [SOLANA_SUSPICIOUS_CPI_RISK]: 'high',
     [SOLANA_AUTHORITY_CHANGE_RISK]: 'high',
+    [SOLANA_TOKEN_DELEGATE_RISK]: 'warn',
+    [SOLANA_CLOSE_TO_OTHER_RISK]: 'warn',
     [UNLIMITED_PERMIT_RISK]: 'high',
     [PERMIT2_NO_EXPIRY_RISK]: 'warn',
     [MULTICALL_BATCHED_GRANT_RISK]: 'warn',
@@ -246,6 +254,10 @@ export const RISK_REASONS: Readonly<Record<KnownRiskId, string>> = Object.freeze
     'The transaction invokes, or can cross-program-invoke into, a program on the built-in list of known-bad Solana program ids.',
   [SOLANA_AUTHORITY_CHANGE_RISK]:
     'An SPL Token SetAuthority instruction reassigns or clears mint, freeze, owner, or close authority, which can lock or steal the token account.',
+  [SOLANA_TOKEN_DELEGATE_RISK]:
+    'An SPL Token approve lets another account move tokens out of this one until it is revoked. Most Solana apps do not need that, because the transaction itself can carry the transfer.',
+  [SOLANA_CLOSE_TO_OTHER_RISK]:
+    'Closes a token account and pays what is left in it to someone other than its owner. That is the rent deposit, and for wrapped SOL it is the whole balance.',
   [UNLIMITED_PERMIT_RISK]:
     "A signed permit grants the spender more than any holder could own, so anyone holding the signature can let it move the owner's entire token balance.",
   [PERMIT2_NO_EXPIRY_RISK]:

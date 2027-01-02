@@ -18,6 +18,8 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import {
+  createApproveInstruction,
+  createCloseAccountInstruction,
   AuthorityType,
   createAssociatedTokenAccountIdempotentInstruction,
   createSetAuthorityInstruction,
@@ -947,6 +949,31 @@ function solanaSplSetAuthority(): string {
   );
 }
 
+function solanaSplApprove(amount: bigint): string {
+  const payer = fixtureKey('spl-approve-payer');
+  return signedSolanaTx(
+    payer,
+    createApproveInstruction(
+      fixtureKey('spl-approve-source').publicKey,
+      fixtureKey('spl-approve-delegate').publicKey,
+      payer.publicKey,
+      amount
+    )
+  );
+}
+
+function solanaSplClose(toOwner: boolean): string {
+  const payer = fixtureKey('spl-close-payer');
+  return signedSolanaTx(
+    payer,
+    createCloseAccountInstruction(
+      fixtureKey('spl-close-account').publicKey,
+      toOwner ? payer.publicKey : fixtureKey('spl-close-thief').publicKey,
+      payer.publicKey
+    )
+  );
+}
+
 function evm(
   id: string,
   description: string,
@@ -1242,6 +1269,15 @@ export function buildExampleDataset(): Dataset {
     solana('solana-spl-set-authority', 'SPL Token SetAuthority reassigning account owner.',
       solanaSplSetAuthority(),
       { type: 'solana_tx', risks: ['solana_authority_change'], severity: 'high' }),
+    solana('solana-spl-approve-unlimited', 'SPL Token Approve of the largest possible amount.',
+      solanaSplApprove((1n << 64n) - 1n),
+      { type: 'solana_tx', risks: ['unlimited_approval'], severity: 'high' }),
+    solana('solana-spl-close-own', 'SPL Token CloseAccount that pays the owner, as unwrapping SOL does.',
+      solanaSplClose(true),
+      { type: 'solana_tx', risks: [], severity: 'info' }),
+    solana('solana-spl-close-to-other', 'SPL Token CloseAccount that pays someone other than the owner.',
+      solanaSplClose(false),
+      { type: 'solana_tx', risks: ['solana_close_to_other'], severity: 'warn' }),
   ];
   return { version: DATASET_VERSION, cases };
 }

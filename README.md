@@ -81,7 +81,8 @@ Features:
 - Parse EIP-1559 fee fields and chainId from raw transactions (legacy, type-2, and type-4)
 - Parse Solana legacy and v0 transaction skeletons (hex or base64)
 - Flag Solana CPI to known-bad program ids (`solana_suspicious_cpi`)
-- Decode Solana SPL Token Transfer, TransferChecked, and SetAuthority, and flag authority changes (`solana_authority_change`)
+- Decode Solana SPL Token and Token-2022 transfers, approves, revokes, mints, burns, freezes, account closes, and SetAuthority. Flag authority changes (`solana_authority_change`), a delegate that may take everything (`unlimited_approval`) or a set amount (`solana_token_delegate`), and a closed account that pays someone other than its owner (`solana_close_to_other`)
+- Accounts that a v0 transaction loads from a lookup table show as `lookup:<table>[3]`, since the real key is only on chain. The instruction around them is still decoded
 - Plugin interface for additional chain decoders (`defineChainDecoder`)
 - Address checksum utilities
 - Sample HTML report gallery, published with GitHub Pages
@@ -262,7 +263,7 @@ Sample HTML gallery
 - Pushes to `main` deploy that gallery with GitHub Pages (see `.github/workflows/pages.yml`)
 
 Example dataset
-- `examples/dataset/cases.json` holds 83 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
+- `examples/dataset/cases.json` holds 86 labelled inputs (ERC-20 incl. permits and Permit2, multicall, ERC-4337, EIP-7702, Gnosis Safe, Uniswap Universal Router, CowSwap, 1inch Aggregation Router, 0x Exchange Proxy, Seaport, NFT, raw EVM txs incl. native ETH value, Solana SPL token) with the report type, risks, and severity each should produce
 - Every case maps to CLI flags, e.g. `node dist/cli.js <input> --config examples/risk-lists.json --json`
 - `npm run dataset` rebuilds the file from `src/datasetCases.ts` and checks every case; tests fail if the file and the builder drift
 - Use it as a regression corpus or to compare another decoder: `checkDatasetFile('examples/dataset/cases.json')`

@@ -1045,6 +1045,43 @@
         ],
         "severity": "high"
       }
+    },
+    {
+      "id": "solana-spl-approve-unlimited",
+      "chain": "solana",
+      "description": "SPL Token Approve of the largest possible amount.",
+      "input": "AaGE80qe6v4oI0pvZqIXwqINqtCHgCVOXlNQgCEDBGDGJxoi2bM0+SRRFCL4sOc/11BMDiUQSuwGuLFCKiM2lwgBAAIEVc4Z4m99QNyAYSpg+uQzoW6KUsqzTu9TyB/FES75kkXHBabuxPIP0GL/7JoE1DBnrAX9kg/ZxCPCANgIf6YRwTQx8/t1eG3oFuNG6Tp7H8elcZE1uVoA4ZmUL01V7aNlBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEDAwECAAkE//////////8=",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [
+          "unlimited_approval"
+        ],
+        "severity": "high"
+      }
+    },
+    {
+      "id": "solana-spl-close-own",
+      "chain": "solana",
+      "description": "SPL Token CloseAccount that pays the owner, as unwrapping SOL does.",
+      "input": "AWIUPv+8nvMI/BuYQwMZHQ+j6+BRNPhYtml1+gk9KH0XeBOrotmn9fgKRr1IVJVGma6TTDwu5jSSEQIkijlK5AABAAED3ycqRzUtS4Pj6VakQWb7SxeLI8TFkduSdHDMf65ad0Y2n66FLuUZmVeumqQbdyemoelK1T/bbWAseSGTUTaLvQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgMBAAABCQ==",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [],
+        "severity": "info"
+      }
+    },
+    {
+      "id": "solana-spl-close-to-other",
+      "chain": "solana",
+      "description": "SPL Token CloseAccount that pays someone other than the owner.",
+      "input": "ASumoYHdT6SV85NXsHl0+898iX805A1PRHT2Vn3DiUFgczP/aFJWUZpO4+1OItZevQh2+l/mo47KuLMveHysVwcBAAEE3ycqRzUtS4Pj6VakQWb7SxeLI8TFkduSdHDMf65ad0Y2n66FLuUZmVeumqQbdyemoelK1T/bbWAseSGTUTaLvbjGqifnGm3iu7comXP9r+gjSiLLzejn9f05l7GbmhifBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEDAwECAAEJ",
+      "expect": {
+        "type": "solana_tx",
+        "risks": [
+          "solana_close_to_other"
+        ],
+        "severity": "warn"
+      }
     }
   ]
 }

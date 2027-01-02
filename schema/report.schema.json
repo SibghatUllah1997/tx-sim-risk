@@ -3749,7 +3749,8 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The accounts in order. One that is loaded from a lookup table is a reference such as `lookup:<table>[3]`."
         },
         "accountIndexes": {
           "type": "array",
@@ -3906,6 +3907,7 @@
         "isToken2022",
         "source",
         "destination",
+        "delegate",
         "mint",
         "owner",
         "amount",
@@ -3925,7 +3927,17 @@
           "enum": [
             "transfer",
             "transfer_checked",
-            "set_authority"
+            "approve",
+            "approve_checked",
+            "revoke",
+            "set_authority",
+            "mint_to",
+            "mint_to_checked",
+            "burn",
+            "burn_checked",
+            "close_account",
+            "freeze_account",
+            "thaw_account"
           ]
         },
         "programId": {
@@ -3939,6 +3951,10 @@
         },
         "destination": {
           "$ref": "#/$defs/nullableString"
+        },
+        "delegate": {
+          "$ref": "#/$defs/nullableString",
+          "description": "The account that may move tokens after an approve."
         },
         "mint": {
           "$ref": "#/$defs/nullableString"

@@ -5,6 +5,10 @@
 - The call does not say what the threshold was before, so a report shows the new number and cannot tell you that it went down.
 - A module, guard, or handler on your allow list is not flagged. A change of signers always is. The address that gains a role is checked against the phishing and block lists, and the one that loses it is not.
 
+- Decode SPL Token approve, revoke, mint, burn, close, freeze, and thaw, in both token programs. An approve raises `unlimited_approval` from half of the largest amount up, and `solana_token_delegate` (warn) below that. `solana_close_to_other` (warn) flags a closed account that pays someone other than its owner, which for wrapped SOL is the whole balance.
+- A token instruction with an account from a lookup table, or with spare bytes at the end, was left out of the report without a word. The network runs both, so a transfer or an authority change could hide that way. Accounts from a lookup table now show as `lookup:<table>[3]` in `accounts`, where they were an empty string.
+- `--diff` lowercased Solana addresses, which made them useless to copy and treated two keys that differ only in case as one.
+
 ## 2027-01-01
 
 - Read three more messages to sign. A `SafeTx` is what the owners of a Safe approve before anyone can send it: the call inside, batches included, gets the same rules as a sent `execTransaction`, in `payload.safeTx`. An EIP-3009 `TransferWithAuthorization` is a whole token payment in one signature, so its recipient is checked, in `payload.payment`. An ERC-4494 `Permit` gives one NFT away and is no longer an `unchecked_signature`. Uniswap v4's `PermitForAll` raises `erc721_approve_all`.

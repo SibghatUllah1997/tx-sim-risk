@@ -4,7 +4,7 @@ import {
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
-import type { SolanaTxSkeleton } from './skeleton';
+import { isLookupAccount, type SolanaTxSkeleton } from './skeleton';
 
 /** Associated Token Account program id (SPL), taken from @solana/spl-token. */
 export const ASSOCIATED_TOKEN_PROGRAM_ID = SPL_ATA_PROGRAM.toBase58();
@@ -144,7 +144,7 @@ export function detectAssociatedTokenAccounts(
         tokenProgram === SPL_TOKEN_2022_PROGRAM_ID,
       expectedAddress,
       matchesDerivation:
-        expectedAddress && associatedAccount
+        expectedAddress && associatedAccount && !isLookupAccount(associatedAccount)
           ? expectedAddress === associatedAccount
           : null,
     });

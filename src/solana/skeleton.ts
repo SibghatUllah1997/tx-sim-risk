@@ -12,6 +12,11 @@ export type SolanaMessageHeader = {
 export type SolanaInstructionSkeleton = {
   programId: string;
   programIdIndex: number;
+  /**
+   * The accounts, in order. One that a v0 message loads from a lookup table
+   * is a reference such as `lookup:<table>[3]`, because the key itself is
+   * only on chain.
+   */
   accounts: string[];
   accountIndexes: number[];
   dataHex: string;
@@ -38,6 +43,26 @@ export type SolanaTxSkeleton = {
   instructions: SolanaInstructionSkeleton[];
   addressTableLookups: SolanaAddressTableLookup[];
 };
+
+const LOOKUP_PREFIX = 'lookup:';
+
+/** True for an account that only resolves through a lookup table. */
+export function isLookupAccount(account: string): boolean {
+  return account.startsWith(LOOKUP_PREFIX);
+}
+
+/**
+ * References for the accounts a v0 message loads from lookup tables, in the
+ * order instructions count them: the writable ones of every table first, then
+ * the read-only ones.
+ */
+function lookupAccounts(lookups: readonly SolanaAddressTableLookup[]): string[] {
+  const refs = (key: 'writableIndexes' | 'readonlyIndexes'): string[] =>
+    lookups.flatMap((lookup) =>
+      lookup[key].map((index) => `${LOOKUP_PREFIX}${lookup.accountKey}[${index}]`)
+    );
+  return [...refs('writableIndexes'), ...refs('readonlyIndexes')];
+}
 
 function bytesToHex(bytes: Uint8Array): string {
   return `0x${Buffer.from(bytes).toString('hex')}`;
@@ -79,19 +104,20 @@ function skeletonFromVersioned(tx: VersionedTransaction): SolanaTxSkeleton {
   const message = tx.message;
   const accountKeys = message.staticAccountKeys.map((key) => key.toBase58());
   const header = message.header;
-  const instructions: SolanaInstructionSkeleton[] =
-    message.compiledInstructions.map((ix) => ({
-      programId: accountKeys[ix.programIdIndex] ?? '',
-      programIdIndex: ix.programIdIndex,
-      accountIndexes: [...ix.accountKeyIndexes],
-      accounts: ix.accountKeyIndexes.map((index) => accountKeys[index] ?? ''),
-      dataHex: bytesToHex(ix.data),
-    }));
   const addressTableLookups: SolanaAddressTableLookup[] =
     message.addressTableLookups.map((lookup) => ({
       accountKey: lookup.accountKey.toBase58(),
       writableIndexes: [...lookup.writableIndexes],
       readonlyIndexes: [...lookup.readonlyIndexes],
+    }));
+  const loadedKeys = [...accountKeys, ...lookupAccounts(addressTableLookups)];
+  const instructions: SolanaInstructionSkeleton[] =
+    message.compiledInstructions.map((ix) => ({
+      programId: accountKeys[ix.programIdIndex] ?? '',
+      programIdIndex: ix.programIdIndex,
+      accountIndexes: [...ix.accountKeyIndexes],
+      accounts: ix.accountKeyIndexes.map((index) => loadedKeys[index] ?? ''),
+      dataHex: bytesToHex(ix.data),
     }));
 
   return {

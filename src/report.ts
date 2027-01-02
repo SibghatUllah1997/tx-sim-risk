@@ -211,6 +211,7 @@ import {
 } from './solana/ata';
 import {
   detectSplTokenInstructions,
+  isUnlimitedSplApproval,
   splTokenRisks,
   type SolanaSplInstruction,
 } from './solana/splToken';
@@ -3335,9 +3336,25 @@ function solanaReport(
   );
   const risks = [
     ...associatedTokenAccountRisks(associatedTokenAccounts),
+    ...(splTokenInstructions.some(isUnlimitedSplApproval)
+      ? [UNLIMITED_APPROVAL_RISK]
+      : []),
     ...splTokenRisks(splTokenInstructions),
     ...suspiciousCpiRisks(suspiciousCpi),
   ];
+  const simulation = emptySimulation();
+  for (const ix of splTokenInstructions) {
+    // A token account has one delegate, so an approve replaces the last one.
+    if (ix.delegate === null) continue;
+    simulation.allowances.push({
+      owner: ix.owner ?? 'unknown',
+      spender: ix.delegate,
+      mode: 'set',
+      delta: null,
+      newValue: ix.amount,
+      wouldRevert: false,
+    });
+  }
   return {
     type: 'solana_tx',
     payload: {
@@ -3346,7 +3363,7 @@ function solanaReport(
       splTokenInstructions,
       suspiciousCpi,
     },
-    ...metaFrom(risks, emptySimulation()),
+    ...metaFrom(risks, simulation),
   };
 }
 
@@ -3384,18 +3401,42 @@ export function formatAtaLine(ata: SolanaAtaInstruction): string {
 export function formatSplTokenLine(ix: SolanaSplInstruction): string {
   const program = ix.isToken2022 ? 'token-2022' : 'token';
   const prefix = `SPL [${ix.instructionIndex}] ${ix.kind} (${program})`;
-  if (ix.kind === 'transfer' || ix.kind === 'transfer_checked') {
-    const amount =
-      ix.decimals == null
-        ? (ix.amount ?? '?')
-        : `${ix.amount ?? '?'} (${ix.decimals} decimals)`;
-    const mint = ix.mint ? ` mint=${ix.mint}` : '';
-    return `${prefix}: ${amount} from ${ix.source ?? 'unknown'} to ${ix.destination ?? 'unknown'} owner=${ix.owner ?? 'unknown'}${mint}`;
+  const source = ix.source ?? 'unknown';
+  const by = `owner=${ix.owner ?? 'unknown'}`;
+  const mint = ix.mint ? ` mint=${ix.mint}` : '';
+  const amount =
+    ix.decimals == null
+      ? (ix.amount ?? '?')
+      : `${ix.amount ?? '?'} (${ix.decimals} decimals)`;
+  switch (ix.kind) {
+    case 'transfer':
+    case 'transfer_checked':
+      return `${prefix}: ${amount} from ${source} to ${ix.destination ?? 'unknown'} ${by}${mint}`;
+    case 'approve':
+    case 'approve_checked': {
+      const limit = isUnlimitedSplApproval(ix) ? 'unlimited' : amount;
+      return `${prefix}: ${ix.delegate ?? 'unknown'} may move ${limit} from ${source} ${by}${mint}`;
+    }
+    case 'revoke':
+      return `${prefix}: no delegate for ${source} ${by}`;
+    case 'burn':
+    case 'burn_checked':
+      return `${prefix}: ${amount} from ${source} ${by}${mint}`;
+    case 'mint_to':
+    case 'mint_to_checked':
+      return `${prefix}: ${amount} to ${ix.destination ?? 'unknown'} authority=${ix.currentAuthority ?? 'unknown'}${mint}`;
+    case 'freeze_account':
+    case 'thaw_account':
+      return `${prefix}: ${ix.account ?? 'unknown'} authority=${ix.currentAuthority ?? 'unknown'}${mint}`;
+    case 'close_account':
+      return `${prefix}: ${ix.account ?? 'unknown'} pays out to ${ix.destination ?? 'unknown'} ${by}`;
+    case 'set_authority': {
+      const next = ix.isAuthorityRevoked
+        ? 'revoked'
+        : `new=${ix.newAuthority ?? 'unknown'}`;
+      return `${prefix} ${ix.authorityType ?? 'other'}: account=${ix.account ?? 'unknown'} current=${ix.currentAuthority ?? 'unknown'} ${next}`;
+    }
   }
-  const next = ix.isAuthorityRevoked
-    ? 'revoked'
-    : `new=${ix.newAuthority ?? 'unknown'}`;
-  return `${prefix} ${ix.authorityType ?? 'other'}: account=${ix.account ?? 'unknown'} current=${ix.currentAuthority ?? 'unknown'} ${next}`;
 }
 
 /** One plain-text line describing a suspicious Solana CPI hit. */

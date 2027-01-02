@@ -32,8 +32,13 @@ export type TxDiff = {
   amountChanges: AmountChange[];
 };
 
+/** Hex addresses ignore case. Base58 ones do not: a changed letter is another key. */
+function normalizeAddress(address: string): string {
+  return /^0x/i.test(address) ? address.toLowerCase() : address;
+}
+
 function addressKey(hit: DiffAddressHit): string {
-  return `${hit.role}:${hit.address.toLowerCase()}`;
+  return `${hit.role}:${normalizeAddress(hit.address)}`;
 }
 
 function pushAddress(
@@ -42,7 +47,7 @@ function pushAddress(
   role: DiffAddressRole
 ): void {
   if (!address) return;
-  const hit = { address: address.toLowerCase(), role };
+  const hit = { address: normalizeAddress(address), role };
   if (!out.some((item) => addressKey(item) === addressKey(hit))) {
     out.push(hit);
   }
@@ -184,6 +189,7 @@ function collectAddresses(report: JsonReport, out: DiffAddressHit[]): void {
       return;
     case 'solana_tx':
       for (const spl of report.payload.splTokenInstructions) {
+        pushAddress(out, spl.delegate, 'spender');
         pushAddress(out, spl.destination, 'recipient');
         pushAddress(out, spl.newAuthority, 'authority');
       }
